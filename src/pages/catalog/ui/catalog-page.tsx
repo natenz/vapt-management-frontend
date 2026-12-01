@@ -17,7 +17,12 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { z } from "zod";
-import { createCatalog, listCatalog, reviewCatalog, type CatalogVulna } from "@/entities/catalog";
+import {
+  createCatalog,
+  listCatalog,
+  reviewCatalog,
+  type CatalogVulna,
+} from "@/entities/catalog";
 import { SeverityChip, SEVERITIES, severityRank } from "@/entities/finding";
 import { useSession } from "@/entities/session";
 import { toSeverityKey } from "@/shared/lib/format";
@@ -34,6 +39,12 @@ import {
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
+import {
+  SegmentedTabsList,
+  SegmentedTabsTrigger,
+  Tabs,
+  TabsContent,
+} from "@/shared/ui/tabs";
 import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
 import {
@@ -43,6 +54,9 @@ import {
   getSeverityOptions,
   hasAnyFilter,
   parseCatalogFilters,
+  parseCatalogView,
+  writeCatalogView,
+  type CatalogView,
   parsePageSize,
   writeCatalogFilters,
   writePageSize,
@@ -59,13 +73,20 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
         <span>Vulnerability</span>
       </span>
     ),
-    cell: ({ row }) => <span className="text-title-sm font-normal text-ink">{row.original.title}</span>,
+    cell: ({ row }) => (
+      <span className="text-title-sm font-normal text-ink">
+        {row.original.title}
+      </span>
+    ),
   },
   {
     accessorKey: "severity",
     header: () => (
       <span className="inline-flex items-center gap-1.5 font-normal normal-case">
-        <AlertTriangle className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+        <AlertTriangle
+          className="size-3.5 shrink-0 text-ink-muted"
+          aria-hidden
+        />
         <span>Severity</span>
       </span>
     ),
@@ -74,7 +95,9 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
       const rankB = severityRank(toSeverityKey(rowB.original.severity));
       return rankA - rankB;
     },
-    cell: ({ row }) => <SeverityChip severity={toSeverityKey(row.original.severity)} />,
+    cell: ({ row }) => (
+      <SeverityChip severity={toSeverityKey(row.original.severity)} />
+    ),
   },
   {
     accessorKey: "cvss_score",
@@ -115,11 +138,19 @@ type Values = z.infer<typeof schema>;
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const filters = useMemo(() => parseCatalogFilters(searchParams), [searchParams]);
+  const filters = useMemo(
+    () => parseCatalogFilters(searchParams),
+    [searchParams],
+  );
   const pageSize = parsePageSize(searchParams);
+  const view = parseCatalogView(searchParams, ["approved", "pending"]);
+  const setView = (next: string) =>
+    setSearchParams((prev) => writeCatalogView(next as CatalogView, prev));
 
   const setFilters = (next: CatalogFilters) =>
-    setSearchParams((prev) => writeCatalogFilters(next, prev), { replace: true });
+    setSearchParams((prev) => writeCatalogFilters(next, prev), {
+      replace: true,
+    });
   const setPageSize = (next: number) =>
     setSearchParams((prev) => writePageSize(next, prev), { replace: true });
 
@@ -148,11 +179,16 @@ export function CatalogPage() {
   } = useForm<Values>({ resolver: zodResolver(schema) });
   const mutation = useMutation({
     mutationFn: (v: Values) =>
-      createCatalog({ ...v, cvss_score: v.cvss_score ? Number(v.cvss_score) : undefined }),
+      createCatalog({
+        ...v,
+        cvss_score: v.cvss_score ? Number(v.cvss_score) : undefined,
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       notify.success(
-        canPropose ? "Pengajuan dikirim, menunggu ACC Tech Lead" : "Ditambahkan ke catalog",
+        canPropose
+          ? "Pengajuan dikirim, menunggu ACC Tech Lead"
+          : "Ditambahkan ke catalog",
       );
       reset();
       setOpen(false);
@@ -160,18 +196,26 @@ export function CatalogPage() {
   });
 
   const review = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: "approved" | "rejected" }) =>
-      reviewCatalog(id, status),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: number;
+      status: "approved" | "rejected";
+    }) => reviewCatalog(id, status),
     onSuccess: (_, vars) => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       notify.success(
-        vars.status === "approved" ? "Pengajuan disetujui dan masuk catalog" : "Pengajuan ditolak",
+        vars.status === "approved"
+          ? "Pengajuan disetujui dan masuk catalog"
+          : "Pengajuan ditolak",
       );
     },
   });
 
   const approvedRows = useMemo(
-    () => (approved.data ?? []).filter((c) => !c.status || c.status === "approved"),
+    () =>
+      (approved.data ?? []).filter((c) => !c.status || c.status === "approved"),
     [approved.data],
   );
   const pendingRows = useMemo(() => pending.data ?? [], [pending.data]);
@@ -187,12 +231,12 @@ export function CatalogPage() {
 
   const isFiltered = hasAnyFilter(filters);
 
-  // Opsi severity dihitung dari keseluruhan data katalog (menunggu ACC & disetujui)
-  const allRows = useMemo(
-    () => [...pendingRows, ...approvedRows],
-    [pendingRows, approvedRows],
+  const activeRows = view === "pending" ? pendingRows : approvedRows;
+  const filteredRows = view === "pending" ? filteredPending : filteredApproved;
+  const severityOptions = useMemo(
+    () => getSeverityOptions(activeRows),
+    [activeRows],
   );
-  const severityOptions = useMemo(() => getSeverityOptions(allRows), [allRows]);
 
   const pendingColumns = useMemo<ColumnDef<CatalogVulna>[]>(
     () => [
@@ -201,13 +245,18 @@ export function CatalogPage() {
         id: "creator",
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
-            <UserIcon className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+            <UserIcon
+              className="size-3.5 shrink-0 text-ink-muted"
+              aria-hidden
+            />
             <span>Pengaju</span>
           </span>
         ),
         cell: ({ row }) => (
           <span className="text-body-sm text-ink-secondary">
-            {row.original.creator?.profile?.full_name ?? row.original.creator?.username ?? "-"}
+            {row.original.creator?.profile?.full_name ??
+              row.original.creator?.username ??
+              "-"}
           </span>
         ),
       },
@@ -222,7 +271,10 @@ export function CatalogPage() {
         id: "actions",
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
-            <SlidersHorizontal className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+            <SlidersHorizontal
+              className="size-3.5 shrink-0 text-ink-muted"
+              aria-hidden
+            />
             <span>Aksi</span>
           </span>
         ),
@@ -234,7 +286,9 @@ export function CatalogPage() {
               variant="solid"
               leadingIcon={<Check />}
               disabled={review.isPending}
-              onClick={() => review.mutate({ id: row.original.vulna_id, status: "approved" })}
+              onClick={() =>
+                review.mutate({ id: row.original.vulna_id, status: "approved" })
+              }
             >
               ACC
             </Button>
@@ -243,7 +297,9 @@ export function CatalogPage() {
               variant="outline"
               leadingIcon={<X />}
               disabled={review.isPending}
-              onClick={() => review.mutate({ id: row.original.vulna_id, status: "rejected" })}
+              onClick={() =>
+                review.mutate({ id: row.original.vulna_id, status: "rejected" })
+              }
             >
               Tolak
             </Button>
@@ -262,150 +318,193 @@ export function CatalogPage() {
         title="Catalog"
         action={
           canSubmit ? (
-            <Button variant="solid" leadingIcon={<Plus />} onClick={() => setOpen(true)}>
+            <Button
+              variant="solid"
+              leadingIcon={<Plus />}
+              onClick={() => setOpen(true)}
+            >
               {canApprove ? "Tambah ke catalog" : "Ajukan ke catalog"}
             </Button>
           ) : undefined
         }
       />
-      {error ? <Alert tone="error" title="Gagal memuat catalog">{error.message}</Alert> : null}
+      {error ? (
+        <Alert tone="error" title="Gagal memuat catalog">
+          {error.message}
+        </Alert>
+      ) : null}
       {review.error ? (
         <Alert tone="error" title="Gagal memproses pengajuan" compact>
           {review.error.message}
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-6">
+      <Tabs
+        value={view}
+        onValueChange={setView}
+        className="flex min-w-0 flex-col gap-5"
+      >
+        <SegmentedTabsList
+          aria-label="Bagian katalog"
+          className="h-11 max-w-full self-start"
+        >
+          <SegmentedTabsTrigger value="approved" className="gap-2">
+            Disetujui
+            <span className="rounded-full bg-success-bg px-2 py-0.5 text-caption text-success tabular-nums">
+              {approved.data ? approvedRows.length : "..."}
+            </span>
+          </SegmentedTabsTrigger>
+          <SegmentedTabsTrigger value="pending" className="gap-2">
+            Menunggu ACC
+            <span className="rounded-full bg-warning-bg px-2 py-0.5 text-caption text-warning tabular-nums">
+              {pending.data ? pendingRows.length : "..."}
+            </span>
+          </SegmentedTabsTrigger>
+        </SegmentedTabsList>
         <CatalogFilterBar
           filters={filters}
           onChange={setFilters}
           severityOptions={severityOptions}
-          noun="vulnerabilities"
-          resultCount={filteredPending.length + filteredApproved.length}
-          totalCount={allRows.length}
+          noun={view === "pending" ? "pengajuan" : "kerentanan"}
+          resultCount={filteredRows.length}
+          totalCount={activeRows.length}
         />
 
-        {/* Tabel 1 (Atas): Menunjukkan Menunggu ACC */}
-        <section
-          id="pending"
-          aria-labelledby="catalog-pending-heading"
-          className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-xs"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 id="catalog-pending-heading" className="text-title-sm font-semibold text-ink">
-                    Menunggu ACC
-                  </h2>
-                  <span className="rounded-full bg-warning-bg px-2 py-0.5 text-caption font-medium text-warning tabular-nums">
-                    {filteredPending.length}
-                  </span>
+        <TabsContent value="pending" className="mt-0" asChild>
+          <section
+            className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-xs"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2
+                      id="catalog-pending-heading"
+                      className="text-title-sm font-semibold text-ink"
+                    >
+                      Menunggu ACC
+                    </h2>
+                    <span className="rounded-full bg-warning-bg px-2 py-0.5 text-caption font-medium text-warning tabular-nums">
+                      {filteredPending.length}
+                    </span>
+                  </div>
+                  <p className="text-caption text-ink-muted">
+                    Daftar usulan vulnerability yang diajukan pentester dan
+                    menunggu peninjauan Tech Lead.
+                  </p>
                 </div>
-                <p className="text-caption text-ink-muted">
-                  Daftar usulan vulnerability yang diajukan pentester dan menunggu peninjauan Tech Lead.
-                </p>
               </div>
             </div>
-          </div>
 
-          <DataTable
-            key="table-pending"
-            columns={canApprove ? reviewColumns : pendingColumns}
-            data={filteredPending}
-            noun="pengajuan"
-            caption="Pengajuan catalog menunggu ACC"
-            isLoading={pending.isLoading}
-            pageSize={pageSize}
-            pageSizeOptions={PAGE_SIZE_OPTIONS}
-            onPageSizeChange={setPageSize}
-            getRowId={(c) => String(c.vulna_id)}
-            emptyState={
-              isFiltered ? (
-                <EmptyState
-                  icon={<BookCheck />}
-                  title="Tidak ada pengajuan yang cocok"
-                  description="Coba ubah kata kunci atau kurangi filter severity."
-                  action={
-                    <Button variant="quiet" onClick={() => setFilters(EMPTY_CATALOG_FILTERS)}>
-                      Reset filter
-                    </Button>
-                  }
-                />
-              ) : (
-                <EmptyState
-                  icon={<BookCheck />}
-                  title="Tidak ada pengajuan menunggu ACC"
-                  description="Pengajuan baru dari pentester akan muncul di sini untuk kamu cek."
-                />
-              )
-            }
-          />
-        </section>
+            <DataTable
+              key="table-pending"
+              columns={canApprove ? reviewColumns : pendingColumns}
+              data={filteredPending}
+              noun="pengajuan"
+              caption="Pengajuan catalog menunggu ACC"
+              isLoading={pending.isLoading}
+              pageSize={pageSize}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              onPageSizeChange={setPageSize}
+              getRowId={(c) => String(c.vulna_id)}
+              emptyState={
+                isFiltered ? (
+                  <EmptyState
+                    icon={<BookCheck />}
+                    title="Tidak ada pengajuan yang cocok"
+                    description="Coba ubah kata kunci atau kurangi filter severity."
+                    action={
+                      <Button
+                        variant="quiet"
+                        onClick={() => setFilters(EMPTY_CATALOG_FILTERS)}
+                      >
+                        Reset filter
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<BookCheck />}
+                    title="Tidak ada pengajuan menunggu ACC"
+                    description="Pengajuan baru dari pentester akan muncul di sini untuk kamu cek."
+                  />
+                )
+              }
+            />
+          </section>
+        </TabsContent>
 
-        {/* Tabel 2 (Bawah): Katalog Kerentanan Disetujui */}
-        <section
-          id="approved"
-          aria-labelledby="catalog-approved-heading"
-          className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-xs"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 id="catalog-approved-heading" className="text-title-sm font-semibold text-ink">
-                    Vulnerability Catalog Disetujui
-                  </h2>
-                  <span className="rounded-full bg-success-bg px-2 py-0.5 text-caption font-medium text-success tabular-nums">
-                    {filteredApproved.length}
-                  </span>
+        <TabsContent value="approved" className="mt-0" asChild>
+          <section
+            className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-xs"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2
+                      id="catalog-approved-heading"
+                      className="text-title-sm font-semibold text-ink"
+                    >
+                      Vulnerability Catalog Disetujui
+                    </h2>
+                    <span className="rounded-full bg-success-bg px-2 py-0.5 text-caption font-medium text-success tabular-nums">
+                      {filteredApproved.length}
+                    </span>
+                  </div>
+                  <p className="text-caption text-ink-muted">
+                    Daftar standar vulnerability yang siap digunakan oleh tim
+                    saat mencatat findings pengujian.
+                  </p>
                 </div>
-                <p className="text-caption text-ink-muted">
-                  Daftar standar vulnerability yang siap digunakan oleh tim saat mencatat findings pengujian.
-                </p>
               </div>
             </div>
-          </div>
 
-          <DataTable
-            key="table-approved"
-            columns={baseColumns}
-            data={filteredApproved}
-            noun="vulnerabilities"
-            caption="Vulnerability Catalog disetujui"
-            isLoading={approved.isLoading}
-            pageSize={pageSize}
-            pageSizeOptions={PAGE_SIZE_OPTIONS}
-            onPageSizeChange={setPageSize}
-            getRowId={(c) => String(c.vulna_id)}
-            emptyState={
-              isFiltered ? (
-                <EmptyState
-                  icon={<BookCheck />}
-                  title="Tidak ada vulnerability yang cocok"
-                  description="Coba ubah kata kunci atau kurangi filter severity."
-                  action={
-                    <Button variant="quiet" onClick={() => setFilters(EMPTY_CATALOG_FILTERS)}>
-                      Reset filter
-                    </Button>
-                  }
-                />
-              ) : (
-                <EmptyState
-                  icon={<BookCheck />}
-                  title="Belum ada vulnerability disetujui"
-                  description="Vulnerability yang sudah di-ACC akan muncul di sini."
-                />
-              )
-            }
-          />
-        </section>
-      </div>
+            <DataTable
+              key="table-approved"
+              columns={baseColumns}
+              data={filteredApproved}
+              noun="vulnerabilities"
+              caption="Vulnerability Catalog disetujui"
+              isLoading={approved.isLoading}
+              pageSize={pageSize}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
+              onPageSizeChange={setPageSize}
+              getRowId={(c) => String(c.vulna_id)}
+              emptyState={
+                isFiltered ? (
+                  <EmptyState
+                    icon={<BookCheck />}
+                    title="Tidak ada vulnerability yang cocok"
+                    description="Coba ubah kata kunci atau kurangi filter severity."
+                    action={
+                      <Button
+                        variant="quiet"
+                        onClick={() => setFilters(EMPTY_CATALOG_FILTERS)}
+                      >
+                        Reset filter
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<BookCheck />}
+                    title="Belum ada vulnerability disetujui"
+                    description="Vulnerability yang sudah di-ACC akan muncul di sini."
+                  />
+                )
+              }
+            />
+          </section>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>{canApprove ? "Tambah ke catalog" : "Ajukan ke catalog"}</DialogTitle>
+            <DialogTitle>
+              {canApprove ? "Tambah ke catalog" : "Ajukan ke catalog"}
+            </DialogTitle>
             <DialogDescription>
               {canApprove
                 ? "Entri baru langsung muncul sebagai pilihan di form finding."
@@ -463,7 +562,12 @@ export function CatalogPage() {
                 {(f) => <Textarea {...f} {...register("description")} />}
               </Field>
               <Field label="Rekomendasi perbaikan">
-                {(f) => <Textarea {...f} {...register("remediation_recommendation")} />}
+                {(f) => (
+                  <Textarea
+                    {...f}
+                    {...register("remediation_recommendation")}
+                  />
+                )}
               </Field>
             </FieldGroup>
             <Button type="submit" variant="solid" loading={mutation.isPending}>

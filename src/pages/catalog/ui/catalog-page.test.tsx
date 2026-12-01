@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
@@ -52,7 +52,18 @@ const pendingItem: CatalogVulna = {
   },
 };
 
-async function mount(role: "pentester" | "tech_lead") {
+function NavigationProbe() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="URL">{location.search}</output>
+      <button onClick={() => navigate(-1)}>Kembali</button>
+    </>
+  );
+}
+
+async function mount(role: "pentester" | "tech_lead", url = "/catalog") {
   useSession.setState({
     token: "tok",
     user: {
@@ -64,11 +75,14 @@ async function mount(role: "pentester" | "tech_lead") {
     },
   });
   const { CatalogPage } = await import("./catalog-page");
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <CatalogPage />
+        <NavigationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -85,55 +99,122 @@ beforeEach(() => {
   api.reviewCatalog.mockResolvedValue({ ...pendingItem, status: "approved" });
 });
 
-describe("CatalogPage 2 tabel (Menunggu ACC & Disetujui)", () => {
-  it("menampilkan 2 tabel bersamaan: Menunggu ACC di atas dan Disetujui di bawah tanpa sort status", async () => {
+describe("Submenu Catalog", () => {
+  it("membuka Disetujui secara default dan hanya menampilkan tabel tab aktif", async () => {
+    const u = userEvent.setup();
     await mount("pentester");
-
-    // Kedua judul tabel ada
-    expect(await screen.findByRole("heading", { name: "Menunggu ACC" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Vulnerability Catalog Disetujui" })).toBeInTheDocument();
-
-    // Data pada kedua tabel tampil bersamaan
-    expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
-    expect(screen.getByText("SQL Injection")).toBeInTheDocument();
-
-    // Tombol ajukan ada untuk pentester
-    expect(screen.getByRole("button", { name: /Ajukan ke catalog/ })).toBeInTheDocument();
-
-    // Filter status dihilangkan, tetapi filter severity tetap ada
-    expect(screen.queryByRole("button", { name: /^Status: / })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Filter Severity" })).toBeInTheDocument();
-
-    // Kedua tabel mempertahankan sorting kolom Severity
-    expect(screen.getAllByRole("button", { name: /^Severity/ })).toHaveLength(2);
-  });
-
-  it("tech lead melihat tabel Menunggu ACC dan dapat menekan ACC untuk menyetujui usulan", async () => {
-    const u = userEvent.setup();
-    await mount("tech_lead");
-
-    expect(await screen.findByRole("heading", { name: "Menunggu ACC" })).toBeInTheDocument();
-    const pendingSection = screen.getByRole("region", { name: "Menunggu ACC" });
-    expect(within(pendingSection).getByText("SSRF Internal")).toBeInTheDocument();
-    expect(within(pendingSection).getByText("Budi Santoso")).toBeInTheDocument();
-
-    const accBtn = within(pendingSection).getByRole("button", { name: "ACC" });
-    await u.click(accBtn);
-    await waitFor(() => expect(api.reviewCatalog).toHaveBeenCalledWith(2, "approved"));
-  });
-
-  it("menyaring vulnerability pada input pencarian di kedua tabel", async () => {
-    const u = userEvent.setup();
-    await mount("tech_lead");
     expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
-    expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
-
-    const searchInput = screen.getByRole("searchbox", { name: "Cari vulnerability" });
-    await u.type(searchInput, "nonexistent");
-
-    expect(screen.queryByText("SQL Injection")).not.toBeInTheDocument();
+    const approvedTab = screen.getByRole("tab", { name: /Disetujui/ });
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "id",
+      approvedTab.getAttribute("aria-controls"),
+    );
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      approvedTab.id,
+    );
+    expect(screen.getByRole("tab", { name: /Disetujui/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.queryByText("SSRF Internal")).not.toBeInTheDocument();
-    expect(screen.getByText("Tidak ada pengajuan yang cocok")).toBeInTheDocument();
-    expect(screen.getByText("Tidak ada vulnerability yang cocok")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Ajukan ke catalog/ }),
+    ).toBeInTheDocument();
+    await u.click(screen.getByRole("tab", { name: /Menunggu ACC/ }));
+    expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
+    expect(screen.queryByText("SQL Injection")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "ACC" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tolak" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("URL")).toHaveTextContent("status=pending");
+    await u.click(screen.getByRole("button", { name: "Kembali" }));
+    expect(screen.getByText("SQL Injection")).toBeInTheDocument();
+  });
+
+  it("membuka tautan pending dari dashboard dan mempertahankan aksi ACC", async () => {
+    const u = userEvent.setup();
+    await mount("tech_lead", "/catalog?status=pending");
+    expect(await screen.findByText("SSRF Internal")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Menunggu ACC/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByText("Budi Santoso")).toBeInTheDocument();
+    await u.click(within(panel).getByRole("button", { name: "ACC" }));
+    await waitFor(() =>
+      expect(api.reviewCatalog).toHaveBeenCalledWith(2, "approved"),
+    );
+  });
+
+  it("mempertahankan pencarian dan ukuran halaman saat berpindah tab", async () => {
+    const u = userEvent.setup();
+    await mount("tech_lead", "/catalog?per=10");
+    expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
+    await u.type(
+      screen.getByRole("searchbox", { name: "Cari vulnerability" }),
+      "nonexistent",
+    );
+    expect(
+      screen.getByText("Tidak ada vulnerability yang cocok"),
+    ).toBeInTheDocument();
+    await u.click(screen.getByRole("tab", { name: /Menunggu ACC/ }));
+    expect(
+      screen.getByText("Tidak ada pengajuan yang cocok"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Tidak ada vulnerability yang cocok"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveValue("nonexistent");
+    expect(screen.getByLabelText("URL")).toHaveTextContent("per=10");
+    expect(screen.getByLabelText("URL")).toHaveTextContent("q=nonexistent");
+    await u.click(
+      within(screen.getByRole("search")).getByRole("button", {
+        name: "Reset filter",
+      }),
+    );
+    expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Menunggu ACC/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("memakai severity untuk tab aktif dan mempertahankannya saat pindah tab", async () => {
+    const u = userEvent.setup();
+    await mount("tech_lead", "/catalog?severity=High");
+    expect(
+      await screen.findByText("Tidak ada vulnerability yang cocok"),
+    ).toBeInTheDocument();
+    await u.click(screen.getByRole("tab", { name: /Menunggu ACC/ }));
+    expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
+    expect(screen.getByLabelText("URL")).toHaveTextContent("severity=High");
+  });
+
+  it("status tidak dikenal kembali ke Disetujui dan keyboard dapat mengganti tab", async () => {
+    const u = userEvent.setup();
+    await mount("tech_lead", "/catalog?status=unknown");
+    expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
+    await u.click(screen.getByRole("tab", { name: /Disetujui/ }));
+    await u.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: /Menunggu ACC/ })).toHaveFocus();
+    expect(await screen.findByText("SSRF Internal")).toBeInTheDocument();
+  });
+
+  it("tab pending tetap tersedia ketika tidak ada pengajuan", async () => {
+    api.listCatalog.mockImplementation(async (q: { status?: string }) =>
+      q.status === "pending" ? [] : [approvedItem],
+    );
+    await mount("tech_lead", "/catalog?status=pending");
+    expect(
+      await screen.findByText("Tidak ada pengajuan menunggu ACC"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: /Menunggu ACC.*0/ }),
+    ).toBeInTheDocument();
   });
 });
