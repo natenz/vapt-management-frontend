@@ -34,8 +34,8 @@ export function CalendarPage() {
         title="Kalender"
         description={
           isPentester
-            ? "Jadwal penugasan kamu per proyek dan hari libur."
-            : "Jadwal pengujian per proyek. Sorot atau ketuk batang untuk melihat pentesternya; bentrok hanya jadi peringatan."
+            ? "Hari kerja kamu dan hari libur. Klik nama atau batang untuk melihat proyeknya."
+            : "Hari kerja tiap pentester. Klik nama atau batang untuk melihat proyeknya."
         }
       />
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-5">

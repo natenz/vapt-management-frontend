@@ -1,11 +1,21 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarBooking, TeamCalendar as CalendarData } from "@/entities/calendar";
 import type { ScheduleRangeValue } from "@/features/schedule-range";
 import { TODAY_CELL_CLASS, WEEKEND_CELL_CLASS } from "@/shared/ui/svar-gantt";
 import { TeamCalendar } from "./team-calendar";
+
+beforeAll(() => {
+  if (!("ResizeObserver" in globalThis)) {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+});
 
 type Row = { id: string };
 type GanttProps = {
@@ -55,20 +65,12 @@ const data: CalendarData = {
       bookings: [
         booking(),
         booking({
-          mandays_id: 2, project_id: 4, project_name: "VAPT Billing", asset_name: "API",
+          mandays_id: 2, masked: true, project_id: 0, project_name: "", project_code: "", asset_name: "",
           start_date: "2026-12-08", end_date: "2026-12-11",
         }),
       ],
     },
-    {
-      sys_user_id: 6, name: "Citra", workdays: 22,
-      bookings: [
-        booking({
-          mandays_id: 3, masked: true, project_id: 0, project_name: "", project_code: "", asset_name: "",
-          start_date: "2026-12-14", end_date: "2026-12-15", allocated_mandays: 2, warnings: [],
-        }),
-      ],
-    },
+    { sys_user_id: 7, name: "Dimas", workdays: 22, bookings: [] },
   ],
 };
 
@@ -98,16 +100,13 @@ function mount(calendar: CalendarData | undefined = data) {
 }
 
 const row = (id: string) => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)!;
+const chartOf = (id: string) => row(id).querySelector<HTMLElement>(".wx-bar")!;
 const segments = (id: string) => [...row(id).querySelectorAll<HTMLElement>('[data-slot="calendar-segment"]')];
-/** Meniru perangkat: lebar/sempit dan punya hover atau tidak. */
-const device = (wide: boolean, hover: boolean) =>
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("min-width") ? wide : query.includes("hover") ? hover : false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+const nameButton = (id: string) => within(row(id)).getAllByRole("button")[0]!;
+const narrow = () =>
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
-describe("TeamCalendar (Gantt per proyek)", () => {
+describe("TeamCalendar (Gantt per pentester)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 2, 9)); // Rabu, 2 Des 2026
@@ -117,70 +116,75 @@ describe("TeamCalendar (Gantt per proyek)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("menampilkan satu baris per proyek tanpa nama pentester", () => {
+  it("menampilkan nama pentester dan dari tanggal berapa sampai berapa dia bekerja", () => {
     mount();
-    expect((gantt.props as GanttProps).tasks.map((t) => t.id)).toEqual(["project:3", "project:4", "project:masked"]);
-    expect(within(row("project:3")).getByText("VAPT HRIS")).toBeInTheDocument();
-    expect(within(row("project:masked")).getByText("Proyek lain")).toBeInTheDocument();
-    expect(screen.queryByText(/Budi Santoso|Citra/)).not.toBeInTheDocument();
+    expect((gantt.props as GanttProps).tasks.map((t) => t.id)).toEqual(["user:5", "user:7"]);
+    expect(within(row("user:5")).getByText("Budi Santoso")).toBeInTheDocument();
+    expect(within(row("user:5")).getByText("4–11 Des")).toBeInTheDocument();
+    expect(within(row("user:7")).getByText("Kosong")).toBeInTheDocument();
+    expect(screen.queryByText(/VAPT HRIS|Proyek lain/)).not.toBeInTheDocument();
   });
 
-  it("memutus batang di hari nonkerja dan menandai hari yang bentrok", () => {
+  it("memutus batang di hari nonkerja, tanpa tanda bahaya", () => {
     mount();
-    expect(segments("project:3").map((s) => [s.dataset.start, s.dataset.end, s.dataset.conflict ?? ""])).toEqual([
-      ["2026-12-04", "2026-12-04", ""],
-      ["2026-12-07", "2026-12-07", ""],
-      ["2026-12-08", "2026-12-08", "true"],
-      ["2026-12-10", "2026-12-10", "true"],
+    expect(segments("user:5").map((s) => [s.dataset.start, s.dataset.end])).toEqual([
+      ["2026-12-04", "2026-12-04"],
+      ["2026-12-07", "2026-12-08"],
+      ["2026-12-10", "2026-12-11"],
     ]);
-    expect(within(row("project:3")).getByLabelText("Ada peringatan bentrok")).toBeInTheDocument();
-    expect(within(row("project:masked")).queryByLabelText("Ada peringatan bentrok")).not.toBeInTheDocument();
+    // Satu warna untuk semua batang, tanpa ikon atau keterangan bentrok.
+    expect(new Set(segments("user:5").map((s) => s.className)).size).toBe(1);
+    expect(row("user:5").querySelector("svg")).toBeNull();
+    expect(screen.queryByText(/bentrok/i)).not.toBeInTheDocument();
+    expect(segments("user:7")).toHaveLength(0);
   });
 
-  it("baru menampilkan pentester saat batang disorot", () => {
-    mount();
-    fireEvent.pointerMove(segments("project:4")[0]!);
-    const tooltip = screen.getByRole("tooltip");
-    expect(tooltip).toHaveTextContent("VAPT Billing");
-    expect(tooltip).toHaveTextContent("Budi Santoso · API");
-    expect(tooltip).toHaveTextContent("8 Des 2026 – 11 Des 2026 · 4 MD");
-    expect(tooltip).toHaveTextContent("Bentrok dengan VAPT HRIS");
-    fireEvent.pointerMove(row("project:4"));
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  it("memberi tiap pentester warna sendiri, juga untuk yang baru ditambahkan", () => {
+    const added = { sys_user_id: 12, name: "Eka", workdays: 22, bookings: [booking({ mandays_id: 9 })] };
+    mount({ ...data, people: [...data.people, added] });
+    const fill = (el: Element) => el.className.split(" ").find((c) => c.startsWith("bg-"));
+    const dot = (id: string) => row(id).querySelector('[data-slot="person-color"]')!;
+
+    expect(fill(segments("user:5")[0]!)).toBeDefined();
+    expect(fill(segments("user:12")[0]!)).not.toBe(fill(segments("user:5")[0]!));
+    // Titik di samping nama sewarna dengan batangnya.
+    expect(fill(dot("user:5"))).toBe(fill(segments("user:5")[0]!));
+    expect(fill(dot("user:12"))).toBe(fill(segments("user:12")[0]!));
   });
 
-  it("klik batang membuka proyeknya", () => {
+  it("klik nama menampilkan proyek yang dikerjakan orang itu", () => {
     mount();
-    fireEvent.click(segments("project:3")[0]!);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(nameButton("user:5"));
+    const dialog = screen.getByRole("dialog", { name: "Budi Santoso" });
+    expect(within(dialog).getByRole("link", { name: "VAPT HRIS" })).toHaveAttribute("href", "/projects/3");
+    expect(dialog).toHaveTextContent("Portal · 4 Des 2026 – 10 Des 2026 · 4 MD");
+    expect(dialog).not.toHaveTextContent(/bentrok/i);
+    // Proyek PM lain tampil tanpa tautan.
+    expect(within(dialog).getByText("Proyek lain")).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("klik batang membuka daftar yang sama, dan tautannya ke detail proyek", () => {
+    mount();
+    fireEvent.click(segments("user:5")[0]!);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("link", { name: "VAPT HRIS" }));
     expect(screen.getByText("Detail proyek 3")).toBeInTheDocument();
   });
 
-  it("proyek yang disamarkan tidak bisa dibuka", () => {
+  it("bisa ditutup, dan area chart yang kosong tidak membukanya", () => {
     mount();
-    fireEvent.click(segments("project:masked")[0]!);
-    expect(screen.queryByText(/Detail proyek/)).not.toBeInTheDocument();
+    fireEvent.click(chartOf("user:7"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(nameButton("user:5"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("di layar sentuh, ketuk batang menampilkan pentester dulu lalu tautan ke proyek", () => {
-    device(true, false);
+  it("memberi tahu bila orangnya tidak punya penugasan", () => {
     mount();
-    fireEvent.click(segments("project:3")[0]!);
-    expect(screen.queryByText(/Detail proyek/)).not.toBeInTheDocument();
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Budi Santoso · Portal");
-    fireEvent.click(within(screen.getByRole("tooltip")).getByRole("button", { name: "Tutup" }));
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-
-    fireEvent.click(segments("project:3")[0]!);
-    fireEvent.click(screen.getByRole("link", { name: "Buka proyek" }));
-    expect(screen.getByText("Detail proyek 3")).toBeInTheDocument();
-  });
-
-  it("di layar sentuh, proyek yang disamarkan tidak punya tautan", () => {
-    device(true, false);
-    mount();
-    fireEvent.click(segments("project:masked")[0]!);
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Citra");
-    expect(screen.queryByRole("link", { name: "Buka proyek" })).not.toBeInTheDocument();
+    fireEvent.click(nameButton("user:7"));
+    expect(screen.getByRole("dialog", { name: "Dimas" })).toHaveTextContent("Tidak ada penugasan di rentang ini.");
   });
 
   it("mengarsir akhir pekan dan hari libur, dan menandai hari ini, pada skala harian", () => {
@@ -198,23 +202,26 @@ describe("TeamCalendar (Gantt per proyek)", () => {
     expect(screen.getByRole("list", { name: "Hari libur di rentang ini" })).toHaveTextContent("9 Des 2026 · Libur kantor");
   });
 
-  it("di layar lebar nama proyek ada di kolom, bukan di chart", () => {
+  it("di layar lebar nama ada di kolom, bukan di chart", () => {
     mount();
     expect((gantt.props as GanttProps).displayMode).toBe("all");
-    expect(within(row("project:3").querySelector<HTMLElement>(".wx-bar")!).queryByText("VAPT HRIS")).not.toBeInTheDocument();
+    expect(within(chartOf("user:5")).queryByText("Budi Santoso")).not.toBeInTheDocument();
   });
 
-  it("di layar sempit hanya chart yang tampil, dengan nama proyek di barisnya yang ikut bergeser", () => {
-    device(false, false);
+  it("di layar sempit hanya chart yang tampil, dengan nama di barisnya yang ikut bergeser dan bisa diklik", () => {
+    narrow();
     mount();
     expect((gantt.props as GanttProps).displayMode).toBe("chart");
-    const name = within(row("project:3").querySelector<HTMLElement>(".wx-bar")!).getByText("VAPT HRIS");
+    const name = within(chartOf("user:5")).getByRole("button", { name: /Budi Santoso/ });
+    expect(name).toHaveTextContent("4–11 Des");
     fireEvent.scroll(screen.getByTestId("calendar-gantt"), { target: { scrollLeft: 120 } });
     expect(screen.getByRole("region", { name: "Jadwal tim" }).style.getPropertyValue("--calendar-scroll")).toBe("120px");
     expect(name.style.transform).toBe("translateX(var(--calendar-scroll, 0px))");
+    fireEvent.click(name);
+    expect(screen.getByRole("dialog", { name: "Budi Santoso" })).toBeInTheDocument();
   });
 
-  it("memberi tahu bila tidak ada jadwal yang cocok", () => {
+  it("memberi tahu bila tidak ada pentester yang cocok", () => {
     mount({ ...data, people: [] });
     expect(screen.getByText("Tidak ada jadwal yang cocok")).toBeInTheDocument();
     expect(screen.queryByTestId("calendar-gantt")).not.toBeInTheDocument();

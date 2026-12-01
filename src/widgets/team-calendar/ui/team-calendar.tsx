@@ -1,23 +1,25 @@
 /**
  * Kalender tim berbentuk Gantt (SVAR, sama dengan timeline Resource dan Proyek): satu baris per
- * proyek, akhir pekan dan hari libur diarsir. Pentester baru tampil saat batang disorot atau diketuk.
+ * pentester dengan warnanya sendiri, akhir pekan dan hari libur diarsir. Proyeknya tampil saat nama
+ * atau batang diklik.
  */
 import { Gantt, Willow } from "@svar-ui/react-gantt";
 import type { IApi, IColumnConfig, ITask } from "@svar-ui/react-gantt";
 import { isWeekend, max, startOfDay, subDays } from "date-fns";
-import { AlertTriangle, CalendarCheck, CalendarOff } from "lucide-react";
+import { CalendarCheck, CalendarOff } from "lucide-react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
-import type { MouseEvent, PointerEvent, UIEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import type { MouseEvent, UIEvent } from "react";
+import { Link } from "react-router";
 import type { TeamCalendar as CalendarData } from "@/entities/calendar";
 import type { ScheduleRangeValue } from "@/features/schedule-range";
 import { cn } from "@/shared/lib/cn";
+import { formatDateRangeLabel } from "@/shared/lib/date-range";
 import { fmtDate } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
-  GanttTooltip,
   TODAY_CELL_CLASS,
   WEEKEND_CELL_CLASS,
   exclusiveEnd,
@@ -27,12 +29,12 @@ import {
   useMediaQuery,
 } from "@/shared/ui/svar-gantt";
 import {
-  buildProjectRows,
+  buildPersonRows,
   currentMonthSchedule,
   toIsoDate,
   type CalendarFilters,
-  type CalendarRow,
-} from "../model/calendar-rows";
+  type PersonRow,
+} from "../model/person-rows";
 
 const CELL_HEIGHT = 44;
 const SCALE_HEIGHT = 32;
@@ -41,21 +43,26 @@ const DAY_CELL_WIDTH = 28;
 /** Ruang untuk scrollbar horizontal dan garis tepi agar baris terakhir tidak tertutup. */
 const CHART_PADDING = 28;
 
-const BAR_CLASS = {
-  // Netral pekat supaya jelas beda dari merah bentrok.
-  booking: "bg-surface-inverse text-ink-inverse",
-  masked: "bg-surface-subtle text-ink-secondary",
-  warning: "bg-error-bg text-error",
-};
+/** Warna per orang, otomatis menurut urutannya; berulang setelah orang ke-10. Merah sengaja tidak dipakai. */
+const PERSON_COLORS = [
+  "bg-blue-500",
+  "bg-emerald-500",
+  "bg-amber-500",
+  "bg-violet-500",
+  "bg-cyan-500",
+  "bg-orange-500",
+  "bg-fuchsia-500",
+  "bg-lime-500",
+  "bg-indigo-500",
+  "bg-teal-500",
+];
 
-/** Tooltip hover hanya memuat sejumlah ini agar tidak melewati tepi layar. */
-const MAX_ENTRIES = 6;
+const colorOf = (row: PersonRow) => PERSON_COLORS[row.color % PERSON_COLORS.length];
 
 /** Data baris dan pengaturan batang; taskTemplate SVAR tidak menerima props tambahan. */
-const CalendarContext = createContext<{ rows: ReadonlyMap<string, CalendarRow>; showNames: boolean; canHover: boolean }>({
+const CalendarContext = createContext<{ rows: ReadonlyMap<string, PersonRow>; showNames: boolean }>({
   rows: new Map(),
   showNames: false,
-  canHover: true,
 });
 
 /** Task SVAR hanya membawa nilai primitif dan Date; isi barisnya diambil dari context. */
@@ -70,16 +77,14 @@ export interface TeamCalendarProps {
 }
 
 export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filters }: TeamCalendarProps) {
-  const navigate = useNavigate();
   const colorScheme = useColorScheme();
   const isWide = useMediaQuery("(min-width: 768px)");
-  const canHover = useMediaQuery("(hover: hover)");
   const apiRef = useRef<IApi | null>(null);
-  const [tip, setTip] = useState<{ rowId: string; x: number; y: number; pinned: boolean } | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const { granularity, range } = schedule;
   const rows = useMemo(
-    () => buildProjectRows(data, range, { splitDays: granularity === "day", filters }),
+    () => buildPersonRows(data, range, { splitDays: granularity === "day", filters }),
     [data, range, granularity, filters],
   );
   const tasks = useMemo<CalendarTask[]>(
@@ -98,8 +103,8 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
   const holidays = useMemo(() => data?.holidays ?? [], [data]);
   const holidayDates = useMemo(() => holidays.map((h) => h.date.slice(0, 10)), [holidays]);
   const barContext = useMemo(
-    () => ({ rows: new Map(rows.map((row) => [row.id, row])), showNames: !isWide, canHover }),
-    [rows, isWide, canHover],
+    () => ({ rows: new Map(rows.map((row) => [row.id, row])), showNames: !isWide }),
+    [rows, isWide],
   );
   const { scales, cellWidth } = useMemo(() => getTimelineScales(granularity), [granularity]);
 
@@ -132,34 +137,18 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
     }
   };
 
-  /** Baris proyek dari potongan batang yang ditunjuk; area kosong bukan sasaran. */
-  const rowAt = (target: EventTarget) => {
-    const id = (target as HTMLElement).closest<HTMLElement>('[data-slot="calendar-segment"]')?.dataset.row;
-    return id ? barContext.rows.get(id) : undefined;
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!canHover) return;
-    const row = rowAt(event.target);
-    setTip(row ? { rowId: row.id, x: event.clientX, y: event.clientY, pinned: false } : null);
-  };
-
+  /** Nama dan potongan batang membawa data-person; area kosong tidak membuka apa pun. */
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-    const row = rowAt(event.target);
-    if (canHover) {
-      if (row?.projectId) navigate(`/projects/${row.projectId}`);
-      return;
-    }
-    // Layar sentuh: daftar pentester dulu, proyek dibuka lewat tautannya.
-    setTip(row ? { rowId: row.id, x: event.clientX, y: event.clientY, pinned: true } : null);
+    const id = (event.target as HTMLElement).closest<HTMLElement>("[data-person]")?.dataset.person;
+    if (id) setOpenId(id);
   };
 
-  // Layar sempit hanya menampilkan chart; nama proyek digambar di barisnya.
-  const columns: IColumnConfig[] = [{ id: "text", header: "Proyek", flexgrow: 1, width: 240, cell: ProjectCell }];
+  // Layar sempit hanya menampilkan chart; nama pentester digambar di barisnya.
+  const columns: IColumnConfig[] = [{ id: "text", header: "Pentester", flexgrow: 1, width: 220, cell: PersonCell }];
 
   if (isLoading) return <Skeleton className="h-96" />;
 
-  const tipRow = tip ? barContext.rows.get(tip.rowId) : undefined;
+  const openRow = openId ? barContext.rows.get(openId) : undefined;
 
   const ganttKey = [
     colorScheme,
@@ -200,8 +189,6 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
             style={{ height: `min(${chartHeight}px, max(480px, calc(100vh - 320px)))` }}
             onClick={handleClick}
             onScrollCapture={handleScroll}
-            onPointerMove={handlePointerMove}
-            onPointerLeave={() => setTip((current) => (current?.pinned ? current : null))}
           >
             <Willow fonts={false}>
               <Gantt
@@ -218,7 +205,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
                 cellHeight={CELL_HEIGHT}
                 scaleHeight={SCALE_HEIGHT}
                 columns={columns}
-                gridWidth={240}
+                gridWidth={220}
                 displayMode={isWide ? "all" : "chart"}
                 taskTemplate={CalendarBar}
                 highlightTime={(date, unit) => {
@@ -243,134 +230,127 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
         </ul>
       ) : null}
 
-      {tip && tipRow ? <ProjectTooltip row={tipRow} {...tip} onClose={() => setTip(null)} /> : null}
+      {/* Di luar kontainer chart agar klik di dalam dialog tidak diteruskan ke handler chart. */}
+      <Dialog open={Boolean(openRow)} onOpenChange={(open) => (open ? undefined : setOpenId(null))}>
+        {openRow ? <PersonProjects row={openRow} rangeLabel={formatDateRangeLabel(range)} /> : null}
+      </Dialog>
     </div>
   );
 }
 
 /* ---------- Sel grid ---------- */
 
-function ProjectCell(props: { row: unknown }) {
+function PersonCell(props: { row: unknown }) {
   const task = props.row as CalendarTask;
+  const row = useContext(CalendarContext).rows.get(task.rowId);
+  if (!row) return null;
   return (
-    <span className="block truncate pr-2 text-xs text-ink" title={task.text}>
-      {task.text}
-    </span>
+    <button
+      type="button"
+      data-person={row.id}
+      title={row.periods || undefined}
+      className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-xs pr-2 text-left leading-4 focus-ring"
+    >
+      <ColorDot row={row} />
+      <span className="flex min-w-0 flex-col items-start">
+        <span className="max-w-full truncate text-xs font-medium text-ink">{row.name}</span>
+        {row.periods ? (
+          <span className="max-w-full truncate text-[11px] text-ink-muted tabular-nums">{row.periods}</span>
+        ) : (
+          <span className="rounded-xs bg-success-bg px-1.5 text-[10px] text-success">Kosong</span>
+        )}
+      </span>
+    </button>
   );
+}
+
+function ColorDot({ row }: { row: PersonRow }) {
+  return <span data-slot="person-color" aria-hidden className={cn("size-2.5 shrink-0 rounded-full", colorOf(row))} />;
 }
 
 /* ---------- Batang ---------- */
 
 function CalendarBar({ data }: { data: ITask }) {
-  const { rows, showNames, canHover } = useContext(CalendarContext);
+  const { rows, showNames } = useContext(CalendarContext);
   const row = rows.get((data as unknown as CalendarTask).rowId);
   if (!row) return null;
-  // Satu ikon per baris sudah cukup sebagai penanda selain warna.
-  const marked = row.segments.filter((s) => s.conflict).sort((a, b) => b.width - a.width)[0];
-  const clickable = Boolean(row.projectId) || !canHover;
 
   return (
     <div className="absolute inset-0 cursor-default">
       {showNames ? (
-        <span
-          className="absolute top-0 left-0 pl-1.5 text-[11px] leading-4 font-medium whitespace-nowrap text-ink"
+        <button
+          type="button"
+          data-person={row.id}
+          className="absolute top-0 left-0 flex cursor-pointer items-center gap-1 pl-1.5 text-[11px] leading-4 whitespace-nowrap text-ink focus-ring"
           style={{ transform: "translateX(var(--calendar-scroll, 0px))" }}
         >
-          {row.name}
-        </span>
+          <ColorDot row={row} />
+          <span className="font-medium">{row.name}</span>
+          <span className="text-ink-muted"> · {row.periods || "Kosong"}</span>
+        </button>
       ) : null}
       {row.segments.map((segment) => (
         <span
           key={segment.startsAt}
           data-slot="calendar-segment"
-          data-row={row.id}
+          data-person={row.id}
           data-start={segment.startsAt}
           data-end={segment.endsAt}
-          data-conflict={segment.conflict ? "true" : undefined}
-          className={cn(
-            "absolute flex items-center justify-center overflow-hidden rounded-sm border-l-[3px] border-current",
-            showNames ? "bottom-0 h-4" : "inset-y-0.5",
-            BAR_CLASS[segment.conflict ? "warning" : row.masked ? "masked" : "booking"],
-            clickable ? "cursor-pointer" : "cursor-default",
-          )}
+          className={cn("absolute cursor-pointer rounded-sm", showNames ? "bottom-0 h-4" : "inset-y-0.5", colorOf(row))}
           style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
-        >
-          {segment === marked ? <AlertTriangle className="size-3 shrink-0" aria-label="Ada peringatan bentrok" /> : null}
-        </span>
+        />
       ))}
     </div>
   );
 }
 
-/* ---------- Keterangan dan tooltip ---------- */
+/* ---------- Keterangan dan daftar proyek ---------- */
 
 function Legend() {
-  const items: [string, string][] = [
-    ["Penugasan", BAR_CLASS.booking],
-    ["Bentrok", BAR_CLASS.warning],
-    ["Proyek lain", BAR_CLASS.masked],
-    ["Libur / akhir pekan", "bg-info-bg"],
-  ];
   return (
-    <ul className="flex flex-wrap items-center gap-3 text-caption text-ink-muted" aria-label="Keterangan warna">
-      {items.map(([label, cls]) => (
-        <li key={label} className="flex items-center gap-1.5">
-          <span className={cn("inline-block size-3 rounded-xs border border-border", cls)} aria-hidden />
-          {label}
-        </li>
-      ))}
-    </ul>
+    <p className="flex items-center gap-1.5 text-caption text-ink-muted">
+      <span className="inline-block size-3 rounded-xs border border-border bg-info-bg" aria-hidden />
+      Libur / akhir pekan
+    </p>
   );
 }
 
-function ProjectTooltip({
-  row,
-  x,
-  y,
-  pinned,
-  onClose,
-}: {
-  row: CalendarRow;
-  x: number;
-  y: number;
-  pinned: boolean;
-  onClose: () => void;
-}) {
-  const shown = pinned ? row.entries : row.entries.slice(0, MAX_ENTRIES);
-  const hidden = row.entries.length - shown.length;
+function PersonProjects({ row, rangeLabel }: { row: PersonRow; rangeLabel: string }) {
   return (
-    <GanttTooltip x={x} y={y} pinned={pinned} data-slot="team-calendar-tooltip">
-      <div className="flex flex-col gap-1.5 text-[11px] text-ink-muted">
-        <p className="border-b border-border pb-1.5 text-xs font-medium text-ink">{row.name}</p>
-        <ul className={cn("flex flex-col gap-1.5", pinned && "max-h-48 overflow-y-auto")}>
-          {shown.map((entry) => (
-            <li key={entry.mandaysId}>
-              <p className="text-ink">{[entry.person, entry.asset].filter(Boolean).join(" · ")}</p>
-              <p>
-                {fmtDate(entry.startDate)} – {fmtDate(entry.endDate)} · {entry.allocatedMandays} MD
-              </p>
-              {entry.warning ? <p className="text-error">{entry.warning}</p> : null}
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{row.name}</DialogTitle>
+        <DialogDescription>Penugasan {rangeLabel}</DialogDescription>
+      </DialogHeader>
+      {row.entries.length === 0 ? (
+        <p className="mt-4 text-body-sm text-ink-muted">Tidak ada penugasan di rentang ini.</p>
+      ) : (
+        <ul className="mt-4 flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto">
+          {row.entries.map((entry) => (
+            <li key={entry.mandaysId} className="flex flex-col gap-0.5 py-2.5">
+              {entry.projectId ? (
+                <Link
+                  to={`/projects/${entry.projectId}`}
+                  className="self-start rounded-xs text-title-sm text-brand focus-ring hover:underline"
+                >
+                  {entry.projectName}
+                </Link>
+              ) : (
+                <span className="text-title-sm text-ink">{entry.projectName}</span>
+              )}
+              <span className="text-body-sm text-ink-secondary tabular-nums">
+                {[
+                  entry.asset,
+                  `${fmtDate(entry.startDate)} – ${fmtDate(entry.endDate)}`,
+                  `${entry.allocatedMandays} MD`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
             </li>
           ))}
         </ul>
-        {hidden > 0 ? <p>+{hidden} penugasan lain</p> : null}
-        {pinned ? (
-          <div className="flex items-center justify-between gap-2 border-t border-border pt-1.5">
-            {row.projectId ? (
-              <Link to={`/projects/${row.projectId}`} className="rounded-xs text-xs font-medium text-brand focus-ring">
-                Buka proyek
-              </Link>
-            ) : (
-              <span />
-            )}
-            <Button type="button" variant="quiet" onClick={onClose} className="h-7 px-2 text-xs">
-              Tutup
-            </Button>
-          </div>
-        ) : row.projectId ? (
-          <p className="border-t border-border pt-1 text-[10px]">Klik batang untuk membuka detail proyek</p>
-        ) : null}
-      </div>
-    </GanttTooltip>
+      )}
+    </DialogContent>
   );
 }

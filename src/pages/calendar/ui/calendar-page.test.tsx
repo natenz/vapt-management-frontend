@@ -76,7 +76,6 @@ async function mount(role: string, path = "/calendar") {
 }
 
 const rows = () => [...document.querySelectorAll("[data-row]")].map((r) => r.getAttribute("data-row"));
-// Dua penugasan mulai di hari yang sama, jadi urut nama proyek: Billing (4) lalu HRIS (3).
 
 describe("CalendarPage", () => {
   beforeEach(() => {
@@ -96,6 +95,7 @@ describe("CalendarPage", () => {
     expect(screen.getByRole("combobox", { name: "Interval snapshot" })).toHaveTextContent("Hari");
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Kalender", "Hari libur"]);
     expect(screen.queryByText(/cuti/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/bentrok/i)).not.toBeInTheDocument();
   });
 
   it("berpindah ke bulan berikutnya memuat rentang bulan itu", async () => {
@@ -120,14 +120,14 @@ describe("CalendarPage", () => {
     const user = userEvent.setup();
     await mount("tech_lead");
     await screen.findByTestId("calendar-gantt");
-    expect(rows()).toEqual(["project:4", "project:3"]);
+    expect(rows()).toEqual(["user:5", "user:6"]);
 
     await user.selectOptions(screen.getByLabelText("Filter pentester"), "6");
-    expect(rows()).toEqual(["project:4"]);
+    expect(rows()).toEqual(["user:6"]);
 
     await user.selectOptions(screen.getByLabelText("Filter pentester"), "");
     await user.selectOptions(screen.getByLabelText("Filter proyek"), "3");
-    expect(rows()).toEqual(["project:3"]);
+    expect(rows()).toEqual(["user:5"]);
   });
 
   it("pentester tidak punya filter pentester", async () => {
