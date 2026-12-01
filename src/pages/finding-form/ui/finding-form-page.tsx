@@ -11,7 +11,7 @@ export function FindingFormPage() {
   const id = Number(projectId);
   const navigate = useNavigate();
   const project = useQuery({ queryKey: ["project", id], queryFn: () => getProject(id) });
-  const back = () => navigate(`/projects/${id}`);
+  const back = () => navigate(`/projects/${id}/findings`);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title="Tambah Finding" description={project.data?.project_name ?? "Catat vulnerability yang ditemukan pada asset."} />

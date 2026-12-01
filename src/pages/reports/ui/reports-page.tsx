@@ -217,7 +217,7 @@ function FindingItem({ f, showAsset }: { f: ProjectReport["findings"][number]; s
   );
 }
 
-/** Tampilkan data laporan dan aksi DOCX untuk proyek maupun asset. */
+/** Tab Laporan di halaman proyek: data laporan dan aksi DOCX untuk proyek maupun asset. */
 export function ReportPage() {
   const { projectId } = useParams();
   const id = Number(projectId);
@@ -251,18 +251,21 @@ export function ReportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={`Report: ${data.project.project_name}`}
-        description={`${fmtRange(data.project.start_date, data.project.end_date)} · dibuat ${fmtDate(data.generated_at)}`}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <ReportPreview projectId={id} name={data.project.project_name} />
-            <Button onClick={() => void downloadDocx()} disabled={downloadingAssetId !== undefined} leadingIcon={<Download />}>
-              {downloadingAssetId === null ? "Menyiapkan DOCX..." : "Unduh DOCX"}
-            </Button>
-          </div>
-        }
-      />
+      {/* Judul proyek sudah ada di kepala halaman proyek, jadi di sini cukup judul bagian. */}
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-title-md text-ink">Report</h2>
+          <p className="text-body-sm text-ink-muted">
+            {fmtRange(data.project.start_date, data.project.end_date)} · dibuat {fmtDate(data.generated_at)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ReportPreview projectId={id} name={data.project.project_name} />
+          <Button onClick={() => void downloadDocx()} disabled={downloadingAssetId !== undefined} leadingIcon={<Download />}>
+            {downloadingAssetId === null ? "Menyiapkan DOCX..." : "Unduh DOCX"}
+          </Button>
+        </div>
+      </header>
       {downloadError ? <Alert tone="error" title="Unduh report gagal">{downloadError}</Alert> : null}
       <section className="flex flex-wrap gap-2" aria-label="Ringkasan severity">
         {SEVERITIES.map((s) => (
@@ -287,7 +290,7 @@ export function ReportPage() {
             <section key={asset.assets_id} aria-label={`Report asset ${asset.asset_name}`} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
               <header className="flex flex-wrap items-start justify-between gap-2">
                 <span className="flex flex-col">
-                  <h2 className="text-title-md text-ink">{asset.asset_name}</h2>
+                  <h3 className="text-title-md text-ink">{asset.asset_name}</h3>
                   <span className="text-body-sm text-ink-muted">
                     {asset.asset_type} · {asset.domain || asset.ip_address || "-"} · {asset.mandays} md · {asset.pentester?.profile?.full_name ?? asset.pentester?.username ?? "belum ada pentester"}
                   </span>

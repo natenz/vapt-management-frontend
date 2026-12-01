@@ -8,7 +8,13 @@ import { CatalogPage } from "@/pages/catalog";
 import { DashboardPage } from "@/pages/dashboard";
 import { FindingFormPage } from "@/pages/finding-form";
 import { LoginPage } from "@/pages/login";
-import { ProjectDetailPage } from "@/pages/project-detail";
+import {
+  ProjectAssetsTab,
+  ProjectFindingsTab,
+  ProjectLayout,
+  ProjectScheduleTab,
+  ProjectSummaryTab,
+} from "@/pages/project-detail";
 import { ProjectNewPage } from "@/pages/project-new";
 import { ProjectsPage } from "@/pages/projects";
 import { ReportPage, ReportsIndexPage } from "@/pages/reports";
@@ -41,7 +47,18 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
       },
-      { path: "/projects/:projectId", element: <ProjectDetailPage /> },
+      {
+        path: "/projects/:projectId",
+        element: <ProjectLayout />,
+        children: [
+          { index: true, element: <ProjectSummaryTab /> },
+          { path: "assets", element: <ProjectAssetsTab /> },
+          { path: "schedule", element: <ProjectScheduleTab /> },
+          { path: "findings", element: <ProjectFindingsTab /> },
+          // Halaman report disusun di sini agar pages/project-detail tidak mengimpor pages/reports.
+          { path: "report", element: <ReportPage /> },
+        ],
+      },
       {
         path: "/projects/:projectId/findings/new",
         element: (
@@ -50,7 +67,6 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
       },
-      { path: "/projects/:projectId/report", element: <ReportPage /> },
       { path: "/findings", element: <Navigate to="/projects" replace /> },
       {
         path: "/resources",

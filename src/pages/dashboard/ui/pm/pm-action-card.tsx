@@ -39,7 +39,8 @@ export function PmActionCard({ rows, isLoading }: { rows: PmItem[]; isLoading: b
             return (
               <li key={r.project.project_id}>
                 <Link
-                  to={`/projects/${r.project.project_id}`}
+                  // Saat Scoping yang ditunggu dari PM ada di tab Asset (isi asset, assign pentester).
+                  to={`/projects/${r.project.project_id}${r.status === "Scoping" ? "/assets" : ""}`}
                   className="group flex gap-3 rounded-md border border-border p-3 transition-colors hover:bg-surface-subtle focus-ring"
                 >
                   <span className="text-caption text-ink-muted tabular-nums">{i + 1}</span>

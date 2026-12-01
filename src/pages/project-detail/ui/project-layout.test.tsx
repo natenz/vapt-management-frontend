@@ -1,0 +1,328 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProjectDetail } from "@/entities/project";
+import { useSession } from "@/entities/session";
+import { ProjectAssetsTab } from "./assets-tab";
+import { ProjectFindingsTab } from "./findings-tab";
+import { ProjectLayout } from "./project-layout";
+import { ProjectScheduleTab } from "./schedule-tab";
+import { ProjectSummaryTab } from "./summary-tab";
+
+beforeAll(() => {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+  if (!("ResizeObserver" in globalThis)) {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+});
+
+vi.mock("@svar-ui/react-gantt", () => ({
+  Gantt: () => <div data-testid="gantt" />,
+  Willow: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  locateTask: () => null,
+}));
+vi.mock("@svar-ui/react-gantt/all.css", () => ({}));
+
+let mockProjectDetail: ProjectDetail;
+const baseProjectDetail: ProjectDetail = {
+  project_id: 7,
+  project_name: "Audit Keamanan Portal",
+  client_name: "Telkom Corporate",
+  start_date: "2026-11-01",
+  end_date: "2026-11-30",
+  total_mandays: 20,
+  pm_id: 3,
+  pm: {
+    sys_user_id: 3,
+    username: "pm.andi",
+    email: "pm.andi@telkom.co.id",
+    role: { role_name: "project_manager" },
+    profile: { user_id: 3, full_name: "Andi Saputra" },
+  },
+  status: { status_process_id: 2, status_name: "Scoping" },
+  resources: [
+    {
+      resource_id: 1,
+      user_id: 5,
+      user: {
+        sys_user_id: 5,
+        full_name: "Budi Santoso",
+        sys_user: {
+          sys_user_id: 5,
+          username: "pentester.budi",
+          profile: { user_id: 5, full_name: "Budi Santoso" },
+        },
+      },
+    },
+  ],
+  assets: [
+    {
+      assets_id: 10,
+      asset_name: "Web Portal",
+      asset_type: "Web Application",
+      mandays: 10,
+    },
+  ],
+  mandays: [
+    {
+      mandays_id: 100,
+      asset_id: 10,
+      pentester_id: 5,
+      allocated_mandays: 10,
+      start_date: "2026-11-05",
+      end_date: "2026-11-15",
+    },
+  ],
+  stages: [],
+} as unknown as ProjectDetail;
+
+vi.mock("@/entities/project", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/entities/project")>();
+  return {
+    ...actual,
+    getProject: vi.fn().mockImplementation(async () => mockProjectDetail),
+    listStatuses: vi.fn().mockResolvedValue([
+      { status_process_id: 1, status_name: "Draft" },
+      { status_process_id: 2, status_name: "Scoping" },
+      { status_process_id: 3, status_name: "Assessment" },
+    ]),
+  };
+});
+
+const findingApi = vi.hoisted(() => ({
+  listFindings: vi.fn(async () => [
+    {
+      vulna_id: 1, project_id: 7, asset_id: 10, pentester_id: 5, custom_title: "SQLi login",
+      severity: "high", status: "open", evidences: [],
+    },
+  ]),
+}));
+vi.mock("@/entities/finding", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/entities/finding")>()),
+  listFindings: findingApi.listFindings,
+}));
+
+const calendarApi = vi.hoisted(() => ({
+  getCalendar: vi.fn(async () => ({
+    from: "2026-11-01",
+    to: "2026-11-30",
+    holidays: [],
+    people: [
+      {
+        sys_user_id: 5, name: "Budi Santoso", workdays: 20,
+        bookings: [
+          {
+            mandays_id: 100, project_id: 7, project_name: "Audit Keamanan Portal", project_code: "P7", asset_name: "Web Portal",
+            start_date: "2026-11-05", end_date: "2026-11-15", allocated_mandays: 10, masked: false, warnings: ["other_project", "exceeds_workdays"],
+          },
+        ],
+      },
+    ],
+  })),
+}));
+vi.mock("@/entities/calendar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/entities/calendar")>()),
+  getCalendar: calendarApi.getCalendar,
+}));
+
+function mount(role: string, sysUserId: number, project: Partial<ProjectDetail> = {}, path = "/projects/7") {
+  mockProjectDetail = { ...baseProjectDetail, ...project } as ProjectDetail;
+  useSession.setState({
+    token: "t",
+    user: { sys_user_id: sysUserId, username: "u", email: "u@t", role_id: 1, role: { role_id: 1, role_name: role } },
+  });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/projects/:projectId" element={<ProjectLayout />}>
+            <Route index element={<ProjectSummaryTab />} />
+            <Route path="assets" element={<ProjectAssetsTab />} />
+            <Route path="schedule" element={<ProjectScheduleTab />} />
+            <Route path="findings" element={<ProjectFindingsTab />} />
+            <Route path="report" element={<p>Isi report</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const status = (status_name: string) => ({ status: { status_process_id: 1, status_name } });
+const tabBar = () => screen.getByRole("navigation", { name: "Bagian proyek" });
+const tab = (name: string | RegExp) => within(tabBar()).getByRole("link", { name });
+const findTabBar = () => screen.findByRole("navigation", { name: "Bagian proyek" });
+
+describe("Halaman proyek: alur 10 status (tanpa Planning)", () => {
+  it.each(["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation", "Done"])("PM pemilik dapat menambah asset saat %s", async (name) => {
+    const user = userEvent.setup();
+    mount("project_manager", 3, status(name), "/projects/7/assets");
+    expect(await screen.findByRole("button", { name: "Tambah asset" })).toBeEnabled();
+    await user.click(tab("Ringkasan"));
+    expect(screen.getByRole("button", { name: "Edit mandays proyek" })).toBeEnabled();
+  });
+
+  it("PM tidak mendapat kontrol asset untuk proyek PM lain", async () => {
+    const user = userEvent.setup();
+    mount("project_manager", 4, status("Done"), "/projects/7/assets");
+    expect(await screen.findByRole("region", { name: "Asset" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tambah asset" })).not.toBeInTheDocument();
+    await user.click(tab("Ringkasan"));
+    expect(screen.queryByRole("button", { name: "Edit mandays proyek" })).not.toBeInTheDocument();
+  });
+
+  it("Tech Lead: Draft langsung kickoff ke Scoping", async () => {
+    mount("tech_lead", 1, status("Draft"));
+    const kickoff = await screen.findByRole("button", { name: /Kickoff proyek/ });
+    expect(kickoff).toBeEnabled();
+    expect(screen.queryByText(/Serahkan ke Project Manager/)).not.toBeInTheDocument();
+  });
+
+  it("PM: di Scoping mengelola asset, Mulai Assessment tertahan bila ada asset tanpa pentester", async () => {
+    mount(
+      "project_manager",
+      3,
+      {
+        assets: [
+          ...baseProjectDetail.assets,
+          { assets_id: 11, asset_name: "API Mobile", asset_type: "API", mandays: 5 },
+        ] as ProjectDetail["assets"],
+      },
+      "/projects/7/assets",
+    );
+    const start = await screen.findByRole("button", { name: /Mulai Assessment/ });
+    expect(start).toBeDisabled();
+    expect(screen.getByText(/Asset "API Mobile" belum di-assign pentester/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Asset" })).getByText("API Mobile")).toBeInTheDocument();
+  });
+
+  it("PM: semua asset punya pentester, Mulai Assessment aktif", async () => {
+    mount("project_manager", 3);
+    expect(await screen.findByRole("button", { name: /Mulai Assessment/ })).toBeEnabled();
+  });
+});
+
+describe("Halaman proyek: sub menu", () => {
+  beforeEach(() => findingApi.listFindings.mockClear());
+
+  it("tiap bagian punya tab dengan URL sendiri, dan yang aktif ditandai", async () => {
+    const user = userEvent.setup();
+    mount("tech_lead", 1, status("Initial Report"));
+    await findTabBar();
+    expect(within(tabBar()).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Ringkasan", "/projects/7"],
+      ["Asset", "/projects/7/assets"],
+      ["Jadwal", "/projects/7/schedule"],
+      ["Temuan", "/projects/7/findings"],
+      ["Laporan", "/projects/7/report"],
+    ]);
+    expect(tab("Ringkasan")).toHaveAttribute("aria-current", "page");
+    await user.click(tab("Asset"));
+    expect(tab("Asset")).toHaveAttribute("aria-current", "page");
+    expect(tab("Ringkasan")).not.toHaveAttribute("aria-current");
+  });
+
+  it("Ringkasan memuat ringkasan, stage, dan tim, tanpa asset, jadwal, atau temuan", async () => {
+    mount("tech_lead", 1);
+    expect(await screen.findByRole("region", { name: "Stage proyek" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Tim & mandays/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Asset" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("gantt")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Findings/ })).not.toBeInTheDocument();
+  });
+
+  it("judul dan tombol status tetap ada saat berpindah tab", async () => {
+    const user = userEvent.setup();
+    mount("project_manager", 3);
+    await findTabBar();
+    await user.click(tab("Jadwal"));
+    expect(await screen.findByTestId("gantt")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Audit Keamanan Portal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mulai Assessment/ })).toBeEnabled();
+    expect(screen.queryByRole("region", { name: "Stage proyek" })).not.toBeInTheDocument();
+  });
+
+  it("tab yang aktif digulir ke dalam pandangan (bilah tab bisa lebih lebar dari layar)", async () => {
+    const user = userEvent.setup();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    mount("technical_writer", 8, status("Done"), "/projects/7/report");
+    await findTabBar();
+    await waitFor(() => expect(scroll.mock.contexts).toContain(tab("Laporan")));
+    await user.click(tab("Jadwal"));
+    await waitFor(() => expect(scroll.mock.contexts).toContain(tab("Jadwal")));
+    scroll.mockRestore();
+  });
+
+  it("membuka /findings langsung menampilkan tab Temuan", async () => {
+    mount("tech_lead", 1, {}, "/projects/7/findings");
+    expect(await screen.findByText("SQLi login")).toBeInTheDocument();
+    expect(tab(/^Temuan/)).toHaveAttribute("aria-current", "page");
+  });
+
+  it("jumlah temuan tampil di label tab setelah datanya ada, tanpa permintaan tambahan", async () => {
+    const user = userEvent.setup();
+    mount("tech_lead", 1);
+    await findTabBar();
+    expect(tab("Temuan")).toBeInTheDocument();
+    expect(findingApi.listFindings).not.toHaveBeenCalled();
+    await user.click(tab("Temuan"));
+    await waitFor(() => expect(tab(/^Temuan\s*1$/)).toBeInTheDocument());
+    await user.click(tab("Ringkasan"));
+    expect(tab(/^Temuan\s*1$/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["tech_lead", "Scoping", false],
+    ["project_manager", "Assessment", false],
+    ["tech_lead", "Initial Report", true],
+    ["technical_writer", "Scoping", true],
+  ])("tab Laporan untuk %s saat %s tampil: %s", async (role, name, visible) => {
+    mount(role, 3, status(name));
+    await findTabBar();
+    expect(within(tabBar()).queryByRole("link", { name: "Laporan" }) !== null).toBe(visible);
+  });
+
+  it("URL laporan tetap bisa dibuka langsung meski tabnya disembunyikan (akses dijaga BE)", async () => {
+    mount("tech_lead", 1, status("Scoping"), "/projects/7/report");
+    expect(await screen.findByText("Isi report")).toBeInTheDocument();
+  });
+});
+
+describe("Halaman proyek: isi", () => {
+  it("dari status memuat sampai selesai tanpa error, ringkasannya terisi", async () => {
+    mount("tech_lead", 1);
+
+    // Memastikan transisi dari loading skeleton ke loaded UI berjalan tanpa crash
+    await waitFor(() => {
+      expect(screen.getByText("Audit Keamanan Portal")).toBeInTheDocument();
+    });
+
+    expect(await screen.findByText("Andi Saputra")).toBeInTheDocument();
+    expect(screen.getByText("20 md")).toBeInTheDocument();
+    expect(screen.getByText(/1 asset · 1 orang/)).toBeInTheDocument();
+  });
+
+  it("tech lead melihat badge Bentrok pada penugasan yang punya peringatan jadwal", async () => {
+    calendarApi.getCalendar.mockClear();
+    mount("tech_lead", 2, {}, "/projects/7/assets");
+    const asset = await screen.findByRole("region", { name: "Asset" });
+    const badge = await within(asset).findByText("Bentrok");
+    expect(badge.closest("[title]")).toHaveAttribute("title", "Proyek lain, MD > hari kerja");
+    expect(calendarApi.getCalendar).toHaveBeenCalledWith({ from: "2026-11-01", to: "2026-11-30", project_id: 7 });
+  });
+
+  it("technical writer tidak meminta data kalender", async () => {
+    calendarApi.getCalendar.mockClear();
+    mount("technical_writer", 8, {}, "/projects/7/assets");
+    await screen.findByRole("region", { name: "Asset" });
+    expect(calendarApi.getCalendar).not.toHaveBeenCalled();
+  });
+});

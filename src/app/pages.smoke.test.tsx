@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
@@ -16,6 +16,12 @@ const mockProject = {
   status_id: 1,
   status: { status_process_id: 1, status_name: "Scoping" },
   pm: { sys_user_id: 1, username: "pm", email: "pm@test.com", role_id: 3 },
+  // Detail proyek dari API selalu membawa daftar ini (default skema).
+  assets: [],
+  mandays: [],
+  resources: [],
+  stages: [],
+  projected_mandays: 0,
 };
 
 vi.mock("@/entities/project", async (importOriginal) => {
@@ -112,6 +118,9 @@ describe("Router Pages Smoke Tests", () => {
     { path: "/projects", label: "Projects" },
     { path: "/projects/new", label: "New Project" },
     { path: "/projects/1", label: "Project Detail" },
+    { path: "/projects/1/assets", label: "Project Assets" },
+    { path: "/projects/1/schedule", label: "Project Schedule" },
+    { path: "/projects/1/findings", label: "Project Findings" },
     { path: "/projects/1/findings/new", label: "New Finding" },
     { path: "/projects/1/report", label: "Project Report" },
     { path: "/resources", label: "Resources" },
@@ -133,6 +142,19 @@ describe("Router Pages Smoke Tests", () => {
       </QueryClientProvider>,
     );
     expect(container).toBeInTheDocument();
+  });
+
+  it("rute laporan tampil di dalam halaman proyek, satu judul saja", async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ["/projects/1/report"] });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { level: 2, name: "Report" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Project Test"]);
+    expect(screen.getByRole("navigation", { name: "Bagian proyek" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unduh DOCX" })).toBeInTheDocument();
   });
 
   for (const { path, label } of smokeTestRoutes) {
