@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, BookCheck, Check, Eye, ShieldAlert, UserRound, Wrench, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { reviewCatalog, type CatalogVulna } from "@/entities/catalog";
+import { catalogCvssSummary, reviewCatalog, type CatalogVulna } from "@/entities/catalog";
 import { SeverityChip } from "@/entities/finding";
 import { toUserProfileInfo, UserProfilePopover } from "@/entities/user";
 import { toSeverityKey } from "@/shared/lib/format";
@@ -119,8 +119,8 @@ export function CatalogReviewCard({
                       <TableCell>
                         <span className="flex flex-col">
                           <span className="text-title-sm font-normal text-ink">{item.title}</span>
-                          {item.cvss_score ? (
-                            <span className="text-caption text-ink-muted">CVSS {item.cvss_score}</span>
+                          {catalogCvssSummary(item) ? (
+                            <span className="text-caption text-ink-muted">{catalogCvssSummary(item)}</span>
                           ) : null}
                         </span>
                       </TableCell>
@@ -199,7 +199,7 @@ export function CatalogReviewCard({
               <strong>
                 {selected?.creator?.profile?.full_name ?? selected?.creator?.username ?? "Pentester"}
               </strong>
-              {selected?.cvss_score ? ` · Skor CVSS: ${selected.cvss_score}` : ""}
+              {selected && catalogCvssSummary(selected) ? ` · ${catalogCvssSummary(selected)}` : ""}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2 text-sm text-ink">

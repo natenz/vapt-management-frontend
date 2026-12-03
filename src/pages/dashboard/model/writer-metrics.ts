@@ -53,10 +53,11 @@ type SeverityName = (typeof SEVERITIES)[number];
 
 /* ---------- Kelengkapan temuan ---------- */
 
-export type QualityIssue = "evidence" | "cvss" | "endpoint";
+export type QualityIssue = "evidence" | "cvss" | "cvss_vector" | "endpoint";
 export const QUALITY_LABEL: Record<QualityIssue, string> = {
   evidence: "Tanpa bukti",
   cvss: "Tanpa CVSS",
+  cvss_vector: "CVSS tanpa vector",
   endpoint: "Tanpa endpoint",
 };
 
@@ -64,7 +65,10 @@ export const QUALITY_LABEL: Record<QualityIssue, string> = {
 export function qualityIssues(f: Finding): QualityIssue[] {
   const issues: QualityIssue[] = [];
   if (!f.evidences?.length) issues.push("evidence");
-  if (!f.cvss_score?.trim()) issues.push("cvss");
+  // Skor terstruktur yang dihitung dari teks lama oleh BE; teks tanpa angka tetap dianggap tanpa CVSS. Skor yang ada
+  // tetapi vector lengkapnya belum ada ditandai terpisah supaya pentester melengkapinya.
+  if (f.cvss_base_score == null) issues.push("cvss");
+  else if (!f.cvss_vector?.trim()) issues.push("cvss_vector");
   if (!f.endpoint?.trim()) issues.push("endpoint");
   return issues;
 }
@@ -97,7 +101,7 @@ export function qualityByProject(
     .filter((p) => relevant.has(statusOf(p)) && reports.has(p.project_id))
     .map((project) => {
       const findings = reports.get(project.project_id)!.findings;
-      const missing: Record<QualityIssue, number> = { evidence: 0, cvss: 0, endpoint: 0 };
+      const missing: Record<QualityIssue, number> = { evidence: 0, cvss: 0, cvss_vector: 0, endpoint: 0 };
       const incomplete: ProjectQuality["incomplete"] = [];
       for (const finding of findings) {
         const issues = qualityIssues(finding);

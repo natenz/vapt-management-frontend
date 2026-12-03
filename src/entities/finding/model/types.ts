@@ -40,7 +40,13 @@ export type FindingInput = {
   catalog_vulna_id?: number;
   custom_title?: string;
   severity?: string;
-  cvss_score?: string;
+  /**
+   * CVSS terstruktur. Vektor v3.x: BE menghitung skornya. Vektor v4.0: `cvss_base_score` wajib ikut. Skor tanpa vektor =
+   * skor manual. Pada update, `cvss_vector: ""` tanpa skor mengosongkan CVSS, dan dengan skor berarti skor manual.
+   * Teks lama `cvss_score` tidak dikirim lagi.
+   */
+  cvss_vector?: string;
+  cvss_base_score?: number;
   endpoint?: string;
 };
 

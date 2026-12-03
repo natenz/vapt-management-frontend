@@ -3,10 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { listCatalog } from "@/entities/catalog";
-import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, type Finding } from "@/entities/finding";
+import { catalogCvssFormValues, listCatalog } from "@/entities/catalog";
+import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { refineCvss } from "@/shared/lib/cvss";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
@@ -32,10 +33,14 @@ const schema = z
     catalog_vulna_id: z.string().optional(),
     custom_title: z.string().trim().min(1, "Isi judul finding").max(255),
     severity: z.string().optional(),
-    cvss_score: z.string().trim().max(2000, "CVSS maksimal 2000 karakter").optional(),
+    // Dua isian CVSS: vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector). Panjang vector tidak
+    // dipotong di input, jadi batasnya dicek di sini.
+    cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+    cvss_base_score: z.string(),
     endpoint: z.string().optional(),
   })
   .superRefine((v, ctx) => {
+    refineCvss(v, ctx);
     if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Isi alasan finding ditutup dengan catatan" });
     const fromCatalog = Boolean(v.catalog_vulna_id);
     if (!fromCatalog && !v.severity) ctx.addIssue({ code: "custom", path: ["severity"], message: "Pilih severity" });
@@ -53,7 +58,10 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const queryClient = useQueryClient();
   const catalog = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => listCatalog({ status: "approved" }) });
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
-  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { status: "open", status_note: "" } });
+  const { register, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitted } } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { status: "open", status_note: "", cvss_vector: "", cvss_base_score: "" },
+  });
   const [photos, setPhotos] = useState<File[]>([]);
   const [savedFinding, setSavedFinding] = useState<Finding | null>(null);
   const sessionUser = useSession((s) => s.user);
@@ -84,7 +92,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
         catalog_vulna_id: v.catalog_vulna_id ? Number(v.catalog_vulna_id) : undefined,
         custom_title: v.custom_title || undefined,
         severity: v.severity || undefined,
-        cvss_score: v.cvss_score || undefined,
+        ...toFindingCvssPayload(v),
         endpoint: v.endpoint || undefined,
         });
         setSavedFinding(finding);
@@ -134,13 +142,20 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             )}
           </Field>
           {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-          <Field label="Category" helper="Pilih kategori dari catalog. Severity dan CVSS terisi otomatis dan bisa kamu ubah. Isi judul finding secara terpisah.">
+          <Field label="Category" helper="Pilih kategori dari catalog. Severity, CVSS, deskripsi, dan rekomendasi terisi otomatis dan bisa kamu ubah. Isi judul finding secara terpisah.">
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("catalog_vulna_id", { onChange: (event) => {
                 const selected = approvedCatalog.find((item) => String(item.vulna_id) === event.target.value);
                 if (!selected) return;
                 setValue("severity", selected.severity, { shouldValidate: true });
-                setValue("cvss_score", selected.cvss_score == null ? "" : String(selected.cvss_score), { shouldValidate: true });
+                const cvss = catalogCvssFormValues(selected);
+                setValue("cvss_vector", cvss.cvss_vector, { shouldValidate: true });
+                setValue("cvss_base_score", cvss.cvss_base_score, { shouldValidate: true });
+                // Deskripsi dan rekomendasi katalog jadi salinan di temuan, hanya untuk kolom yang masih kosong.
+                if (detailed) {
+                  if (!getValues("description")?.trim() && selected.description) setValue("description", selected.description);
+                  if (!getValues("recommendation")?.trim() && selected.remediation_recommendation) setValue("recommendation", selected.remediation_recommendation);
+                }
               } })}>
                 <option value="">Tanpa category</option>
                 {(approvedCatalog).map((c) => (<option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>))}
@@ -157,17 +172,23 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             </select>}</Field>
             {watch("status") === "closed_with_note" ? <Field label="Alasan penutupan" error={errors.status_note?.message}>{(f) => <Textarea {...f} maxLength={500} {...register("status_note")} />}</Field> : null}
           </> : null}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Severity" error={errors.severity?.message}>
-              {(f) => (
-                <select className={selectClass} defaultValue="" {...f} {...register("severity")}>
-                  <option value="" disabled>Pilih severity</option>
-                  {SEVERITIES.map((s) => (<option key={s} value={s}>{s}</option>))}
-                </select>
-              )}
-            </Field>
-            <Field label={detailed ? "CVSS" : "CVSS score"} helper="Bisa diisi skor beserta vector/matrix CVSS." error={errors.cvss_score?.message}>{(f) => <Input type="text" maxLength={2000} placeholder="8.1 — CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N" {...f} {...register("cvss_score")} />}</Field>
-          </div>
+          <Field label="Severity" error={errors.severity?.message}>
+            {(f) => (
+              <select className={selectClass} defaultValue="" {...f} {...register("severity")}>
+                <option value="" disabled>Pilih severity</option>
+                {SEVERITIES.map((s) => (<option key={s} value={s}>{s}</option>))}
+              </select>
+            )}
+          </Field>
+          <CvssInput
+            vector={watch("cvss_vector") ?? ""}
+            score={watch("cvss_base_score") ?? ""}
+            severity={watch("severity")}
+            vectorError={errors.cvss_vector?.message}
+            scoreError={errors.cvss_base_score?.message}
+            onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
+            onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
+          />
           {network ? <NetworkFindingFields register={register} errors={errors} /> : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} /> : <Field label="Endpoint" helper="Contoh: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>}
         </FieldGroup>
       </fieldset>

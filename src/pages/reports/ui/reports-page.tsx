@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { groupByAsset } from "../model/report-views";
 import { Tabs, TabsContent, TabsList, TabChip } from "@/shared/ui/tabs";
-import { downloadReportDocx, getReport, SeverityBadge, SEVERITIES, FindingDetails, type ProjectReport } from "@/entities/finding";
+import { cvssSummary, downloadReportDocx, getReport, SeverityBadge, SEVERITIES, FindingDetails, type ProjectReport } from "@/entities/finding";
 import { assetIdentity, assetTypeLabel, listProjects, ProjectStatusBadge, statusBetween, type Project } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { fmtDate, fmtRange, toSeverityKey } from "@/shared/lib/format";
@@ -207,7 +207,7 @@ function FindingItem({ f, showAsset }: { f: ProjectReport["findings"][number]; s
         <SeverityBadge severity={toSeverityKey(f.severity)} />
       </div>
       <p className="break-words whitespace-pre-wrap text-body-sm text-ink-muted">
-        {showAsset ? `${f.asset?.asset_name ?? `Asset ${f.asset_id}`} · ` : ""}{f.endpoint ? `${f.endpoint} · ` : ""}{f.cvss_score?.trim() ? `CVSS ${f.cvss_score} · ` : ""}{f.status}
+        {showAsset ? `${f.asset?.asset_name ?? `Asset ${f.asset_id}`} · ` : ""}{f.endpoint ? `${f.endpoint} · ` : ""}{cvssSummary(f) ? `${cvssSummary(f)} · ` : ""}{f.status}
       </p>
       <FindingDetails finding={f} />
       {(f.evidences ?? []).length ? (

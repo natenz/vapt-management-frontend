@@ -145,12 +145,22 @@ export const projectDetailSchema = projectSchema.extend({
 });
 export type ProjectDetail = z.infer<typeof projectDetailSchema>;
 
+/** Penjelasan satu metrik CVSS dari BE (bahasa Indonesia), untuk tabel di detail temuan. */
+export const cvssMetricSchema = z.object({ name: z.string(), value: z.string(), description: z.string() });
+export type CvssMetric = z.infer<typeof cvssMetricSchema>;
+
 export const catalogSchema = z.object({
   vulna_id: z.number(),
   title: z.string(),
   description: z.string().optional().nullable(),
   severity: z.string(),
   cvss_score: z.number().optional().nullable(),
+  /** Terisi bersama `cvss_vector`; skor katalog tetap di `cvss_score` (hitungan v3.x, atau skor v4.0 yang diisi). */
+  cvss_version: z.string().optional().nullable(),
+  cvss_vector: z.string().optional().nullable(),
+  /** Hitungan BE dari skor dan vektor, tidak disimpan. */
+  cvss_rating: z.string().optional().nullable(),
+  cvss_metrics: z.array(cvssMetricSchema).optional().nullable(),
   remediation_recommendation: z.string().optional().nullable(),
   status: z.enum(["approved", "pending", "rejected"]).optional().default("approved"),
   created_by: z.number().optional().nullable(),
@@ -190,7 +200,14 @@ export const findingSchema = z.object({
   finding_code: z.string().optional().default(""),
   custom_title: z.string(),
   severity: z.string(),
+  /** Teks CVSS lama ("8.1 — CVSS:3.1/..."), masih diisi BE; sumber kebenaran sekarang field terstruktur di bawahnya. */
   cvss_score: z.union([z.string(), z.number().transform(String)]).optional().nullable(),
+  cvss_version: z.string().optional().nullable(),
+  cvss_vector: z.string().optional().nullable(),
+  cvss_base_score: z.number().optional().nullable(),
+  /** Hitungan BE (None, Low, Medium, High, Critical) dan penjelasan tiap metrik, tidak disimpan. */
+  cvss_rating: z.string().optional().nullable(),
+  cvss_metrics: z.array(cvssMetricSchema).optional().nullable(),
   endpoint: z.string().optional().nullable(),
   status: z.string(),
   status_note: z.string().optional().default(""),

@@ -8,6 +8,10 @@ import { listCatalog } from "@/entities/catalog";
 import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind, FindingDetails } from "@/entities/finding";
 import {
   changeFindingStatus,
+  CvssInput,
+  cvssFormValuesOf,
+  cvssSummary,
+  toFindingCvssUpdate,
   NetworkFindingFields,
   networkFindingSchema,
   networkFindingInput,
@@ -30,6 +34,7 @@ import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
+import { refineCvss } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
@@ -51,9 +56,11 @@ const editSchema = z.object({
     .refine((v) => v === "" || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v), "Hanya huruf, angka, titik, garis bawah, dan strip"),
   custom_title: z.string().trim().min(1, "Judul wajib diisi").max(255, "Judul maksimal 255 karakter"),
   severity: z.enum(SEVERITIES),
-  cvss_score: z.string().trim().max(2000, "CVSS maksimal 2000 karakter"),
+  cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+  cvss_base_score: z.string(),
   endpoint: z.string(),
 }).superRefine((v, ctx) => {
+  refineCvss(v, ctx);
   if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Isi alasan finding ditutup dengan catatan" });
 });
 type EditValues = z.infer<typeof editSchema>;
@@ -145,7 +152,8 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
   const canEditCode = role === "technical_writer";
   const catalog = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => listCatalog({ status: "approved" }) });
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<EditValues>({
+  const initialCvss = cvssFormValuesOf(f);
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitted } } = useForm<EditValues>({
     resolver: zodResolver(editSchema),
     defaultValues: {
       ...networkFindingInput(f),
@@ -160,7 +168,7 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
       finding_code: f.finding_code ?? "",
       custom_title: f.custom_title,
       severity: f.severity as EditValues["severity"],
-      cvss_score: f.cvss_score != null ? String(f.cvss_score) : "",
+      ...initialCvss,
       endpoint: f.endpoint ?? "",
     },
   });
@@ -177,7 +185,8 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
         finding_code: canEditCode ? v.finding_code || undefined : undefined,
         custom_title: v.custom_title,
         severity: v.severity,
-        cvss_score: v.cvss_score,
+        // Hanya bila CVSS berubah, dan selalu keadaan lengkap: menyimpan temuan lama tidak menulis ulang CVSS-nya.
+        ...toFindingCvssUpdate(v, initialCvss),
         endpoint: v.endpoint,
       });
     },
@@ -203,10 +212,17 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
         <Field label={network ? "Findings Code" : "Kode finding"} error={errors.finding_code?.message} helper={!canEditCode ? "Kode finding hanya dapat diubah oleh Technical Writer." : undefined}>{(x) => <Input autoComplete="off" readOnly={!canEditCode} {...x} {...register("finding_code")} />}</Field>
         <Field label={detailed ? "Vulnerability Name" : "Judul finding"} error={errors.custom_title?.message}>{(x) => <Input {...x} {...register("custom_title")} />}</Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Severity">{(x) => <select className={selectClass} {...x} {...register("severity")}>{SEVERITIES.map((v) => <option key={v} value={v}>{v}</option>)}</select>}</Field>
-        <Field label={detailed ? "CVSS" : "CVSS score"} helper="Bisa diisi skor beserta vector/matrix CVSS." error={errors.cvss_score?.message}>{(x) => <Input type="text" maxLength={2000} placeholder="8.1 — CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N" {...x} {...register("cvss_score")} />}</Field>
-      </div>
+      <Field label="Severity">{(x) => <select className={selectClass} {...x} {...register("severity")}>{SEVERITIES.map((v) => <option key={v} value={v}>{v}</option>)}</select>}</Field>
+      <CvssInput
+        vector={watch("cvss_vector") ?? ""}
+        score={watch("cvss_base_score") ?? ""}
+        severity={watch("severity")}
+        legacyText={f.cvss_score}
+        vectorError={errors.cvss_vector?.message}
+        scoreError={errors.cvss_base_score?.message}
+        onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
+        onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
+      />
       {detailed ? <>
         <Field label="Status Pentest">{(x) => <select {...x} className={selectClass} {...register("status")}>
           {allowedFindingStatuses(f, projectStatus, role).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
@@ -297,7 +313,7 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                   <span className="text-title-sm text-ink">{f.custom_title}</span>
                 </span>
                 <span className="break-words whitespace-pre-wrap text-body-sm text-ink-muted">
-                  {f.asset?.asset_name ?? `Asset ${f.asset_id}`}{f.endpoint ? ` · ${f.endpoint}` : ""}{f.cvss_score?.trim() ? ` · CVSS ${f.cvss_score}` : ""}
+                  {f.asset?.asset_name ?? `Asset ${f.asset_id}`}{f.endpoint ? ` · ${f.endpoint}` : ""}{cvssSummary(f) ? ` · ${cvssSummary(f)}` : ""}
                 </span>
                 {f.status_note ? <span className="mt-1 text-body-sm text-ink-secondary">Catatan: {f.status_note}</span> : null}
               </span>

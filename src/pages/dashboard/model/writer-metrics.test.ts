@@ -37,7 +37,9 @@ const f = (id: number, severity: string, extra: Partial<F> = {}): F =>
     custom_title: `T${id}`,
     severity,
     status: "open",
-    cvss_score: "7.5",
+    cvss_score: "7.5 — CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    cvss_base_score: 7.5,
     endpoint: "/api",
     evidences: [{ evidence_id: 1 }],
     ...extra,
@@ -53,7 +55,7 @@ const details = new Map<number, ProjectDetail>([
   [4, detail(projects[3]!, [stage("Final Report Drafting", "2026-12-10", "2026-12-15")])],
 ]);
 const reports = new Map<number, ProjectReport>([
-  [1, report(projects[0]!, [f(1, "High"), f(2, "Critical", { evidences: [], cvss_score: null }), f(3, "Low", { endpoint: "" })])],
+  [1, report(projects[0]!, [f(1, "High"), f(2, "Critical", { evidences: [], cvss_score: null, cvss_vector: null, cvss_base_score: null }), f(3, "Low", { endpoint: "" })])],
   [2, report(projects[1]!, [f(4, "Medium")])],
 ]);
 
@@ -73,21 +75,39 @@ describe("antrean report", () => {
 });
 
 describe("kelengkapan findings", () => {
+  const noCvss = { cvss_score: null, cvss_vector: null, cvss_base_score: null };
+
   it("menandai bukti, CVSS, dan endpoint yang kosong", () => {
-    expect(qualityIssues(f(9, "High", { evidences: null, cvss_score: null, endpoint: " " }))).toEqual([
+    expect(qualityIssues(f(9, "High", { evidences: null, ...noCvss, endpoint: " " }))).toEqual([
       "evidence",
       "cvss",
       "endpoint",
     ]);
     expect(qualityIssues(f(9, "High"))).toEqual([]);
-    expect(qualityIssues(f(9, "High", { cvss_score: " " }))).toEqual(["cvss"]);
-    expect(qualityIssues(f(9, "High", { cvss_score: "0" }))).toEqual([]);
+    expect(qualityIssues(f(9, "High", noCvss))).toEqual(["cvss"]);
+    expect(qualityIssues(f(9, "High", { cvss_base_score: 0, cvss_score: "0.0 — CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N" }))).toEqual([]);
+  });
+
+  it("memakai skor terstruktur, bukan teks lama: teks tanpa angka tetap dianggap tanpa CVSS", () => {
+    expect(qualityIssues(f(9, "High", { cvss_score: "belum dinilai", cvss_vector: null, cvss_base_score: null }))).toEqual(["cvss"]);
+    expect(qualityIssues(f(9, "High", { cvss_score: " ", cvss_vector: null, cvss_base_score: null }))).toEqual(["cvss"]);
+  });
+
+  it("menandai CVSS tanpa vector: ada skor tetapi vector lengkapnya belum ada", () => {
+    expect(qualityIssues(f(9, "High", { cvss_vector: null }))).toEqual(["cvss_vector"]);
+    expect(qualityIssues(f(9, "High", { cvss_vector: "  " }))).toEqual(["cvss_vector"]);
+    // skor 10 dari teks lama dengan vector terpotong, tanpa vector terstruktur
+    expect(qualityIssues(f(9, "High", { cvss_score: "10.0 — CVSS:3.1/AV:N", cvss_vector: null, cvss_base_score: 10 }))).toEqual(["cvss_vector"]);
+  });
+
+  it("tanpa CVSS sama sekali hanya ditandai satu kali, bukan juga tanpa vector", () => {
+    expect(qualityIssues(f(9, "High", noCvss))).not.toContain("cvss_vector");
   });
 
   it("per proyek, giliran writer dulu, severity tertinggi dulu", () => {
     const rows = qualityByProject(projects, reports);
     expect(rows.map((r) => r.project.project_id)).toEqual([1, 2]);
-    expect(rows[0]).toMatchObject({ total: 3, complete: 1, missing: { evidence: 1, cvss: 1, endpoint: 1 } });
+    expect(rows[0]).toMatchObject({ total: 3, complete: 1, missing: { evidence: 1, cvss: 1, cvss_vector: 0, endpoint: 1 } });
     expect(rows[0]!.incomplete.map((x) => x.finding.vulna_id)).toEqual([2, 3]);
   });
 });

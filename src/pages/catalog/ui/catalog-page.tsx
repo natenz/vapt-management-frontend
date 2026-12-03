@@ -21,10 +21,12 @@ import {
   createCatalog,
   listCatalog,
   reviewCatalog,
+  toCatalogCvssPayload,
   type CatalogVulna,
 } from "@/entities/catalog";
-import { SeverityChip, SEVERITIES, severityRank } from "@/entities/finding";
+import { CvssInput, SeverityChip, SEVERITIES, severityRank } from "@/entities/finding";
 import { useSession } from "@/entities/session";
+import { cvssRating, refineCvss } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -108,7 +110,10 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
       </span>
     ),
     meta: { numeric: true },
-    cell: ({ row }) => row.original.cvss_score ?? "-",
+    cell: ({ row }) => {
+      const score = row.original.cvss_score;
+      return score == null ? "-" : `${score.toFixed(1)} · ${row.original.cvss_rating ?? cvssRating(score)}`;
+    },
   },
   {
     accessorKey: "remediation_recommendation",
@@ -127,13 +132,17 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
   },
 ];
 
-const schema = z.object({
-  title: z.string().trim().min(1, "Judul wajib diisi").max(255),
-  severity: z.enum(SEVERITIES, { message: "Pilih severity" }),
-  cvss_score: z.string().optional(),
-  description: z.string().optional(),
-  remediation_recommendation: z.string().optional(),
-});
+const schema = z
+  .object({
+    title: z.string().trim().min(1, "Judul wajib diisi").max(255),
+    severity: z.enum(SEVERITIES, { message: "Pilih severity" }),
+    // Vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector); aturannya di refineCvss.
+    cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+    cvss_base_score: z.string(),
+    description: z.string().optional(),
+    remediation_recommendation: z.string().optional(),
+  })
+  .superRefine(refineCvss);
 type Values = z.infer<typeof schema>;
 
 export function CatalogPage() {
@@ -175,14 +184,16 @@ export function CatalogPage() {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
-  } = useForm<Values>({ resolver: zodResolver(schema) });
+    setValue,
+    watch,
+    formState: { errors, isSubmitted },
+  } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { cvss_vector: "", cvss_base_score: "" },
+  });
   const mutation = useMutation({
-    mutationFn: (v: Values) =>
-      createCatalog({
-        ...v,
-        cvss_score: v.cvss_score ? Number(v.cvss_score) : undefined,
-      }),
+    mutationFn: ({ cvss_vector, cvss_base_score, ...rest }: Values) =>
+      createCatalog({ ...rest, ...toCatalogCvssPayload({ cvss_vector, cvss_base_score }) }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       notify.success(
@@ -525,39 +536,34 @@ export function CatalogPage() {
               <Field label="Judul" error={errors.title?.message}>
                 {(f) => <Input {...f} {...register("title")} />}
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Severity" error={errors.severity?.message}>
-                  {(f) => (
-                    <select
-                      className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
-                      defaultValue=""
-                      {...f}
-                      {...register("severity")}
-                    >
-                      <option value="" disabled>
-                        Pilih severity
+              <Field label="Severity" error={errors.severity?.message}>
+                {(f) => (
+                  <select
+                    className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
+                    defaultValue=""
+                    {...f}
+                    {...register("severity")}
+                  >
+                    <option value="" disabled>
+                      Pilih severity
+                    </option>
+                    {SEVERITIES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
                       </option>
-                      {SEVERITIES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-                <Field label="CVSS score">
-                  {(f) => (
-                    <Input
-                      type="number"
-                      step="0.1"
-                      min={0}
-                      max={10}
-                      {...f}
-                      {...register("cvss_score")}
-                    />
-                  )}
-                </Field>
-              </div>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <CvssInput
+                vector={watch("cvss_vector") ?? ""}
+                score={watch("cvss_base_score") ?? ""}
+                severity={watch("severity")}
+                vectorError={errors.cvss_vector?.message}
+                scoreError={errors.cvss_base_score?.message}
+                onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
+                onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
+              />
               <Field label="Deskripsi">
                 {(f) => <Textarea {...f} {...register("description")} />}
               </Field>
