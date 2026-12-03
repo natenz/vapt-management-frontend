@@ -296,6 +296,69 @@ describe("Halaman proyek: sub menu", () => {
   });
 });
 
+describe("Halaman proyek: ruang lingkup dan otorisasi", () => {
+  const card = () => screen.findByRole("region", { name: "Ruang lingkup & otorisasi" });
+  const filled = { test_method: "white_box", scope_notes: "Hanya staging", rules_of_engagement: "Surat izin No. 12/2026\nJam kerja saja" };
+
+  it.each(["pentester", "technical_writer", "tech_lead"])("%s melihat metode, batasan, dan RoE yang tersimpan", async (role) => {
+    mount(role, 5, { ...status("Assessment"), ...filled });
+    const region = await card();
+    expect(within(region).getByText("White Box")).toBeInTheDocument();
+    expect(region).toHaveTextContent("Hanya staging");
+    expect(region).toHaveTextContent("Surat izin No. 12/2026");
+    expect(region).toHaveTextContent("Jam kerja saja");
+    expect(within(region).queryByText(/belum/i)).not.toBeInTheDocument();
+  });
+
+  it("proyek lama tanpa isian: Black Box, dan isian kosong ditandai belum diisi", async () => {
+    mount("pentester", 5, status("Assessment"));
+    const region = await card();
+    expect(within(region).getByText("Black Box")).toBeInTheDocument();
+    expect(within(region).getAllByText("Belum diisi")).toHaveLength(2);
+  });
+
+  it("RoE kosong sebelum Assessment: peringatan lunak, dan Mulai Assessment tetap aktif", async () => {
+    mount("project_manager", 3, status("Scoping"));
+    const region = await card();
+    expect(within(region).getByText(/sebelum Assessment dimulai/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mulai Assessment/ })).toBeEnabled();
+  });
+
+  it("RoE kosong sesudah Assessment berjalan: peringatan berganti kata, hilang di Done", async () => {
+    mount("project_manager", 3, status("Analysis"));
+    expect(await within(await card()).findByText(/Rules of engagement belum diisi/)).toBeInTheDocument();
+  });
+
+  it("tidak ada peringatan di proyek Done", async () => {
+    mount("project_manager", 3, status("Done"));
+    expect(within(await card()).queryByText(/Rules of engagement belum diisi|Belum ada otorisasi/)).not.toBeInTheDocument();
+  });
+
+  it("tidak ada peringatan bila RoE sudah terisi", async () => {
+    mount("project_manager", 3, { ...status("Scoping"), ...filled });
+    expect(within(await card()).queryByText(/Belum ada otorisasi/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["tech_lead", "Draft", true],
+    ["tech_lead", "Scoping", true],
+    ["tech_lead", "Assessment", false],
+    ["project_manager", "Assessment", true],
+    ["project_manager", "Final Presentation", true],
+    ["project_manager", "Done", false],
+    ["pentester", "Draft", false],
+  ])("%s di %s dapat mengubah: %s", async (role, name, canEdit) => {
+    mount(role, role === "tech_lead" ? 1 : role === "project_manager" ? 3 : 5, status(name));
+    const region = await card();
+    expect(within(region).queryByRole("button", { name: "Ubah ruang lingkup" }) !== null).toBe(canEdit);
+  });
+
+  it("PM proyek lain tidak dapat mengubah", async () => {
+    mount("project_manager", 4, status("Assessment"));
+    expect(within(await card()).queryByRole("button", { name: "Ubah ruang lingkup" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Halaman proyek: isi", () => {
   it("dari status memuat sampai selesai tanpa error, ringkasannya terisi", async () => {
     mount("tech_lead", 1);

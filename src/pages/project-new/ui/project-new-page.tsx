@@ -3,15 +3,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
-import { createProject, currentMonth, getWorkload, monthLabel } from "@/entities/project";
+import { createProject, currentMonth, getWorkload, monthLabel, TEST_METHODS } from "@/entities/project";
 import { listUsers } from "@/entities/user";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
 import { TeamPicker } from "@/features/assign-project-team";
+import { toCreateProjectInput } from "../model/to-create-input";
+
+const selectClass = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring";
 
 const schema = z
   .object({
@@ -26,6 +30,9 @@ const schema = z
       .string()
       .trim()
       .refine((v) => v === "" || (Number(v) > 0 && Math.abs(Number(v) * 100 - Math.round(Number(v) * 100)) < 1e-6), "Isi angka lebih dari 0 (maksimal 2 angka di belakang koma), atau kosongkan"),
+    test_method: z.enum(["black_box", "grey_box", "white_box"]),
+    scope_notes: z.string().max(5000, "Maksimal 5000 karakter"),
+    rules_of_engagement: z.string().max(5000, "Maksimal 5000 karakter"),
   })
   .refine((v) => !v.start_date || !v.end_date || v.end_date >= v.start_date, {
     path: ["end_date"],
@@ -52,6 +59,9 @@ export function ProjectNewPage() {
       resource_user_ids: [],
       projected_mandays: "",
       project_code: "",
+      test_method: "black_box",
+      scope_notes: "",
+      rules_of_engagement: "",
       start_date: isoParam("mulai") ?? "",
       end_date: isoParam("selesai") ?? "",
     },
@@ -63,18 +73,7 @@ export function ProjectNewPage() {
   const workload = useQuery({ queryKey: ["workload", ym], queryFn: () => getWorkload(ym) });
 
   const mutation = useMutation({
-    mutationFn: (v: z.output<typeof schema>) =>
-      createProject({
-        project_name: v.project_name,
-        client_name: v.client_name,
-        project_code: v.project_code.toUpperCase(),
-        start_date: v.start_date,
-        end_date: v.end_date,
-        pm_id: Number(v.pm_id),
-        projected_mandays: v.projected_mandays ? Number(v.projected_mandays) : 0,
-        assets: [], // aset ditambahkan PM, totalnya dibatasi projected_mandays
-        resource_user_ids: v.resource_user_ids,
-      }),
+    mutationFn: (v: z.output<typeof schema>) => createProject(toCreateProjectInput(v)),
     onSuccess: (p) => {
       void queryClient.invalidateQueries({ queryKey: ["projects"] });
       notify.success("Template proyek dibuat", { description: "Status Draft. Serahkan ke PM dari halaman detail." });
@@ -136,6 +135,36 @@ export function ProjectNewPage() {
                 )}
               />
             )}
+          </Field>
+        </FieldGroup>
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6" aria-labelledby="scope">
+        <div>
+          <h2 id="scope" className="text-title-md text-ink">Ruang lingkup &amp; otorisasi</h2>
+          <p className="text-body-sm text-ink-muted">Opsional. Bisa diisi nanti oleh PM dari halaman proyek, dan sebaiknya sudah terisi sebelum Assessment dimulai.</p>
+        </div>
+        <FieldGroup>
+          <Field label="Metode pengujian" helper="Tertulis di kolom Metode pada report.">
+            {(f) => (
+              <select {...f} className={selectClass} {...register("test_method")}>
+                {TEST_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            )}
+          </Field>
+          <Field
+            label="Batasan ruang lingkup"
+            error={errors.scope_notes?.message}
+            helper="Apa yang boleh dan tidak boleh diuji, mis. hanya staging, tanpa serangan DoS."
+          >
+            {(f) => <Textarea rows={3} {...f} {...register("scope_notes")} />}
+          </Field>
+          <Field
+            label="Rules of engagement dan otorisasi"
+            error={errors.rules_of_engagement?.message}
+            helper="Nomor dan tanggal surat izin, penandatangan dari klien, jam pengujian, IP sumber tester, kontak darurat."
+          >
+            {(f) => <Textarea rows={5} {...f} {...register("rules_of_engagement")} />}
           </Field>
         </FieldGroup>
       </section>

@@ -81,6 +81,11 @@ export const projectSchema = z.object({
   total_mandays: z.number(),
   /** Jatah mandays dari Tech Lead; total mandays aset tidak boleh melebihinya. 0 = belum ditetapkan. */
   projected_mandays: z.number().optional().default(0),
+  /** Ruang lingkup dan otorisasi (teks bebas). Kosong/hilang = belum diisi; tidak menahan perpindahan status. */
+  scope_notes: z.string().optional(),
+  rules_of_engagement: z.string().optional(),
+  /** black_box | grey_box | white_box; hilang pada respons lama, dibaca sebagai Black Box. */
+  test_method: z.string().optional(),
   start_date: z.string().optional().nullable(),
   end_date: z.string().optional().nullable(),
   status_id: z.number().optional().nullable(),

@@ -71,8 +71,20 @@ export type CreateProjectInput = {
   end_date: string;
   pm_id: number;
   projected_mandays: number;
+  scope_notes?: string;
+  rules_of_engagement?: string;
+  test_method?: TestMethod;
   assets: AssetInput[];
   resource_user_ids: number[];
+};
+
+export type TestMethod = "black_box" | "grey_box" | "white_box";
+
+/** Isian ruang lingkup dan otorisasi yang dikirim lewat PUT /projects/:id; string kosong menghapus isian. */
+export type ProjectScopeInput = {
+  test_method: TestMethod;
+  scope_notes: string;
+  rules_of_engagement: string;
 };
 
 export type MandaysInput = {

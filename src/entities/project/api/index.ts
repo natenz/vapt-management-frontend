@@ -13,6 +13,7 @@ import {
   type CreateProjectInput,
   type MandaysInput,
   type ProjectDetail,
+  type ProjectScopeInput,
   type ResourceLoad,
   type StageScheduleInput,
 } from "../model/types";
@@ -66,6 +67,9 @@ export const createProject = async (body: CreateProjectInput) =>
 
 export const updateProjectMandays = async (id: number, projectedMandays: number) =>
   (await apiRequest(`/projects/${id}`, { method: "PUT", body: { projected_mandays: projectedMandays } }, projectDetailSchema)).data;
+
+export const updateProjectScope = async (id: number, scope: ProjectScopeInput) =>
+  (await apiRequest(`/projects/${id}`, { method: "PUT", body: scope }, projectDetailSchema)).data;
 
 export const changeProjectStatus = async (id: number, status_id: number) =>
   (

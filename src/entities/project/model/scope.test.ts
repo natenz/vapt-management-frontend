@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { canEditProjectScope, hasAuthorization, scopeWarning, testMethodLabel, TEST_METHODS } from "./scope";
+import type { ProjectDetail } from "./types";
+
+const project = (status: string, extra: Partial<ProjectDetail> = {}): ProjectDetail => ({
+  project_id: 1, project_name: "HRIS", client_name: "Klien", pm_id: 3, total_mandays: 0, projected_mandays: 0,
+  status: { status_process_id: 1, status_name: status }, resources: [], assets: [], mandays: [], stages: [], ...extra,
+});
+
+describe("metode pengujian", () => {
+  it("memberi label dan mengembalikan Black Box untuk proyek lama tanpa metode", () => {
+    expect(testMethodLabel("grey_box")).toBe("Grey Box");
+    expect(testMethodLabel("white_box")).toBe("White Box");
+    expect(testMethodLabel("black_box")).toBe("Black Box");
+    expect(testMethodLabel(undefined)).toBe("Black Box");
+    expect(testMethodLabel("")).toBe("Black Box");
+    expect(TEST_METHODS.map((m) => m.value)).toEqual(["black_box", "grey_box", "white_box"]);
+  });
+});
+
+describe("canEditProjectScope (cermin aturan BE)", () => {
+  it("tech lead dan super admin hanya di Draft dan Scoping", () => {
+    for (const role of ["tech_lead", "super_admin"]) {
+      expect(canEditProjectScope(project("Draft"), role, 1)).toBe(true);
+      expect(canEditProjectScope(project("Scoping"), role, 1)).toBe(true);
+      expect(canEditProjectScope(project("Assessment"), role, 1)).toBe(false);
+      expect(canEditProjectScope(project("Done"), role, 1)).toBe(false);
+    }
+  });
+
+  it("PM pemilik di semua status sebelum Done", () => {
+    for (const status of ["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation"]) {
+      expect(canEditProjectScope(project(status), "project_manager", 3), status).toBe(true);
+    }
+    expect(canEditProjectScope(project("Done"), "project_manager", 3)).toBe(false);
+  });
+
+  it("PM proyek lain, pentester, dan technical writer tidak bisa mengubah", () => {
+    expect(canEditProjectScope(project("Assessment"), "project_manager", 4)).toBe(false);
+    expect(canEditProjectScope(project("Draft"), "pentester", 3)).toBe(false);
+    expect(canEditProjectScope(project("Draft"), "technical_writer", 3)).toBe(false);
+    expect(canEditProjectScope(project("Draft"), "project_manager", undefined)).toBe(false);
+  });
+});
+
+describe("scopeWarning", () => {
+  it("tidak memperingatkan jika RoE sudah terisi, termasuk bila hanya spasi tidak dihitung", () => {
+    expect(scopeWarning(project("Scoping", { rules_of_engagement: "Surat izin No. 12" }))).toBeNull();
+    expect(scopeWarning(project("Scoping", { rules_of_engagement: "   \n " }))).toMatch(/belum/i);
+  });
+
+  it("kata-katanya mengikuti tahap: sebelum Assessment, lalu sesudahnya", () => {
+    expect(scopeWarning(project("Draft"))).toMatch(/sebelum Assessment/);
+    expect(scopeWarning(project("Scoping"))).toMatch(/sebelum Assessment/);
+    const running = scopeWarning(project("Assessment"));
+    expect(running).toMatch(/belum diisi/i);
+    expect(running).not.toMatch(/sebelum Assessment/);
+    expect(scopeWarning(project("Remediasi"))).toMatch(/belum diisi/i);
+  });
+
+  it("tidak muncul di proyek Done", () => {
+    expect(scopeWarning(project("Done"))).toBeNull();
+  });
+});
+
+describe("hasAuthorization", () => {
+  it("true hanya jika RoE berisi teks", () => {
+    expect(hasAuthorization(project("Draft"))).toBe(false);
+    expect(hasAuthorization(project("Draft", { rules_of_engagement: " " }))).toBe(false);
+    expect(hasAuthorization(project("Draft", { rules_of_engagement: "Surat izin" }))).toBe(true);
+  });
+});

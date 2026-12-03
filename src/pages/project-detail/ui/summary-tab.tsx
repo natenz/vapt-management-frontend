@@ -11,6 +11,7 @@ import { Stepper } from "@/shared/ui/stepper";
 import { TeamSidebar } from "@/widgets/project-team-sidebar";
 import { advanceBlockReason, NEXT, projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
+import { ProjectScopeCard } from "./scope-card";
 
 /** Tab Ringkasan: angka pokok proyek, stage yang berjalan, serta tim dan mandays-nya. */
 export function ProjectSummaryTab() {
@@ -182,6 +183,7 @@ export function ProjectSummaryTab() {
               </Alert>
             ) : null}
           </section>
+          <ProjectScopeCard project={p} />
           <span className="text-caption text-ink-muted">{p.updated_at ? `Diperbarui ${fmtDate(p.updated_at)}` : ""}</span>
         </div>
         <TeamSidebar project={p} />
