@@ -3,6 +3,8 @@ import { CalendarRange, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addResources,
+  assetIdentity,
+  assetTypeLabel,
   createAsset,
   createMandays,
   deleteAsset,
@@ -177,7 +179,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
   const withDraft = (d: DraftAsset) =>
     drafts.some((x) => x.key === d.key) ? drafts.map((x) => (x.key === d.key ? d : x)) : [...drafts, d];
   const checkDraft = (d: DraftAsset) => {
-    const own = validate([d], { start: project.start_date, end: project.end_date }, base)[d.key] ?? [];
+    const own = validate([d], { start: project.start_date, end: project.end_date }, base, 0, d.key)[d.key] ?? [];
     const over = budgetError(withDraft(d), project.projected_mandays);
     return over ? [...own, over] : own;
   };
@@ -402,7 +404,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
                       {a.id == null ? <Badge variant="tag">draf</Badge> : null}
                     </span>
                     <span className="text-body-sm text-ink-muted">
-                      {a.type} · {[a.domain, a.ip].filter(Boolean).join(" · ") || "-"}
+                      {assetTypeLabel(a.type)} · {assetIdentity({ asset_type: a.type, attributes: a.attributes, domain: a.domain, ip_address: a.ip })}
                     </span>
                   </span>
                   <span className="flex items-center gap-1">

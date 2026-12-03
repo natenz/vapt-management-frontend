@@ -1,0 +1,74 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { createFinding } from "@/entities/finding";
+import type { ProjectDetail } from "@/entities/project";
+import { useSession } from "@/entities/session";
+import { CreateFindingForm } from "./create-finding-form";
+
+vi.mock("@/entities/finding", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/entities/finding")>(),
+  createFinding: vi.fn(),
+}));
+
+afterEach(() => {
+  cleanup();
+  useSession.getState().clear();
+  vi.clearAllMocks();
+});
+
+function renderForm(type: string, attributes?: Record<string, unknown>) {
+  const project: ProjectDetail = {
+    project_id: 42, project_name: "Pengujian", client_name: "Telkom", total_mandays: 10, projected_mandays: 10, pm_id: 7,
+    assets: [
+      { assets_id: 8, asset_name: "Asset utama", asset_type: type, attributes, domain: "portal.example.test", ip_address: "192.0.2.10", mandays: 5, project_id: 42 },
+      { assets_id: 9, asset_name: "API kedua", asset_type: "api", mandays: 5, project_id: 42 },
+      { assets_id: 10, asset_name: "Mobile kedua", asset_type: "mobile", attributes: { platform: "ios" }, mandays: 5, project_id: 42 },
+      { assets_id: 11, asset_name: "Mobile kosong", asset_type: "mobile", mandays: 5, project_id: 42 },
+    ], resources: [], mandays: [], stages: [],
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(["catalog", "approved"], []);
+  render(<QueryClientProvider client={client}><CreateFindingForm project={project} onSuccess={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
+}
+
+it.each([
+  ["web", "Web App", "IP/DOMAIN"], ["api", "API", "IP/DOMAIN"],
+  ["mobile", "Mobile App", "Object Source"], ["network", "Network", "Skenario Pengujian"],
+  ["Web App", "Web App", "IP/DOMAIN"], ["Android", "Mobile App", "Object Source"],
+  ["desktop", "Tipe tidak dikenal", "Judul finding"],
+])("menampilkan label dan form sesuai tipe %s", (type, label, field) => {
+  renderForm(type);
+  expect(screen.getByRole("option", { name: `Asset utama — ${label}` })).toBeInTheDocument();
+  expect(screen.getByLabelText(field)).toBeInTheDocument();
+});
+
+it.each([["mobile", { platform: "android" }, "Android"], ["mobile", { platform: "ios" }, "iOS"], ["Android", undefined, "Android"], ["iOS", undefined, "iOS"]])(
+  "mengisi platform asset %s dan tetap menerima perubahan pentester",
+  async (type, attributes, expected) => {
+    vi.mocked(createFinding).mockResolvedValue({
+      vulna_id: 123, project_id: 42, asset_id: 8, pentester_id: 5, status: "open", status_note: "",
+      finding_code: "P42-H-001", custom_title: "Temuan mobile", severity: "High",
+    });
+    renderForm(type as string, attributes as Record<string, unknown> | undefined);
+    expect(screen.getByLabelText("Platform")).toHaveValue(expected);
+    fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "Android 16" } });
+    fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Temuan mobile" } });
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "High" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+    await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ platform: "Android 16" })));
+  },
+);
+
+it("mengganti platform sesuai asset tujuan tanpa membawa platform asset sebelumnya", () => {
+  renderForm("mobile", { platform: "android" });
+  expect(screen.getByLabelText("Platform")).toHaveValue("Android");
+  fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "Android 16" } });
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "9" } });
+  expect(screen.getByLabelText("Platform")).toHaveValue("");
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
+  expect(screen.getByLabelText("Platform")).toHaveValue("iOS");
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "11" } });
+  expect(screen.getByLabelText("Platform")).toHaveValue("");
+});

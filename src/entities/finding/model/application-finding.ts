@@ -1,11 +1,11 @@
 import { z } from "zod";
+import { normalizeAssetType } from "@/shared/lib/asset-type";
 
 export type FindingKind = "network" | "mobile" | "application" | "other";
 export function findingKind(type?: string | null): FindingKind {
-  const name = type?.trim().toLowerCase() ?? "";
-  if (["network", "infra", "infrastructure", "network/infra"].includes(name)) return "network";
-  if (["mobile", "mobile app", "mobile application"].includes(name)) return "mobile";
-  if (["web", "web application", "website", "api", "rest api"].includes(name)) return "application";
+  const name = normalizeAssetType(type);
+  if (name === "network" || name === "mobile") return name;
+  if (name === "web" || name === "api") return "application";
   return "other";
 }
 

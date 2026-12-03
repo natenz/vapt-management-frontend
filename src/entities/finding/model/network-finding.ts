@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { normalizeAssetType } from "@/shared/lib/asset-type";
 
 export const isNetworkAsset = (type?: string | null) =>
-  ["network", "infra", "infrastructure", "network/infra"].includes(type?.trim().toLowerCase() ?? "");
+  normalizeAssetType(type) === "network";
 
 export const NETWORK_TEXT_FIELDS = [
   ["test_scenario", "Skenario Pengujian", 20000],

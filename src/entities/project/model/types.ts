@@ -60,6 +60,7 @@ export type AssetInput = {
   mandays: number;
   ip_address?: string;
   domain?: string;
+  attributes?: Record<string, unknown>;
 };
 
 export type CreateProjectInput = {

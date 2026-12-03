@@ -124,6 +124,8 @@ describe("AssetPlanner", () => {
     await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
     await u.type(screen.getByLabelText("Nama asset"), "Mobile App");
     await u.selectOptions(screen.getByLabelText("Tipe asset"), "mobile");
+    await u.selectOptions(screen.getByLabelText("Platform mobile"), "android");
+    await u.type(screen.getByLabelText("Package / Bundle ID"), "id.contoh.mobile");
     await u.type(screen.getByLabelText("Mandays asset"), "20");
 
     const selectAdd = await screen.findByLabelText("Tambah pentester");
@@ -147,7 +149,7 @@ describe("AssetPlanner", () => {
     await waitFor(() => expect(api.createMandays).toHaveBeenCalledTimes(2));
     expect(api.createAsset).toHaveBeenCalledWith(
       10,
-      expect.objectContaining({ asset_name: "Mobile App", asset_type: "mobile", mandays: 20 }),
+      expect.objectContaining({ asset_name: "Mobile App", asset_type: "mobile", mandays: 20, attributes: { platform: "android", package: "id.contoh.mobile" } }),
     );
     expect(api.createMandays).toHaveBeenNthCalledWith(
       1,

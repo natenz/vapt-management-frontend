@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { listCatalog } from "@/entities/catalog";
 import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, type Finding } from "@/entities/finding";
-import type { ProjectDetail } from "@/entities/project";
+import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -43,12 +43,6 @@ const schema = z
 type Values = z.infer<typeof schema>;
 
 const selectClass = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring";
-const assetTypeLabels: Record<string, string> = {
-  web: "Web",
-  api: "API",
-  mobile: "Mobile",
-  network: "Network/Infra",
-};
 
 export function CreateFindingForm({ project, onSuccess, onCancel }: {
   project: ProjectDetail;
@@ -123,7 +117,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 setValue("ip_address", isNetworkAsset(asset?.asset_type) ? asset?.ip_address ?? "" : "");
                 setValue("app_name", asset?.asset_name ?? "");
                 setValue("ip_domain", asset?.domain || asset?.ip_address || "");
-                setValue("platform", "");
+                setValue("platform", asset && findingKind(asset.asset_type) === "mobile" ? assetMobilePlatform(asset) : "");
                 setValue("object_source", "");
                 setValue("tools", "");
                 setValue("owasp_mobile_2024", "");
@@ -133,7 +127,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 <option value="" disabled>Pilih asset</option>
                 {assets.map((a) => (
                   <option key={a.assets_id} value={a.assets_id}>
-                    {a.asset_name} — {assetTypeLabels[a.asset_type.trim().toLowerCase()] ?? (a.asset_type || "Tanpa tipe")}
+                    {a.asset_name} — {assetTypeLabel(a.asset_type)}
                   </option>
                 ))}
               </select>

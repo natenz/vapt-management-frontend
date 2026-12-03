@@ -61,6 +61,7 @@ run("planner -> BE asli", () => {
       key: newKey(),
       name,
       type: "mobile",
+      attributes: { platform: "android" },
       domain: "",
       ip: "",
       mandays: "20",

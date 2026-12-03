@@ -60,6 +60,7 @@ export const assetSchema = z.object({
   assets_id: z.number(),
   asset_name: z.string(),
   asset_type: z.string(),
+  attributes: z.record(z.string(), z.unknown()).optional().nullable(),
   mandays: z.number(),
   ip_address: z.string().optional().nullable(),
   domain: z.string().optional().nullable(),

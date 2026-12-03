@@ -13,7 +13,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { groupByAsset } from "../model/report-views";
 import { Tabs, TabsContent, TabsList, TabChip } from "@/shared/ui/tabs";
 import { downloadReportDocx, getReport, SeverityBadge, SEVERITIES, FindingDetails, type ProjectReport } from "@/entities/finding";
-import { listProjects, ProjectStatusBadge, statusBetween, type Project } from "@/entities/project";
+import { assetIdentity, assetTypeLabel, listProjects, ProjectStatusBadge, statusBetween, type Project } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { fmtDate, fmtRange, toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -292,7 +292,7 @@ export function ReportPage() {
                 <span className="flex flex-col">
                   <h3 className="text-title-md text-ink">{asset.asset_name}</h3>
                   <span className="text-body-sm text-ink-muted">
-                    {asset.asset_type} · {asset.domain || asset.ip_address || "-"} · {asset.mandays} md · {asset.pentester?.profile?.full_name ?? asset.pentester?.username ?? "belum ada pentester"}
+                    {assetTypeLabel(asset.asset_type)} · {assetIdentity(asset)} · {asset.mandays} md · {asset.pentester?.profile?.full_name ?? asset.pentester?.username ?? "belum ada pentester"}
                   </span>
                 </span>
                 <span className="flex flex-wrap gap-2">

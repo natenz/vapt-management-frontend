@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { findingSchema } from "./schemas";
+import { assetSchema, findingSchema } from "./schemas";
+
+it("membaca atribut asset tanpa menghapus identitas mobile dan atribut tambahan", () => {
+  const attrs = { platform: "android", package: "id.app", app_version: "2", environment: "staging" };
+  const schema = assetSchema.pick({ attributes: true });
+  expect(schema.parse({ attributes: attrs })).toEqual({ attributes: attrs });
+  expect(schema.parse({ attributes: null })).toEqual({ attributes: null });
+  expect(schema.parse({})).toEqual({});
+});
 
 it("membaca CVSS teks lengkap dan menormalkan angka dari backend lama", () => {
   const schema = findingSchema.pick({ cvss_score: true });

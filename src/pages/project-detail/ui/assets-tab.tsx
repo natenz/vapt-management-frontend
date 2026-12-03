@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { useMemo } from "react";
 import { getCalendar, warningShort } from "@/entities/calendar";
+import { assetIdentity, assetTypeLabel } from "@/entities/project";
 import { UserProfilePopover, toUserProfileInfo } from "@/entities/user";
 import { AssetPlanner } from "@/features/asset-planner";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
@@ -52,7 +53,7 @@ export function ProjectAssetsTab() {
                   <li key={a.assets_id} className="flex flex-wrap items-start justify-between gap-2 py-3">
                     <span className="flex flex-col">
                       <span className="text-title-sm text-ink">{a.asset_name}</span>
-                      <span className="text-body-sm text-ink-muted">{a.asset_type} · {a.domain || a.ip_address || "-"}</span>
+                      <span className="text-body-sm text-ink-muted">{assetTypeLabel(a.asset_type)} · {assetIdentity(a)}</span>
                     </span>
                     <span className="flex flex-col items-end text-body-sm text-ink-secondary tabular">
                       <span>{a.mandays} md</span>

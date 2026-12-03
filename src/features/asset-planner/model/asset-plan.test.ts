@@ -15,7 +15,13 @@ import {
 } from "./asset-plan";
 
 const range = { start: "2026-11-16", end: "2026-12-11" };
-const row = (pid: number | null, mandaysId?: number, start = "2026-11-16", end = "2026-11-20", md = "") => ({
+const row = (
+  pid: number | null,
+  mandaysId?: number,
+  start = "2026-11-16",
+  end = "2026-11-20",
+  md = "",
+) => ({
   key: newKey(),
   mandaysId,
   pentesterId: pid,
@@ -27,6 +33,7 @@ const asset = (o: Partial<DraftAsset> = {}): DraftAsset => ({
   key: newKey(),
   name: "Mobile App",
   type: "mobile",
+  attributes: { platform: "android" },
   domain: "",
   ip: "",
   mandays: "20",
@@ -34,15 +41,98 @@ const asset = (o: Partial<DraftAsset> = {}): DraftAsset => ({
   ...o,
 });
 
+describe("identitas dan kategori asset", () => {
+  it("mobile lama yang tidak diedit tidak memblokir perubahan asset lain", () => {
+    const mobile = asset({ id: 1, attributes: {} });
+    const web = asset({ id: 2, type: "web", name: "Web lama" });
+    expect(validate([mobile, { ...web, name: "Web baru" }], range, [mobile, web])).toEqual({});
+    expect(validate([{ ...mobile, name: "Mobile baru" }], range, [mobile])[mobile.key]?.join(" ")).toContain("Pilih platform Android atau iOS.");
+    expect(validate([mobile], range, [mobile], 0, mobile.key)[mobile.key]?.join(" ")).toContain("Pilih platform Android atau iOS.");
+  });
+  it("platform mobile wajib Android atau iOS", () => {
+    const a = asset({ attributes: {} });
+    expect(validate([a], range)[a.key]?.join(" ")).toContain("Pilih platform Android atau iOS.");
+    expect(validate([asset({ attributes: { platform: "ios" } })], range)).toEqual({});
+  });
+  it("perubahan atribut saja menghasilkan update dan atribut lain tetap tersimpan", () => {
+    const old = asset({
+      id: 1,
+      attributes: { platform: "android", package: "id.app", environment: "staging" },
+    });
+    const next = { ...old, attributes: { ...old.attributes, app_version: "2" } };
+    expect(buildOps([old], [next])).toEqual([
+      expect.objectContaining({
+        t: "asset.update",
+        body: expect.objectContaining({
+          attributes: {
+            platform: "android",
+            package: "id.app",
+            environment: "staging",
+            app_version: "2",
+          },
+        }),
+      }),
+    ]);
+    expect(
+      buildOps(
+        [old],
+        [
+          {
+            ...old,
+            attributes: { environment: "staging", package: "id.app", platform: "android" },
+          },
+        ],
+      ),
+    ).toEqual([]);
+  });
+  it.each(["web", "api", "network"])("%s tidak mengirim atribut khusus mobile", (type) => {
+    const a = asset({
+      type,
+      attributes: {
+        platform: "android",
+        package: "id.app",
+        app_version: "2",
+        environment: "staging",
+      },
+    });
+    expect(validate([a], range)).toEqual({});
+    expect(buildOps([], [a])[0]).toMatchObject({
+      body: { asset_type: type, attributes: { environment: "staging" } },
+    });
+  });
+  it("snapshot mobile lama menyimpan atribut dan normalisasi tipe", () => {
+    const p = {
+      assets: [
+        {
+          assets_id: 1,
+          asset_name: "A",
+          asset_type: "Android",
+          mandays: 2,
+          project_id: 1,
+          attributes: { package: "id.app" },
+        },
+      ],
+      mandays: [],
+    } as unknown as Parameters<typeof fromServer>[0];
+    expect(fromServer(p)[0]).toMatchObject({
+      type: "mobile",
+      attributes: { platform: "android", package: "id.app" },
+    });
+  });
+});
+
 describe("splitMandays (mandays asset dibagi jumlah pentester)", () => {
-  it("contoh dari spesifikasi: 20 md / 2 pentester = 10 + 10", () => expect(splitMandays(20, 2)).toEqual([10, 10]));
+  it("contoh dari spesifikasi: 20 md / 2 pentester = 10 + 10", () =>
+    expect(splitMandays(20, 2)).toEqual([10, 10]));
   it("tidak habis dibagi: jumlahnya tetap persis total (20/3 = 6,67 + 6,67 + 6,66)", () => {
     expect(splitMandays(20, 3)).toEqual([6.67, 6.67, 6.66]);
   });
   it("jumlah selalu persis total untuk banyak kombinasi", () => {
     for (const t of [0.5, 1, 2.5, 7, 13, 20, 21, 33.33, 100])
       for (let n = 1; n <= 9; n++) {
-        expect(Math.round(splitMandays(t, n).reduce((a, b) => a + b, 0) * 100)).toBe(Math.round(t * 100));
+        expect(Math.round(splitMandays(t, n).reduce((a, b) => a + b, 0) * 100)).toBe(
+          Math.round(t * 100),
+        );
       }
   });
   it("tanpa pentester => kosong", () => expect(splitMandays(20, 0)).toEqual([]));
@@ -50,7 +140,8 @@ describe("splitMandays (mandays asset dibagi jumlah pentester)", () => {
 
 describe("allocate (manual atau otomatis)", () => {
   const r = (...md: string[]) => md.map((x) => ({ md: x }));
-  it("semua otomatis = bagi rata (11 md / 2 = 5,5 + 5,5)", () => expect(allocate(11, r("", "")).shares).toEqual([5.5, 5.5]));
+  it("semua otomatis = bagi rata (11 md / 2 = 5,5 + 5,5)", () =>
+    expect(allocate(11, r("", "")).shares).toEqual([5.5, 5.5]));
   it("permintaan user: 11 md dibagi manual 5 + 6", () => {
     const a = allocate(11, r("5", "6"));
     expect(a.shares).toEqual([5, 6]);
@@ -79,37 +170,62 @@ describe("validate", () => {
   it("manual melebihi mandays asset ditolak dengan angka yang jelas; pas atau kurang diterima", () => {
     const lebih = asset({
       mandays: "11",
-      pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "5"), row(6, undefined, "2026-11-16", "2026-11-20", "7")],
+      pentesters: [
+        row(5, undefined, "2026-11-16", "2026-11-20", "5"),
+        row(6, undefined, "2026-11-16", "2026-11-20", "7"),
+      ],
     });
-    expect((validate([lebih], range)[lebih.key] ?? []).join(" ")).toContain("Total mandays pentester (12 md) melebihi mandays asset (11 md)");
+    expect((validate([lebih], range)[lebih.key] ?? []).join(" ")).toContain(
+      "Total mandays pentester (12 md) melebihi mandays asset (11 md)",
+    );
     const pas = asset({
       mandays: "11",
-      pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "5"), row(6, undefined, "2026-11-16", "2026-11-20", "6")],
+      pentesters: [
+        row(5, undefined, "2026-11-16", "2026-11-20", "5"),
+        row(6, undefined, "2026-11-16", "2026-11-20", "6"),
+      ],
     });
     expect(validate([pas], range)).toEqual({});
     const kurang = asset({
       mandays: "11",
-      pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "3"), row(6, undefined, "2026-11-16", "2026-11-20", "4")],
+      pentesters: [
+        row(5, undefined, "2026-11-16", "2026-11-20", "3"),
+        row(6, undefined, "2026-11-16", "2026-11-20", "4"),
+      ],
     });
     expect(validate([kurang], range)).toEqual({});
   });
   it("manual 0, negatif, atau lebih dari 2 desimal ditolak; otomatis tanpa sisa ditolak", () => {
     const a = asset({
       mandays: "10",
-      pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "0"), row(6, undefined, "2026-11-16", "2026-11-20", "1.234")],
+      pentesters: [
+        row(5, undefined, "2026-11-16", "2026-11-20", "0"),
+        row(6, undefined, "2026-11-16", "2026-11-20", "1.234"),
+      ],
     });
     const msg = (validate([a], range)[a.key] ?? []).join(" | ");
     expect(msg).toContain("mandays harus lebih dari 0");
     expect(msg).toContain("maksimal 2 angka di belakang koma");
-    const starved = asset({ mandays: "10", pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "10"), row(6)] });
-    expect((validate([starved], range)[starved.key] ?? []).join(" ")).toContain("Tidak ada sisa mandays");
+    const starved = asset({
+      mandays: "10",
+      pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "10"), row(6)],
+    });
+    expect((validate([starved], range)[starved.key] ?? []).join(" ")).toContain(
+      "Tidak ada sisa mandays",
+    );
   });
   it("mandays 0, nama kosong, IP salah, pentester ganda, tanggal di luar rentang", () => {
     const a = asset({
       name: "",
       mandays: "0",
       ip: "2121",
-      pentesters: [row(5), row(5), row(6, undefined, "2026-10-01", "2026-10-05"), row(null), row(7, undefined, "2026-11-20", "2026-11-18")],
+      pentesters: [
+        row(5),
+        row(5),
+        row(6, undefined, "2026-10-01", "2026-10-05"),
+        row(null),
+        row(7, undefined, "2026-11-20", "2026-11-18"),
+      ],
     });
     const msg = (validate([a], range)[a.key] ?? []).join(" | ");
     for (const need of [
@@ -145,7 +261,11 @@ function fakeBE(initial: DraftAsset[]) {
       });
   }
   const sum = (assetId: number, except = -1) =>
-    Math.round([...rows.values()].filter((r) => r.assetId === assetId && r.id !== except).reduce((n, r) => n + r.md * 100, 0)) / 100;
+    Math.round(
+      [...rows.values()]
+        .filter((r) => r.assetId === assetId && r.id !== except)
+        .reduce((n, r) => n + r.md * 100, 0),
+    ) / 100;
   const api: PlanApi & { calls: string[] } = {
     calls: [],
     async createAsset(b: AssetBody) {
@@ -157,7 +277,8 @@ function fakeBE(initial: DraftAsset[]) {
     async updateAsset(id, b) {
       api.calls.push("asset.update");
       if (b.ip_address === "") throw new Error("ip_address: failed on 'ip'");
-      if (b.mandays < sum(id)) throw new Error("asset mandays cannot be lower than mandays already allocated");
+      if (b.mandays < sum(id))
+        throw new Error("asset mandays cannot be lower than mandays already allocated");
       assets.get(id)!.md = b.mandays;
     },
     async deleteAsset(id) {
@@ -265,7 +386,9 @@ describe("buildOps + runOps lawan aturan BE", () => {
   it("fromServer: baris yang persis rata = otomatis; selain itu manual (angka server tidak berubah diam-diam)", () => {
     const mk = (mds: number[], total: number) =>
       ({
-        assets: [{ assets_id: 1, asset_name: "A", asset_type: "web", mandays: total, project_id: 1 }],
+        assets: [
+          { assets_id: 1, asset_name: "A", asset_type: "web", mandays: total, project_id: 1 },
+        ],
         mandays: mds.map((m, i) => ({
           mandays_id: i + 1,
           asset_id: 1,
@@ -342,7 +465,13 @@ describe("buildOps + runOps lawan aturan BE", () => {
       return seed % n;
     };
     for (let it = 0; it < 300; it++) {
-      const s = [saved(1, 1 + rnd(40), Array.from({ length: 1 + rnd(4) }, (_, i) => 5 + i))];
+      const s = [
+        saved(
+          1,
+          1 + rnd(40),
+          Array.from({ length: 1 + rnd(4) }, (_, i) => 5 + i),
+        ),
+      ];
       const be = fakeBE(s);
       const d = structuredClone(s);
       d[0]!.mandays = String(1 + rnd(40));

@@ -1,4 +1,5 @@
 export * from "./model/types";
+export * from "./model/asset-types";
 export * from "./model/stages";
 export * from "./model/metrics";
 export * from "./model/schedule-trend";
