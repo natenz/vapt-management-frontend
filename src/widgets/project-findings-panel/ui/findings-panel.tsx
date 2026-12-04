@@ -199,7 +199,9 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
       {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
       <Field label="Category" helper="Pilih kategori dari master catalog. Judul finding diisi secara terpisah.">
         {(x) => (
-          <select className={selectClass} disabled={catalog.isLoading || save.isPending} {...x} {...register("catalog_vulna_id")}>
+          // Terkontrol: daftar katalog datang sesudah form terbuka dan opsi sementara "Category saat ini" digantikan,
+          // sehingga select tak terkontrol jatuh ke opsi aktif pertama (salah tampil, walau nilai form tetap benar).
+          <select className={selectClass} disabled={catalog.isLoading || save.isPending} {...x} {...register("catalog_vulna_id")} value={watch("catalog_vulna_id")}>
             <option value="" disabled={Boolean(f.catalog_vulna_id)}>Tanpa category</option>
             {f.catalog_vulna_id && !approvedCatalog.some((c) => c.vulna_id === f.catalog_vulna_id) ? (
               <option value={f.catalog_vulna_id}>Category saat ini (#{f.catalog_vulna_id})</option>
