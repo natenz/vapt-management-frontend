@@ -32,7 +32,7 @@ afterEach(() => {
   useSession.getState().clear();
 });
 
-async function openEdit(catalogId: number | null) {
+async function openEdit(catalogId: number | null, extra: Record<string, unknown> = {}) {
   useSession.setState({ user: { sys_user_id: 2, username: "tl", email: "t@example.com", role_id: 2, role: { role_id: 2, role_name: "tech_lead" } } });
   const project: ProjectDetail = {
     project_id: 5, project_name: "HRIS", client_name: "Klien", pm_id: 7, total_mandays: 0, projected_mandays: 0,
@@ -43,7 +43,7 @@ async function openEdit(catalogId: number | null) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(["findings", 5], [{
     vulna_id: 13, project_id: 5, asset_id: 8, pentester_id: 5, catalog_vulna_id: catalogId,
-    custom_title: "Weak Password Policy", severity: "Medium", status: "open", finding_code: "P5-M-001",
+    custom_title: "Weak Password Policy", severity: "Medium", status: "open", finding_code: "P5-M-001", ...extra,
   }]);
   render(
     <QueryClientProvider client={client}>
@@ -109,5 +109,23 @@ describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => 
     save();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sent().catalog_vulna_id).toBeUndefined();
+  });
+});
+
+describe("edit temuan: Category mengikuti tipe asset", () => {
+  const typed = [{ ...entry(1, "SQL Injection", "Critical"), asset_types: ["web"] }, { ...entry(5, "Penyimpanan tidak aman"), asset_types: ["mobile"] }];
+
+  it("entri tipe lain tidak ditawarkan untuk asset web", async () => {
+    await openEdit(1);
+    await loadCatalog(typed);
+    expect(screen.queryByRole("option", { name: /Penyimpanan tidak aman/ })).not.toBeInTheDocument();
+    expect(shown()).toBe("SQL Injection (Critical)");
+  });
+
+  it("category terpasang yang tidak ada di daftar tampil dengan judul dari temuannya", async () => {
+    await openEdit(5, { catalog_vulna: { vulna_id: 5, title: "Penyimpanan tidak aman", severity: "Medium" } });
+    await loadCatalog(typed);
+    expect(select().value).toBe("5");
+    expect(shown()).toBe("Penyimpanan tidak aman (Medium)");
   });
 });

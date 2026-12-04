@@ -15,5 +15,7 @@ export type CatalogInput = {
   cve_id?: string;
   /** Diisi hanya bila vektor (dan skor v4.0) masih sama persis dengan penilaian yang dipilih dari NVD. */
   cvss_source?: string;
+  /** BE mempertahankan isinya bila tidak dikirim; [] berarti semua tipe. */
+  asset_types?: string[];
   remediation_recommendation?: string;
 };

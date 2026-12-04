@@ -16,6 +16,8 @@ interface CatalogFilterBarProps {
   noun?: string;
   resultCount: number;
   totalCount: number;
+  /** Daftar juga disempitkan di luar bar ini (mis. saringan tipe asset). */
+  narrowed?: boolean;
 }
 
 export function CatalogFilterBar({
@@ -25,6 +27,7 @@ export function CatalogFilterBar({
   noun = "vulnerabilities",
   resultCount,
   totalCount,
+  narrowed = false,
 }: CatalogFilterBarProps) {
   const update = (patch: Partial<CatalogFilters>) => onChange({ ...filters, ...patch });
   const isFiltered = hasAnyFilter(filters);
@@ -48,7 +51,7 @@ export function CatalogFilterBar({
           aria-live="polite"
           className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
         >
-          {isFiltered
+          {isFiltered || narrowed
             ? `Menampilkan ${resultCount} dari ${totalCount} ${noun}`
             : `${totalCount} ${noun}`}
         </p>

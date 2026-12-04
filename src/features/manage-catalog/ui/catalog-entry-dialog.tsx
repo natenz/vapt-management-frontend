@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
+  CATALOG_TYPE_LABEL,
   createCatalog,
   getNvdStatus,
   lookupCve,
@@ -13,6 +14,7 @@ import {
   type NvdOption,
 } from "@/entities/catalog";
 import { CvssInput, SEVERITIES } from "@/entities/finding";
+import { ASSET_TYPES } from "@/shared/lib/asset-type";
 import { cvssBaseScore, cvssRating, normalizeCvssInput, parseCvssVector, ratingSeverity, resolveCvss } from "@/shared/lib/cvss";
 import { fmtDate } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -151,6 +153,18 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
             <Field label="Judul" error={errors.title?.message}>
               {(f) => <Input {...f} {...register("title")} />}
             </Field>
+            <fieldset className="flex min-w-0 flex-col gap-2">
+              <legend className="mb-2 text-button text-ink">Berlaku untuk</legend>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {ASSET_TYPES.map((t) => (
+                  <label key={t} className="inline-flex cursor-pointer items-center gap-2 text-body-sm text-ink">
+                    <input type="checkbox" value={t} className="size-4 accent-brand focus-ring" {...register("asset_types")} />
+                    {CATALOG_TYPE_LABEL[t]}
+                  </label>
+                ))}
+              </div>
+              <p className="text-caption text-ink-muted">Kosongkan kalau berlaku untuk semua tipe.</p>
+            </fieldset>
             <Field label="CVE ID (opsional)" helper="Kosongkan untuk temuan umum tanpa CVE." error={errors.cve_id?.message}>
               {(f) => (
                 <div className="flex flex-col gap-2 sm:flex-row">

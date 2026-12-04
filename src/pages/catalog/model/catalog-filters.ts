@@ -1,5 +1,6 @@
 import type { CatalogVulna } from "@/entities/catalog";
 import { SEVERITIES } from "@/entities/finding";
+import { ASSET_TYPES, type AssetType } from "@/shared/lib/asset-type";
 import type { FacetOption } from "@/shared/ui/facet-filter";
 
 export interface CatalogFilters {
@@ -17,6 +18,7 @@ export const DEFAULT_PAGE_SIZE = 20;
 
 const PARAM = { search: "q", severities: "severity" } as const;
 const PAGE_SIZE_PARAM = "per";
+const TYPE_PARAM = "type";
 const VIEW_PARAM = "status";
 
 /**
@@ -37,6 +39,18 @@ export function writeCatalogView(view: CatalogView, base: URLSearchParams): URLS
   const next = new URLSearchParams(base);
   if (view === "approved") next.delete(VIEW_PARAM);
   else next.set(VIEW_PARAM, view);
+  return next;
+}
+
+/** Tipe asset yang sedang disaring; "" berarti semua. Seperti tab status, tidak termasuk filter pencarian. */
+export function parseCatalogType(params: URLSearchParams): AssetType | "" {
+  return ASSET_TYPES.find((t) => t === params.get(TYPE_PARAM)) ?? "";
+}
+
+export function writeCatalogType(type: AssetType | "", base: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(base);
+  if (type) next.set(TYPE_PARAM, type);
+  else next.delete(TYPE_PARAM);
   return next;
 }
 

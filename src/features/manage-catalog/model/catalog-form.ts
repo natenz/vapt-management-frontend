@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { toCatalogCvssPayload, type CatalogInput, type CatalogVulna } from "@/entities/catalog";
+import { catalogTypes, toCatalogCvssPayload, type CatalogInput, type CatalogVulna } from "@/entities/catalog";
 import { SEVERITIES } from "@/entities/finding";
+import { ASSET_TYPES } from "@/shared/lib/asset-type";
 import { normalizeCvssInput, parseCvssVector, refineCvss } from "@/shared/lib/cvss";
 
 const CVE_FORMAT = /^CVE-\d{4}-\d{4,7}$/;
@@ -13,6 +14,8 @@ export const catalogFormSchema = z
   .object({
     title: z.string().trim().min(1, "Judul wajib diisi").max(255),
     severity: z.enum(SEVERITIES, { message: "Pilih severity" }),
+    // Kosong berarti entri berlaku untuk semua tipe asset.
+    asset_types: z.array(z.enum(ASSET_TYPES)),
     cve_id: z.string().refine((v) => !v.trim() || isCveId(v), CVE_FORMAT_MESSAGE),
     // Vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector); aturannya di refineCvss.
     cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
@@ -35,6 +38,7 @@ export function catalogFormDefaults(entry?: CatalogVulna): CatalogFormDraft {
   return {
     title: entry?.title ?? "",
     severity: SEVERITIES.find((s) => s.toLowerCase() === entry?.severity.toLowerCase()),
+    asset_types: catalogTypes(entry ?? {}),
     cve_id: entry?.cve_id ?? "",
     cvss_vector: vector,
     cvss_base_score: computed || score == null ? "" : String(Math.round(score * 10) / 10),
@@ -45,11 +49,12 @@ export function catalogFormDefaults(entry?: CatalogVulna): CatalogFormDraft {
 
 /** Badan POST/PUT. PUT mengganti seluruh entri, jadi semua isian selalu dikirim. */
 export function toCatalogInput(values: CatalogFormValues, source: string | null): CatalogInput {
-  const { title, severity, description, remediation_recommendation, cve_id, cvss_vector, cvss_base_score } = values;
+  const { title, severity, asset_types, description, remediation_recommendation, cve_id, cvss_vector, cvss_base_score } = values;
   const cve = normalizeCveId(cve_id);
   return {
     title,
     severity,
+    asset_types: ASSET_TYPES.filter((t) => asset_types.includes(t)),
     description: description ?? "",
     remediation_recommendation: remediation_recommendation ?? "",
     ...(cve ? { cve_id: cve } : {}),

@@ -16,7 +16,10 @@ import {
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
+  CATALOG_TYPE_LABEL,
+  catalogAppliesTo,
   catalogCvssOrigin,
+  catalogTypes,
   listCatalog,
   reviewCatalog,
   type CatalogVulna,
@@ -45,7 +48,9 @@ import {
   getSeverityOptions,
   hasAnyFilter,
   parseCatalogFilters,
+  parseCatalogType,
   parseCatalogView,
+  writeCatalogType,
   writeCatalogView,
   type CatalogView,
   parsePageSize,
@@ -54,6 +59,7 @@ import {
   type CatalogFilters,
 } from "../model/catalog-filters";
 import { CatalogFilterBar } from "./catalog-filter-bar";
+import { CatalogTypeChips } from "./catalog-type-chips";
 
 const baseColumns: ColumnDef<CatalogVulna>[] = [
   {
@@ -96,6 +102,27 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
     ),
   },
   {
+    id: "asset_types",
+    header: () => <span className="font-normal normal-case">Berlaku untuk</span>,
+    enableSorting: false,
+    cell: ({ row }) => {
+      const kinds = catalogTypes(row.original);
+      return (
+        <span className="flex flex-wrap gap-1">
+          {kinds.length ? (
+            kinds.map((k) => (
+              <span key={k} className="rounded-sm bg-surface-subtle px-2 py-0.5 text-caption text-ink-secondary">
+                {CATALOG_TYPE_LABEL[k]}
+              </span>
+            ))
+          ) : (
+            <span className="rounded-sm bg-success-bg px-2 py-0.5 text-caption whitespace-nowrap text-success">Semua tipe</span>
+          )}
+        </span>
+      );
+    },
+  },
+  {
     accessorKey: "cvss_score",
     header: () => (
       <span className="inline-flex items-center gap-1.5 font-normal normal-case">
@@ -109,7 +136,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
       if (score == null) return "-";
       return (
         <span className="flex flex-col">
-          <span>{`${score.toFixed(1)} · ${row.original.cvss_rating ?? cvssRating(score)}`}</span>
+          <span className="whitespace-nowrap">{`${score.toFixed(1)} · ${row.original.cvss_rating ?? cvssRating(score)}`}</span>
           <span className="text-caption text-ink-muted">{catalogCvssOrigin(row.original)}</span>
         </span>
       );
@@ -201,16 +228,20 @@ export function CatalogPage() {
   );
   const pendingRows = useMemo(() => pending.data ?? [], [pending.data]);
 
+  const selectedType = parseCatalogType(searchParams);
+
   const filteredApproved = useMemo(
-    () => applyCatalogFilters(approvedRows, filters),
-    [approvedRows, filters],
+    () => applyCatalogFilters(approvedRows, filters).filter((c) => !selectedType || catalogAppliesTo(c, selectedType)),
+    [approvedRows, filters, selectedType],
   );
   const filteredPending = useMemo(
-    () => applyCatalogFilters(pendingRows, filters),
-    [pendingRows, filters],
+    () => applyCatalogFilters(pendingRows, filters).filter((c) => !selectedType || catalogAppliesTo(c, selectedType)),
+    [pendingRows, filters, selectedType],
   );
 
-  const isFiltered = hasAnyFilter(filters);
+  const isFiltered = hasAnyFilter(filters) || Boolean(selectedType);
+  const resetFilters = () =>
+    setSearchParams((prev) => writeCatalogType("", writeCatalogFilters(EMPTY_CATALOG_FILTERS, prev)), { replace: true });
 
   const activeRows = view === "pending" ? pendingRows : approvedRows;
   const filteredRows = view === "pending" ? filteredPending : filteredApproved;
@@ -363,6 +394,11 @@ export function CatalogPage() {
           noun={view === "pending" ? "pengajuan" : "kerentanan"}
           resultCount={filteredRows.length}
           totalCount={activeRows.length}
+          narrowed={Boolean(selectedType)}
+        />
+        <CatalogTypeChips
+          selected={selectedType}
+          onSelect={(type) => setSearchParams((prev) => writeCatalogType(type, prev), { replace: true })}
         />
 
         <TabsContent value="pending" className="mt-0" asChild>
@@ -411,7 +447,7 @@ export function CatalogPage() {
                     action={
                       <Button
                         variant="quiet"
-                        onClick={() => setFilters(EMPTY_CATALOG_FILTERS)}
+                        onClick={resetFilters}
                       >
                         Reset filter
                       </Button>
@@ -475,7 +511,7 @@ export function CatalogPage() {
                     action={
                       <Button
                         variant="quiet"
-                        onClick={() => setFilters(EMPTY_CATALOG_FILTERS)}
+                        onClick={resetFilters}
                       >
                         Reset filter
                       </Button>

@@ -17,7 +17,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderForm(type: string, attributes?: Record<string, unknown>) {
+function renderForm(type: string, attributes?: Record<string, unknown>, catalog: unknown[] = []) {
   const project: ProjectDetail = {
     project_id: 42, project_name: "Pengujian", client_name: "Telkom", total_mandays: 10, projected_mandays: 10, pm_id: 7,
     assets: [
@@ -28,7 +28,7 @@ function renderForm(type: string, attributes?: Record<string, unknown>) {
     ], resources: [], mandays: [], stages: [],
   };
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
-  client.setQueryData(["catalog", "approved"], []);
+  client.setQueryData(["catalog", "approved"], catalog);
   render(<QueryClientProvider client={client}><CreateFindingForm project={project} onSuccess={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
 }
@@ -71,4 +71,26 @@ it("mengganti platform sesuai asset tujuan tanpa membawa platform asset sebelumn
   expect(screen.getByLabelText("Platform")).toHaveValue("iOS");
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "11" } });
   expect(screen.getByLabelText("Platform")).toHaveValue("");
+});
+
+const entry = (vulna_id: number, title: string, asset_types: string[]) => ({ vulna_id, title, severity: "Low", status: "approved", asset_types });
+const CATALOG = [entry(1, "SQL Injection", ["web", "api"]), entry(2, "Penyimpanan tidak aman", ["mobile"]), entry(3, "Pesan error", [])];
+const category = () => screen.getByLabelText("Category") as HTMLSelectElement;
+const categoryOptions = () => Array.from(category().options).map((o) => o.textContent);
+
+it("Category hanya menawarkan entri untuk tipe asset yang dipilih", () => {
+  renderForm("web", undefined, CATALOG);
+  expect(categoryOptions()).toEqual(["Tanpa category", "SQL Injection (Low)", "Pesan error (Low)"]);
+  expect(screen.getByText(/Yang tampil: entri untuk Web dan semua tipe\./)).toBeInTheDocument();
+});
+
+it("mengganti asset ke tipe lain melepas category yang tidak berlaku", () => {
+  renderForm("web", undefined, CATALOG);
+  fireEvent.change(category(), { target: { value: "1" } });
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
+  expect(category().value).toBe("");
+  expect(categoryOptions()).toEqual(["Tanpa category", "Penyimpanan tidak aman (Low)", "Pesan error (Low)"]);
+  fireEvent.change(category(), { target: { value: "3" } });
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "9" } });
+  expect(category().value).toBe("3");
 });

@@ -166,6 +166,8 @@ export const catalogSchema = z.object({
   /** Sumber NVD tempat CVSS disalin ("nvd@nist.gov", email CNA, atau UUID); kosong berarti isian manual. */
   cvss_source: z.string().optional().nullable(),
   nvd_fetched_at: z.string().optional().nullable(),
+  /** Tipe asset yang berlaku untuk entri; kosong berarti semua tipe. */
+  asset_types: z.array(z.string()).optional().nullable(),
   remediation_recommendation: z.string().optional().nullable(),
   status: z.enum(["approved", "pending", "rejected"]).optional().default("approved"),
   created_by: z.number().optional().nullable(),
@@ -246,6 +248,8 @@ export const findingSchema = z.object({
   project_id: z.number(),
   asset_id: z.number(),
   catalog_vulna_id: z.number().optional().nullable(),
+  /** Entri katalog yang terpasang; dipakai menampilkan category yang tidak ada di daftar pilihan. */
+  catalog_vulna: z.object({ vulna_id: z.number(), title: z.string(), severity: z.string() }).optional().nullable(),
   asset: assetSchema.optional().nullable(),
   pentester: userSchema.optional().nullable(),
   evidences: z.array(evidenceSchema).optional().nullable(),

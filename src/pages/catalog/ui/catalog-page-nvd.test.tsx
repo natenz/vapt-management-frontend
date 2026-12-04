@@ -293,7 +293,7 @@ describe("katalog: mengedit entri", () => {
     await waitFor(() => expect(api.updateCatalog).toHaveBeenCalled());
     const [id, body] = updated();
     expect(id).toBe(1);
-    expect(body).toEqual({ title: "XSS tersimpan", severity: "Medium", description: "", remediation_recommendation: "", cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", cvss_vector: V31 });
+    expect(body).toEqual({ title: "XSS tersimpan", severity: "Medium", asset_types: [], description: "", remediation_recommendation: "", cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", cvss_vector: V31 });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(api.createCatalog).not.toHaveBeenCalled();
   });
@@ -316,7 +316,7 @@ describe("katalog: mengedit entri", () => {
     expect(within(dialog).getByText("Manual")).toBeInTheDocument();
     save(dialog);
     await waitFor(() => expect(api.updateCatalog).toHaveBeenCalled());
-    expect(updated()[1]).toEqual({ title: "SQL Injection", severity: "High", description: "", remediation_recommendation: "", cvss_score: 8.1 });
+    expect(updated()[1]).toEqual({ title: "SQL Injection", severity: "High", asset_types: [], description: "", remediation_recommendation: "", cvss_score: 8.1 });
   });
 
   it("membuka baris lain menampilkan isian baris itu, bukan sisa yang tadi", async () => {

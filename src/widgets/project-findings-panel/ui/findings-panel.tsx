@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { listCatalog } from "@/entities/catalog";
+import { catalogAppliesTo, listCatalog } from "@/entities/catalog";
 import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind, FindingDetails } from "@/entities/finding";
 import {
   changeFindingStatus,
@@ -152,6 +152,9 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
   const canEditCode = role === "technical_writer";
   const catalog = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => listCatalog({ status: "approved" }) });
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
+  const categoryOptions = approvedCatalog.filter((c) => catalogAppliesTo(c, asset?.asset_type));
+  // Category terpasang bisa di luar daftar (tipe lain atau belum di-ACC): tetap ditampilkan.
+  const currentMissing = Boolean(f.catalog_vulna_id) && !categoryOptions.some((c) => c.vulna_id === f.catalog_vulna_id);
   const initialCvss = cvssFormValuesOf(f);
   const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitted } } = useForm<EditValues>({
     resolver: zodResolver(editSchema),
@@ -203,10 +206,12 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
           // sehingga select tak terkontrol jatuh ke opsi aktif pertama (salah tampil, walau nilai form tetap benar).
           <select className={selectClass} disabled={catalog.isLoading || save.isPending} {...x} {...register("catalog_vulna_id")} value={watch("catalog_vulna_id")}>
             <option value="" disabled={Boolean(f.catalog_vulna_id)}>Tanpa category</option>
-            {f.catalog_vulna_id && !approvedCatalog.some((c) => c.vulna_id === f.catalog_vulna_id) ? (
-              <option value={f.catalog_vulna_id}>Category saat ini (#{f.catalog_vulna_id})</option>
+            {currentMissing ? (
+              <option value={f.catalog_vulna_id ?? ""}>
+                {f.catalog_vulna ? `${f.catalog_vulna.title} (${f.catalog_vulna.severity})` : `Category saat ini (#${f.catalog_vulna_id})`}
+              </option>
             ) : null}
-            {approvedCatalog.map((c) => <option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>)}
+            {categoryOptions.map((c) => <option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>)}
           </select>
         )}
       </Field>

@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { catalogCvssFormValues, listCatalog } from "@/entities/catalog";
+import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog } from "@/entities/catalog";
 import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
+import { normalizeAssetType } from "@/shared/lib/asset-type";
 import { useSession } from "@/entities/session";
 import { refineCvss } from "@/shared/lib/cvss";
 import { Alert } from "@/shared/ui/alert";
@@ -74,6 +75,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const assets = (project.assets ?? []).filter((a) => !isPentester || assignedIds.has(a.assets_id));
   const selectedAssetId = watch("asset_id");
   const selectedAsset = assets.find((a) => String(a.assets_id) === selectedAssetId);
+  const assetKind = normalizeAssetType(selectedAsset?.asset_type);
+  const categoryOptions = approvedCatalog.filter((c) => catalogAppliesTo(c, assetKind));
   const network = isNetworkAsset(selectedAsset?.asset_type);
   const kind = findingKind(selectedAsset?.asset_type);
   const application = kind === "mobile" || kind === "application";
@@ -121,6 +124,9 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("asset_id", { onChange: (event) => {
                 const asset = assets.find((a) => String(a.assets_id) === event.target.value);
+                // Category yang tidak berlaku untuk tipe asset baru dilepas; BE akan menolaknya.
+                const category = approvedCatalog.find((c) => String(c.vulna_id) === getValues("catalog_vulna_id"));
+                if (category && !catalogAppliesTo(category, asset?.asset_type)) setValue("catalog_vulna_id", "");
                 setValue("device_name", isNetworkAsset(asset?.asset_type) ? asset?.asset_name ?? "" : "");
                 setValue("ip_address", isNetworkAsset(asset?.asset_type) ? asset?.ip_address ?? "" : "");
                 setValue("app_name", asset?.asset_name ?? "");
@@ -142,7 +148,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             )}
           </Field>
           {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-          <Field label="Category" helper="Pilih kategori dari catalog. Severity, CVSS, deskripsi, dan rekomendasi terisi otomatis dan bisa kamu ubah. Isi judul finding secara terpisah.">
+          <Field label="Category" helper={`Pilih kategori dari catalog. Severity, CVSS, deskripsi, dan rekomendasi terisi otomatis dan bisa kamu ubah. Isi judul finding secara terpisah.${assetKind ? ` Yang tampil: entri untuk ${CATALOG_TYPE_LABEL[assetKind]} dan semua tipe.` : ""}`}>
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("catalog_vulna_id", { onChange: (event) => {
                 const selected = approvedCatalog.find((item) => String(item.vulna_id) === event.target.value);
@@ -158,7 +164,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 }
               } })}>
                 <option value="">Tanpa category</option>
-                {(approvedCatalog).map((c) => (<option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>))}
+                {categoryOptions.map((c) => (<option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>))}
               </select>
             )}
           </Field>

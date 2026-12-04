@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { apiRequest } from "@/shared/api";
 import { nvdResultSchema, nvdStatusSchema } from "@/shared/api/schemas";
-import { catalogSchema, type CatalogInput, type CatalogStatus } from "../model/types";
+import { catalogSchema, type CatalogInput, type CatalogStatus, type CatalogVulna } from "../model/types";
 
-export const listCatalog = async (
-  q: { search?: string; severity?: string; status?: CatalogStatus | "all"; limit?: number } = {},
-) => (await apiRequest("/catalog-vulnas", { method: "GET", query: { limit: 100, ...q } }, z.array(catalogSchema))).data;
+/** BE membatasi 100 entri per halaman, jadi semua halaman diambil: daftar pilihan tidak boleh terpotong diam-diam. */
+export const listCatalog = async (q: { search?: string; severity?: string; status?: CatalogStatus | "all" } = {}) => {
+  const all: CatalogVulna[] = [];
+  for (let page = 1; ; page++) {
+    const { data, meta } = await apiRequest("/catalog-vulnas", { method: "GET", query: { ...q, limit: 100, page } }, z.array(catalogSchema));
+    all.push(...data);
+    if (data.length === 0 || !meta || all.length >= meta.total) return all;
+  }
+};
 
 export const createCatalog = async (body: CatalogInput) =>
   (await apiRequest("/catalog-vulnas", { method: "POST", body }, catalogSchema)).data;
