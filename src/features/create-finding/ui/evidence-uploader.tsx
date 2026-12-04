@@ -14,10 +14,10 @@ type EvidenceUploaderProps = {
 function fileSize(bytes: number) {
   return bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / (1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
+    : `${(bytes / (1024 * 1024)).toLocaleString("en-GB", { maximumFractionDigits: 1 })} MB`;
 }
 
-export function EvidenceUploader({ files, onChange, disabled = false, label = "Foto evidence" }: EvidenceUploaderProps) {
+export function EvidenceUploader({ files, onChange, disabled = false, label = "Evidence photos" }: EvidenceUploaderProps) {
   const input = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
@@ -32,21 +32,21 @@ export function EvidenceUploader({ files, onChange, disabled = false, label = "F
 
   function addFiles(selected: File[]) {
     if (disabled) return;
-    if (files.length + selected.length > 5) { setError("Maksimal 5 foto. Hapus salah satu foto untuk menggantinya."); return; }
+    if (files.length + selected.length > 5) { setError("At most 5 photos. Remove one to replace it."); return; }
     if (selected.some((file) => !["image/png", "image/jpeg"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
-      setError("Gunakan foto PNG/JPEG maksimal 5 MB per foto."); return;
+      setError("Use PNG/JPEG photos, at most 5 MB each."); return;
     }
     setError("");
     onChange([...files, ...selected]);
   }
 
   return (
-    <Field label={label} labelMeta="Opsional" error={error || undefined}>
+    <Field label={label} labelMeta="Optional" error={error || undefined}>
       {(field) => (
         <div className="flex min-w-0 flex-col gap-3">
           <input {...field} ref={input} type="file" className="sr-only" tabIndex={-1} accept="image/png,image/jpeg" multiple disabled={disabled}
             onChange={(event) => { addFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
-          <div role="group" aria-label="Unggah foto evidence" aria-disabled={disabled || undefined}
+          <div role="group" aria-label="Upload evidence photos" aria-disabled={disabled || undefined}
             className={cn(
               "flex flex-col items-center gap-3 rounded-sm border border-dashed border-border-control bg-surface-subtle p-5 text-center transition-colors duration-150 motion-reduce:transition-none sm:flex-row sm:gap-4 sm:text-left",
               !disabled && "hover:border-brand hover:bg-brand-tint/30",
@@ -60,24 +60,24 @@ export function EvidenceUploader({ files, onChange, disabled = false, label = "F
             onDrop={(event) => { event.preventDefault(); dragDepth.current = 0; setDragging(false); addFiles(Array.from(event.dataTransfer.files)); }}>
             <ImagePlus className="size-6 shrink-0 text-ink-secondary" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="text-button text-ink">{dragging ? "Lepaskan foto di sini" : "Seret foto ke sini"}</p>
-              <p className="mt-1 text-caption text-ink-muted">PNG atau JPEG · Maks. 5 MB per foto</p>
+              <p className="text-button text-ink">{dragging ? "Drop the photos here" : "Drag photos here"}</p>
+              <p className="mt-1 text-caption text-ink-muted">PNG or JPEG · Max. 5 MB per photo</p>
             </div>
             <Button type="button" variant="outline" disabled={disabled || files.length >= 5} leadingIcon={<Upload />} onClick={() => input.current?.click()} aria-describedby={field["aria-describedby"]}>
-              {files.length > 0 ? "Tambah foto" : "Pilih foto"}
+              {files.length > 0 ? "Add photo" : "Choose photo"}
             </Button>
           </div>
-          <p className="text-caption text-ink-muted" aria-live="polite">{files.length > 0 ? `${files.length} dari 5 foto` : "Maksimal 5 foto untuk setiap finding."}</p>
+          <p className="text-caption text-ink-muted" aria-live="polite">{files.length > 0 ? `${files.length} of 5 photos` : "At most 5 photos per finding."}</p>
           {previews.length > 0 ? (
-            <ul className="divide-y divide-border" aria-label="Foto yang akan diunggah">
+            <ul className="divide-y divide-border" aria-label="Photos to be uploaded">
               {previews.map(({ file, url }, index) => (
                 <li key={`${file.name}-${index}`} className="flex min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <img src={url} alt={`Pratinjau ${file.name}`} className="size-14 shrink-0 rounded-xs border border-border bg-surface-subtle object-contain" />
+                  <img src={url} alt={`Preview ${file.name}`} className="size-14 shrink-0 rounded-xs border border-border bg-surface-subtle object-contain" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body-sm text-ink" title={file.name}>{file.name}</p>
                     <p className="mt-1 text-caption text-ink-muted tabular-nums">{fileSize(file.size)}</p>
                   </div>
-                  <Button type="button" variant="quiet" className="w-10 px-0" disabled={disabled} aria-label={`Hapus foto ${file.name}`}
+                  <Button type="button" variant="quiet" className="w-10 px-0" disabled={disabled} aria-label={`Remove photo ${file.name}`}
                     onClick={() => { setError(""); onChange(files.filter((_, i) => i !== index)); }}>
                     <X aria-hidden />
                   </Button>

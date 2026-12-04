@@ -99,7 +99,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const runLookup = () => {
     const id = normalizeCveId(getValues("cve_id") ?? "");
     if (!isCveId(id)) {
-      setError("cve_id", { message: id ? CVE_FORMAT_MESSAGE : "Isi ID CVE dulu, contoh CVE-2021-44228." });
+      setError("cve_id", { message: id ? CVE_FORMAT_MESSAGE : "Enter a CVE ID first, e.g. CVE-2021-44228." });
       return;
     }
     clearErrors("cve_id");
@@ -123,7 +123,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-      notify.success(entry ? "Perubahan disimpan" : proposing ? "Pengajuan dikirim, menunggu ACC Tech Lead" : "Ditambahkan ke catalog");
+      notify.success(entry ? "Changes saved" : proposing ? "Submission sent, waiting for Tech Lead approval" : "Added to catalog");
       if (!entry) {
         reset(catalogFormDefaults());
         setPicked(null);
@@ -133,12 +133,12 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
     },
   });
 
-  const title = entry ? "Edit entri catalog" : proposing ? "Ajukan ke catalog" : "Tambah ke catalog";
+  const title = entry ? "Edit catalog entry" : proposing ? "Propose to catalog" : "Add to catalog";
   const intro = entry
-    ? "Perubahan berlaku untuk pilihan di form finding. Finding yang sudah dicatat tidak ikut berubah."
+    ? "Changes apply to the choices in the finding form. Findings already recorded do not change."
     : proposing
-      ? "Pengajuan baru muncul sebagai pilihan di form finding setelah disetujui Tech Lead."
-      : "Entri baru langsung muncul sebagai pilihan di form finding.";
+      ? "A new submission shows up in the finding form after the Tech Lead approves it."
+      : "New entries show up in the finding form right away.";
   const nvdDescription = result?.description ?? "";
 
   return (
@@ -150,11 +150,11 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
         </DialogHeader>
         <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="mt-4 flex min-w-0 flex-col gap-4">
           <FieldGroup>
-            <Field label="Judul" error={errors.title?.message}>
+            <Field label="Title" error={errors.title?.message}>
               {(f) => <Input {...f} {...register("title")} />}
             </Field>
             <fieldset className="flex min-w-0 flex-col gap-2">
-              <legend className="mb-2 text-button text-ink">Berlaku untuk</legend>
+              <legend className="mb-2 text-button text-ink">Applies to</legend>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {ASSET_TYPES.map((t) => (
                   <label key={t} className="inline-flex cursor-pointer items-center gap-2 text-body-sm text-ink">
@@ -163,9 +163,9 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                   </label>
                 ))}
               </div>
-              <p className="text-caption text-ink-muted">Kosongkan kalau berlaku untuk semua tipe.</p>
+              <p className="text-caption text-ink-muted">Leave empty if it applies to all types.</p>
             </fieldset>
-            <Field label="CVE ID (opsional)" helper="Kosongkan untuk temuan umum tanpa CVE." error={errors.cve_id?.message}>
+            <Field label="CVE ID (optional)" helper="Leave empty for general findings without a CVE." error={errors.cve_id?.message}>
               {(f) => (
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
@@ -183,7 +183,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                   />
                   {nvdEnabled ? (
                     <Button type="button" variant="outline" leadingIcon={<Download />} loading={lookup.isPending} onClick={runLookup}>
-                      Ambil dari NVD
+                      Fetch from NVD
                     </Button>
                   ) : null}
                 </div>
@@ -214,9 +214,9 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                 <p>
                   <span className="rounded-sm bg-surface-subtle px-2 py-0.5 text-caption text-ink-secondary">
                     {match
-                      ? `Dari ${nvdSourceLabel(match.source)}${match.fetchedAt ? `, diambil ${fmtDate(match.fetchedAt)}` : ""}`
+                      ? `From ${nvdSourceLabel(match.source)}${match.fetchedAt ? `, fetched ${fmtDate(match.fetchedAt)}` : ""}`
                       : picked || entry?.cvss_source
-                        ? "Manual (berbeda dari NVD)"
+                        ? "Manual (differs from NVD)"
                         : "Manual"}
                   </span>
                 </p>
@@ -227,7 +227,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <select className={`${selectClass} sm:flex-1`} defaultValue="" {...f} {...register("severity")}>
                     <option value="" disabled>
-                      Pilih severity
+                      Select severity
                     </option>
                     {SEVERITIES.map((s) => (
                       <option key={s} value={s}>
@@ -237,22 +237,22 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                   </select>
                   {suggestion && suggestion !== severity ? (
                     <Button type="button" variant="outline" onClick={() => setValue("severity", suggestion, change)}>
-                      {`Pakai saran: ${suggestion}`}
+                      {`Use suggestion: ${suggestion}`}
                     </Button>
                   ) : null}
                 </div>
               )}
             </Field>
-            <Field label="Deskripsi">{(f) => <Textarea {...f} {...register("description")} />}</Field>
-            <Field label="Rekomendasi perbaikan">{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>
+            <Field label="Description">{(f) => <Textarea {...f} {...register("description")} />}</Field>
+            <Field label="Remediation recommendation">{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>
           </FieldGroup>
           {save.error ? (
-            <Alert tone="error" title="Gagal menyimpan" compact>
+            <Alert tone="error" title="Could not save" compact>
               {save.error.message}
             </Alert>
           ) : null}
           <Button type="submit" variant="solid" loading={save.isPending}>
-            {!entry && proposing ? "Kirim pengajuan" : "Simpan"}
+            {!entry && proposing ? "Send submission" : "Save"}
           </Button>
         </form>
       </DialogContent>

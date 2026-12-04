@@ -9,7 +9,7 @@ vi.mock("@/shared/ui/gantt", () => ({ Gantt: ({ holidays, items }: { holidays: s
   <div data-testid="calendar" data-holidays={holidays.join()} data-color={items[0]?.barClassName} /> }));
 
 const project: ProjectDetail = {
-  project_id: 9, project_name: "Uji jadwal", client_name: "Klien", pm_id: 1, total_mandays: 10,
+  project_id: 9, project_name: "Uji jadwal", client_name: "Client", pm_id: 1, total_mandays: 10,
   projected_mandays: 10, start_date: "2026-12-01", end_date: "2026-12-31", schedule_holidays: ["2026-12-25"],
   status: { status_process_id: 2, status_name: "Scoping" }, mandays: [], resources: [], assets: [],
   stages: [{ stage_id: 1, project_id: 9, sort_order: 1, stage_name: "Scoping", owner: "Telkom", start_date: "2026-12-01", end_date: "2026-12-10" }],
@@ -22,21 +22,21 @@ describe("Kalender timeline proyek", () => {
     render(<QueryClientProvider client={qc}><ProjectGanttSection project={project} canEdit /></QueryClientProvider>);
     expect(screen.getByTestId("calendar")).toHaveAttribute("data-holidays", "2026-12-25");
     expect(screen.getByTestId("calendar")).toHaveAttribute("data-color", expect.stringContaining("bg-cyan"));
-    fireEvent.click(screen.getByText("Hari libur tambahan (1)"));
-    fireEvent.change(screen.getByLabelText("Mulai libur"), { target: { value: "2026-12-23" } });
-    fireEvent.change(screen.getByLabelText("Sampai (opsional)"), { target: { value: "2026-12-24" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tambah libur" }));
+    fireEvent.click(screen.getByText("Extra holidays (1)"));
+    fireEvent.change(screen.getByLabelText("Holiday start"), { target: { value: "2026-12-23" } });
+    fireEvent.change(screen.getByLabelText("Until (optional)"), { target: { value: "2026-12-24" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add holiday" }));
     expect(screen.getByTestId("calendar")).toHaveAttribute("data-holidays", "2026-12-23,2026-12-24,2026-12-25");
-    fireEvent.click(screen.getByRole("button", { name: "Simpan jadwal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
     await waitFor(() => expect(updateProjectStages).toHaveBeenCalledWith(9, [expect.objectContaining({ stage_id: 1, start_date: "2026-12-01", end_date: "2026-12-10" })], ["2026-12-23", "2026-12-24", "2026-12-25"]));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["project", 9] }));
-    fireEvent.click(screen.getByRole("button", { name: "Batalkan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByTestId("calendar")).toHaveAttribute("data-holidays", "2026-12-25");
   });
   it("menampilkan libur tersimpan pada mode baca tanpa pengaturan PM", () => {
     render(<QueryClientProvider client={new QueryClient()}><ProjectGanttSection project={project} /></QueryClientProvider>);
     expect(screen.getByTestId("calendar")).toHaveAttribute("data-holidays", "2026-12-25");
-    expect(screen.queryByRole("button", { name: "Tambah libur" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Simpan jadwal" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add holiday" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save schedule" })).not.toBeInTheDocument();
   });
 });

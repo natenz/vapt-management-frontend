@@ -31,17 +31,17 @@ export function CalendarPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Kalender"
+        title="Calendar"
         description={
           isPentester
-            ? "Hari kerja kamu dan hari libur. Klik nama atau batang untuk melihat proyeknya."
-            : "Hari kerja tiap pentester. Klik nama atau batang untuk melihat proyeknya."
+            ? "Your working days and holidays. Click a name or bar to see the projects."
+            : "Working days per pentester. Click a name or bar to see the projects."
         }
       />
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-5">
-        <SegmentedTabsList aria-label="Bagian kalender" className="self-start">
-          <SegmentedTabsTrigger value="kalender">Kalender</SegmentedTabsTrigger>
-          <SegmentedTabsTrigger value="libur">Hari libur</SegmentedTabsTrigger>
+        <SegmentedTabsList aria-label="Calendar sections" className="self-start">
+          <SegmentedTabsTrigger value="kalender">Calendar</SegmentedTabsTrigger>
+          <SegmentedTabsTrigger value="libur">Holidays</SegmentedTabsTrigger>
         </SegmentedTabsList>
         <TabsContent value="kalender" className="mt-0">
           <CalendarTab isPentester={isPentester} />

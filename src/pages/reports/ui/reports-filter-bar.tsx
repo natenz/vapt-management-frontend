@@ -7,6 +7,7 @@ import {
   hasAnyFilter,
   type ReportFilters,
 } from "../model/report-filters";
+import { plural } from "@/shared/lib/plural";
 
 interface ReportsFilterBarProps {
   filters: ReportFilters;
@@ -29,14 +30,14 @@ export function ReportsFilterBar({
   return (
     <div
       role="search"
-      aria-label="Filter report proyek"
+      aria-label="Filter project reports"
       className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
     >
       {/* Kiri: pencarian + total laporan */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SearchInput
-          aria-label="Cari proyek report"
-          placeholder="Cari nama proyek atau klien..."
+          aria-label="Search report projects"
+          placeholder="Search project or client name..."
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
           className="h-9 sm:w-80"
@@ -46,8 +47,8 @@ export function ReportsFilterBar({
           className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
         >
           {isFiltered
-            ? `Menampilkan ${resultCount} dari ${totalCount} reports`
-            : `${totalCount} reports`}
+            ? `Showing ${resultCount} of ${totalCount} reports`
+            : plural(totalCount, "report")}
         </p>
       </div>
 
@@ -61,7 +62,7 @@ export function ReportsFilterBar({
             className="h-9 gap-1.5 px-2.5 text-xs"
           >
             <X aria-hidden />
-            Reset filter
+            Reset filters
           </Button>
         ) : null}
         <FacetFilter
@@ -69,7 +70,7 @@ export function ReportsFilterBar({
           options={statusOptions}
           selected={filters.statuses}
           onChange={(statuses) => update({ statuses })}
-          emptyText="Belum ada data status"
+          emptyText="No status data yet"
         />
       </div>
     </div>

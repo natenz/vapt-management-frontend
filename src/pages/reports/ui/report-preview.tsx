@@ -53,7 +53,7 @@ function ReportPreviewDocument({ projectId, assetId }: PreviewSource) {
       } catch (cause) {
         if (signal.aborted) return;
         setPreview({
-          error: cause instanceof Error ? cause.message : "Pratinjau report tidak dapat dimuat.",
+          error: cause instanceof Error ? cause.message : "The report preview could not be loaded.",
         });
       }
     }
@@ -63,14 +63,14 @@ function ReportPreviewDocument({ projectId, assetId }: PreviewSource) {
   }, [projectId, assetId]);
 
   if (!preview) {
-    return <p role="status" className="px-4 py-8 text-body-sm text-ink-muted">Memuat pratinjau DOCX…</p>;
+    return <p role="status" className="px-4 py-8 text-body-sm text-ink-muted">Loading DOCX preview…</p>;
   }
   if ("error" in preview) {
-    return <Alert tone="error" title="Pratinjau report gagal">{preview.error}</Alert>;
+    return <Alert tone="error" title="Report preview failed">{preview.error}</Alert>;
   }
   return (
     <iframe
-      title="Dokumen report"
+      title="Report document"
       sandbox=""
       srcDoc={preview.html}
       className="h-[65dvh] w-full rounded-sm border border-border bg-surface"
@@ -83,12 +83,12 @@ export function ReportPreview({ projectId, assetId, name }: PreviewSource & { na
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" leadingIcon={<Eye />}>
-          {assetId === undefined ? "Pratinjau report" : "Pratinjau report asset"}
+          {assetId === undefined ? "Report preview" : "Asset report preview"}
         </Button>
       </DialogTrigger>
       <DialogContent size="lg" className="max-h-[90dvh] max-w-5xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="mb-4 min-w-0">
-          <DialogTitle>Pratinjau report</DialogTitle>
+          <DialogTitle>Report preview</DialogTitle>
           <DialogDescription className="wrap-break-word">{name}</DialogDescription>
         </DialogHeader>
         <ReportPreviewDocument key={`${projectId}/${assetId ?? "project"}`} projectId={projectId} assetId={assetId} />

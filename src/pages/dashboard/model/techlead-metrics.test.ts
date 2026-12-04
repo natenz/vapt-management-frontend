@@ -30,8 +30,8 @@ const assign = (pentester: number, start: string, end: string, md: number) => ({
 const detail = (id: number, mandays: ReturnType<typeof assign>[]): ProjectDetail =>
   ({
     project_id: id,
-    project_name: `Proyek ${id}`,
-    client_name: "Klien",
+    project_name: `Project ${id}`,
+    client_name: "Client",
     total_mandays: 0,
     projected_mandays: 0,
     pm_id: 1,

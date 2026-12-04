@@ -28,7 +28,7 @@ describe("Native SVG Charts", () => {
     ];
 
     const { container } = render(
-      <AreaLineChart data={data} height={180} seriesName="Aktif" />,
+      <AreaLineChart data={data} height={180} seriesName="Active" />,
     );
 
     expect(container.querySelector("svg")).toBeInTheDocument();

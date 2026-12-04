@@ -21,7 +21,7 @@ export function EditProjectMandays({ project }: { project: ProjectDetail }) {
       qc.setQueryData(["project", project.project_id], updated);
       void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
       void qc.invalidateQueries({ queryKey: ["projects"] });
-      notify.success("Mandays proyek diperbarui");
+      notify.success("Project mandays updated");
       setOpen(false);
     },
   });
@@ -39,31 +39,31 @@ export function EditProjectMandays({ project }: { project: ProjectDetail }) {
   const submit = () => {
     const amount = Number(value);
     if (!value.trim() || !Number.isFinite(amount) || amount < 0 || amount > 999999.99 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001) {
-      setError("Isi mandays dari 0 sampai 999999,99 dengan maksimal 2 angka desimal."); return;
+      setError("Enter mandays from 0 to 999999.99 with at most 2 decimals."); return;
     }
     if (amount > 0 && amount < project.total_mandays) {
-      setError(`Mandays proyek minimal ${project.total_mandays} md, sesuai total asset yang sudah tersimpan.`); return;
+      setError(`Project mandays must be at least ${project.total_mandays} md, matching the total of saved assets.`); return;
     }
     setError(null);
     save.mutate(amount);
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild><Button type="button" variant="quiet" className="h-8 justify-start px-0 text-xs" leadingIcon={<Pencil />}>Edit mandays proyek</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="quiet" className="h-8 justify-start px-0 text-xs" leadingIcon={<Pencil />}>Edit project mandays</Button></DialogTrigger>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>Edit mandays proyek</DialogTitle>
+          <DialogTitle>Edit project mandays</DialogTitle>
           <DialogDescription>{project.project_name}</DialogDescription>
         </DialogHeader>
         <form className="mt-5 flex flex-col gap-4" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
-          <p className="text-body-sm text-ink-secondary">Terpakai oleh asset: {project.total_mandays} md.</p>
-          <Field label="Mandays proyek" error={error ?? undefined} helper="Jatah mandays untuk seluruh asset. Nilai 0 berarti jatah belum ditetapkan.">
+          <p className="text-body-sm text-ink-secondary">Used by assets: {project.total_mandays} md.</p>
+          <Field label="Project mandays" error={error ?? undefined} helper="Mandays quota for all assets. 0 means the quota is not set.">
             {(field) => <Input {...field} type="number" min={0} max={999999.99} step="0.01" value={value} disabled={save.isPending} onChange={(e) => setValue(e.target.value)} />}
           </Field>
-          {save.error ? <Alert tone="error" title="Mandays belum tersimpan" compact>{save.error.message}</Alert> : null}
+          {save.error ? <Alert tone="error" title="Mandays not saved yet" compact>{save.error.message}</Alert> : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" disabled={save.isPending} onClick={() => onOpenChange(false)}>Batal</Button>
-            <Button type="submit" variant="solid" loading={save.isPending}>Simpan mandays</Button>
+            <Button type="button" disabled={save.isPending} onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" variant="solid" loading={save.isPending}>Save mandays</Button>
           </div>
         </form>
       </DialogContent>

@@ -65,8 +65,8 @@ describe("buildPersonRows", () => {
 
   it("meringkas dari tanggal berapa sampai berapa dia bekerja", () => {
     const [budi, citra] = build();
-    expect(budi!.periods).toBe("4–11 Des");
-    expect(citra!.periods).toBe("14–15 Des");
+    expect(budi!.periods).toBe("4–11 Dec");
+    expect(citra!.periods).toBe("14–15 Dec");
   });
 
   it("periode yang hanya dipisah akhir pekan atau libur digabung, yang berjeda hari kerja dipisah", () => {
@@ -78,14 +78,14 @@ describe("buildPersonRows", () => {
       ],
       [{ holiday_id: 1, date: "2026-12-07", name: "Libur" }],
     );
-    expect(row.periods).toBe("1–8 Des, 14–15 Des");
+    expect(row.periods).toBe("1–8 Dec, 14–15 Dec");
   });
 
   it("menyebut tanggal asli meski penugasannya melewati rentang tampilan", () => {
     const row = only([billing({ start_date: "2026-11-25", end_date: "2026-12-02" })]);
-    expect(row.periods).toBe("25 Nov – 2 Des");
+    expect(row.periods).toBe("25 Nov – 2 Dec");
     expect(days(row)).toEqual(["01-02"]);
-    expect(only([billing({ start_date: "2026-12-03", end_date: "2026-12-03" })]).periods).toBe("3 Des");
+    expect(only([billing({ start_date: "2026-12-03", end_date: "2026-12-03" })]).periods).toBe("3 Dec");
   });
 
   it("mencatat proyek tiap orang", () => {
@@ -109,7 +109,7 @@ describe("buildPersonRows", () => {
       billing({ mandays_id: 3, start_date: "2026-12-14", end_date: "2026-12-15" }),
     ]);
     expect(row.entries.map((e) => [e.projectName, e.projectId])).toEqual([
-      ["Proyek lain", undefined],
+      ["Another project", undefined],
       ["VAPT Billing", 4],
     ]);
   });

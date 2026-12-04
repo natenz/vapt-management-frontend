@@ -10,7 +10,7 @@
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
 
-function Spinner({ className, label = "Memuat" }: { className?: string; label?: string }) {
+function Spinner({ className, label = "Loading" }: { className?: string; label?: string }) {
   return (
     <LoaderCircle
       role="status"

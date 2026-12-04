@@ -1,7 +1,7 @@
 import { Gantt, Willow, locateTask } from "@svar-ui/react-gantt";
 import type { IApi, IColumnConfig, ITask } from "@svar-ui/react-gantt";
 import { format } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import {
   CalendarCheck,
   FolderKanban,
@@ -41,13 +41,15 @@ import {
   type ResourceTimelineTask,
 } from "../model/resource-timeline-tasks";
 import { assignmentBarClass } from "../model/status-colors";
+import { projectStatusLabel } from "@/shared/lib/status-label";
+import { plural } from "@/shared/lib/plural";
 
 const CELL_HEIGHT = 44;
 const SCALE_HEIGHT = 32;
 const MIN_CHART_HEIGHT = 500;
 const DEFAULT_CHART_HEIGHT = "calc(100vh - 360px)";
 
-const fmtDate = (date: Date) => format(date, "d MMM yyyy", { locale: idLocale });
+const fmtDate = (date: Date) => format(date, "d MMM yyyy", { locale: dateLocale });
 
 const ROLE_OPTIONS = [
   { value: "pentester", label: "Pentester" },
@@ -175,7 +177,7 @@ export function ResourceTimeline({
         ? [
             {
               id: "text",
-              header: "Resource & Penugasan",
+              header: "Resources & Assignments",
               flexgrow: 1,
               width: 240,
               cell: NameAndProjectCell,
@@ -205,8 +207,8 @@ export function ResourceTimeline({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
-            aria-label="Cari personil atau proyek"
-            placeholder="Cari personil atau proyek..."
+            aria-label="Search people or projects"
+            placeholder="Search people or projects..."
             value={filters.search}
             onChange={(e) => updateFilters({ search: e.target.value })}
             className="w-full sm:w-64"
@@ -216,7 +218,7 @@ export function ResourceTimeline({
             aria-live="polite"
             className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
           >
-            {tasks.filter((t) => t.kind === "user").length} personil
+            {plural(tasks.filter((t) => t.kind === "user").length, "person", "people")}
           </p>
         </div>
 
@@ -231,7 +233,7 @@ export function ResourceTimeline({
               className="h-9 gap-1.5 px-2.5 text-xs"
             >
               <X aria-hidden />
-              Reset filter
+              Reset filters
             </Button>
           ) : null}
 
@@ -250,7 +252,7 @@ export function ResourceTimeline({
             className="h-9 gap-1.5 px-3 text-xs"
           >
             <CalendarCheck aria-hidden />
-            Hari ini
+            Today
           </Button>
         </div>
       </div>
@@ -258,11 +260,11 @@ export function ResourceTimeline({
       {error ? (
         <Alert
           tone="error"
-          title="Gagal memuat timeline resource"
+          title="Could not load the resource timeline"
           action={
             onRetry ? (
               <Button type="button" variant="quiet" onClick={onRetry} className="h-8 text-xs">
-                Coba lagi
+                Try again
               </Button>
             ) : undefined
           }
@@ -279,7 +281,7 @@ export function ResourceTimeline({
             style={{ height: DEFAULT_CHART_HEIGHT, minHeight: MIN_CHART_HEIGHT }}
             aria-busy="true"
           >
-            <span className="sr-only">Memuat timeline resource</span>
+            <span className="sr-only">Loading resource timeline</span>
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} className="h-7 w-full" />
             ))}
@@ -287,11 +289,11 @@ export function ResourceTimeline({
         ) : tasks.length === 0 ? (
           <EmptyState
             icon={<Users />}
-            title="Tidak ada penugasan atau resource yang sesuai"
+            title="No matching assignments or resources"
             description={
               isFiltered
-                ? "Coba sesuaikan kata kunci pencarian atau filter role/kapasitas."
-                : "Belum ada alokasi penugasan proyek pada rentang ini."
+                ? "Try adjusting the search or the role and capacity filters."
+                : "No project assignments in this range yet."
             }
             action={
               isFiltered ? (
@@ -301,7 +303,7 @@ export function ResourceTimeline({
                     setFilters({ search: "", roles: [] })
                   }
                 >
-                  Reset filter
+                  Reset filters
                 </Button>
               ) : undefined
             }
@@ -414,7 +416,7 @@ function RoleStatusCell(props: CellProps) {
         <StatusIcon className="size-3" />
       </span>
       <span className="text-xs text-ink-secondary truncate">
-        {row.statusName ?? "Aktif"}
+        {projectStatusLabel(row.statusName ?? "Active")}
       </span>
     </div>
   );
@@ -479,7 +481,7 @@ function ResourceTimelineBar({ data }: { data: ITask }) {
         "wx-bar-inner flex h-full items-center justify-between rounded-xs border-l-3 px-2 text-xs cursor-pointer",
         barClass,
       )}
-      title="Klik untuk melihat detail proyek"
+      title="Click to see project details"
     >
       <span className="truncate font-normal">{t.text}</span>
       {t.allocatedMandays ? (
@@ -512,16 +514,16 @@ function ResourceTooltip({
           </div>
           <div className="flex flex-col gap-1 text-[11px] text-ink-muted">
             <div className="flex items-center justify-between">
-              <span>Mandays bulan ini:</span>
+              <span>Mandays this month:</span>
               <span className="font-medium text-ink tabular-nums">{task.totalMandays ?? 0} MD</span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Proyek Aktif:</span>
-              <span className="text-ink font-medium">{task.childCount ?? 0} proyek</span>
+              <span>Active projects:</span>
+              <span className="text-ink font-medium">{plural(task.childCount ?? 0, "project")}</span>
             </div>
             {task.department ? (
               <div className="flex items-center justify-between">
-                <span>Departemen:</span>
+                <span>Department:</span>
                 <span className="text-ink">{task.department}</span>
               </div>
             ) : null}
@@ -537,7 +539,7 @@ function ResourceTooltip({
         <div className="flex items-center justify-between gap-2 border-b border-border pb-1.5">
           <span className="font-medium text-xs text-ink truncate">{task.projectName}</span>
           <span className="text-[10px] rounded-xs px-1 py-0.2 bg-surface-subtle text-ink-secondary">
-            {task.statusName ?? "Aktif"}
+            {projectStatusLabel(task.statusName ?? "Active")}
           </span>
         </div>
         <div className="flex flex-col gap-1 text-[11px] text-ink-muted">
@@ -550,14 +552,14 @@ function ResourceTooltip({
             </div>
           ) : null}
           <div className="flex items-center justify-between">
-            <span>Periode:</span>
+            <span>Period:</span>
             <span className="text-ink">
               {fmtDate(task.start)} – {fmtDate(task.endInclusive)}
             </span>
           </div>
           {task.allocatedMandays ? (
             <div className="flex items-center justify-between">
-              <span>Alokasi:</span>
+              <span>Allocation:</span>
               <span className="text-ink font-medium tabular-nums">
                 {task.allocatedMandays} MD
               </span>
@@ -565,7 +567,7 @@ function ResourceTooltip({
           ) : null}
         </div>
         <p className="text-[10px] text-ink-muted pt-1 border-t border-border/60">
-          Klik batang untuk membuka detail proyek
+          Click a bar to open project details
         </p>
       </div>
     </GanttTooltip>

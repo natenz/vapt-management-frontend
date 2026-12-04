@@ -64,38 +64,38 @@ import {
 import { UsersFilterBar } from "./users-filter-bar";
 
 const DEFAULT_ROLES: RoleDetail[] = [
-  { role_id: 1, role_name: "super_admin", description: "Bisa mengatur semua hal di sistem, termasuk pengguna" },
-  { role_id: 2, role_name: "tech_lead", description: "Membuat template proyek, menentukan batas mandays, dan meng-ACC catalog" },
-  { role_id: 3, role_name: "project_manager", description: "Mengisi asset dan jadwal, lalu memantau proyek sampai klien selesai memperbaiki" },
-  { role_id: 4, role_name: "pentester", description: "Mencatat finding celah keamanan dan mengujinya ulang setelah diperbaiki" },
-  { role_id: 5, role_name: "technical_writer", description: "Merapikan tulisan finding dan menyusun report" },
+  { role_id: 1, role_name: "super_admin", description: "Can manage everything in the system, including users" },
+  { role_id: 2, role_name: "tech_lead", description: "Creates project templates, sets mandays limits, and approves catalog entries" },
+  { role_id: 3, role_name: "project_manager", description: "Fills in assets and schedules, then follows the project until the client finishes fixing" },
+  { role_id: 4, role_name: "pentester", description: "Records security findings and retests them after fixes" },
+  { role_id: 5, role_name: "technical_writer", description: "Polishes finding text and builds reports" },
 ];
 
 const createUserSchema = z.object({
   full_name: z
     .string()
     .trim()
-    .min(1, "Nama lengkap wajib diisi")
-    .max(255, "Nama lengkap maksimal 255 karakter"),
+    .min(1, "Full name is required")
+    .max(255, "Full name can be at most 255 characters"),
   username: z
     .string()
     .trim()
-    .min(3, "Username minimal 3 karakter")
-    .max(100, "Username maksimal 100 karakter")
-    .regex(/^[a-zA-Z0-9._-]+$/, "Username hanya boleh berupa huruf, angka, titik, strip, atau garis bawah"),
+    .min(3, "Username must be at least 3 characters")
+    .max(100, "Username can be at most 100 characters")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Username may only contain letters, numbers, dots, hyphens, or underscores"),
   email: z
     .string()
     .trim()
-    .min(1, "Email wajib diisi")
-    .email("Format email tidak valid")
-    .max(255, "Email maksimal 255 karakter"),
+    .min(1, "Email is required")
+    .email("Invalid email format")
+    .max(255, "Email can be at most 255 characters"),
   password: z
     .string()
-    .min(8, "Password minimal 8 karakter")
-    .max(72, "Password maksimal 72 karakter"),
-  role_id: z.number().min(1, "Pilih role pengguna"),
-  phone_number: z.string().trim().max(30, "Nomor telepon maksimal 30 karakter").optional(),
-  department: z.string().trim().max(100, "Departemen maksimal 100 karakter").optional(),
+    .min(8, "Password must be at least 8 characters")
+    .max(72, "Password can be at most 72 characters"),
+  role_id: z.number().min(1, "Choose a user role"),
+  phone_number: z.string().trim().max(30, "Phone number can be at most 30 characters").optional(),
+  department: z.string().trim().max(100, "Department can be at most 100 characters").optional(),
 });
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
 
@@ -103,30 +103,30 @@ const updateUserSchema = z.object({
   full_name: z
     .string()
     .trim()
-    .min(1, "Nama lengkap wajib diisi")
-    .max(255, "Nama lengkap maksimal 255 karakter"),
+    .min(1, "Full name is required")
+    .max(255, "Full name can be at most 255 characters"),
   username: z
     .string()
     .trim()
-    .min(3, "Username minimal 3 karakter")
-    .max(100, "Username maksimal 100 karakter")
-    .regex(/^[a-zA-Z0-9._-]+$/, "Username hanya boleh berupa huruf, angka, titik, strip, atau garis bawah"),
+    .min(3, "Username must be at least 3 characters")
+    .max(100, "Username can be at most 100 characters")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Username may only contain letters, numbers, dots, hyphens, or underscores"),
   email: z
     .string()
     .trim()
-    .min(1, "Email wajib diisi")
-    .email("Format email tidak valid")
-    .max(255, "Email maksimal 255 karakter"),
+    .min(1, "Email is required")
+    .email("Invalid email format")
+    .max(255, "Email can be at most 255 characters"),
   password: z
     .string()
-    .max(72, "Password maksimal 72 karakter")
+    .max(72, "Password can be at most 72 characters")
     .optional()
     .refine((val) => !val || val.length >= 8, {
-      message: "Password baru minimal 8 karakter jika diisi",
+      message: "The new password must be at least 8 characters if set",
     }),
-  role_id: z.number().min(1, "Pilih role pengguna"),
-  phone_number: z.string().trim().max(30, "Nomor telepon maksimal 30 karakter").optional(),
-  department: z.string().trim().max(100, "Departemen maksimal 100 karakter").optional(),
+  role_id: z.number().min(1, "Choose a user role"),
+  phone_number: z.string().trim().max(30, "Phone number can be at most 30 characters").optional(),
+  department: z.string().trim().max(100, "Department can be at most 100 characters").optional(),
 });
 type UpdateUserFormValues = z.infer<typeof updateUserSchema>;
 
@@ -198,8 +198,8 @@ export function UsersPage() {
       }),
     onSuccess: (newUser) => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
-      notify.success("Pengguna baru berhasil ditambahkan", {
-        description: `Akun @${newUser.username} sudah dibuat dan bisa dipakai untuk login.`,
+      notify.success("New user added", {
+        description: `Account @${newUser.username} was created and can be used to sign in.`,
       });
       resetCreate();
       setCreateOpen(false);
@@ -245,8 +245,8 @@ export function UsersPage() {
       }),
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
-      notify.success("Data pengguna berhasil diperbarui", {
-        description: `Perubahan akun @${updated.username} sudah disimpan.`,
+      notify.success("User data updated", {
+        description: `Changes to account @${updated.username} were saved.`,
       });
       setEditUser(null);
     },
@@ -256,8 +256,8 @@ export function UsersPage() {
     mutationFn: (id: number) => deleteUser(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
-      notify.success("Pengguna berhasil dihapus", {
-        description: "Akun dan profilnya sudah dihapus.",
+      notify.success("User deleted", {
+        description: "The account and its profile were deleted.",
       });
       setDeleteUserTarget(null);
     },
@@ -278,7 +278,7 @@ export function UsersPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <UserIcon className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Pengguna</span>
+            <span>User</span>
           </span>
         ),
         accessorFn: (u) => u.profile?.full_name ?? u.username,
@@ -330,7 +330,7 @@ export function UsersPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <Building2 className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Departemen</span>
+            <span>Department</span>
           </span>
         ),
         accessorFn: (u) => u.profile?.department ?? "-",
@@ -343,7 +343,7 @@ export function UsersPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <Phone className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Telepon</span>
+            <span>Phone</span>
           </span>
         ),
         accessorFn: (u) => u.profile?.phone_number ?? "-",
@@ -356,7 +356,7 @@ export function UsersPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <SlidersHorizontal className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Aksi</span>
+            <span>Actions</span>
           </span>
         ),
         enableSorting: false,
@@ -370,24 +370,24 @@ export function UsersPage() {
                 type="button"
                 variant="quiet"
                 className="h-8 px-2 text-ink-secondary hover:text-ink"
-                title="Ubah data pengguna"
-                aria-label={`Ubah ${u.username}`}
+                title="Edit user data"
+                aria-label={`Edit ${u.username}`}
                 onClick={() => setEditUser(u)}
               >
                 <Pencil className="size-3.5" aria-hidden />
-                <span className="sr-only sm:not-sr-only sm:text-caption">Ubah</span>
+                <span className="sr-only sm:not-sr-only sm:text-caption">Edit</span>
               </Button>
               <Button
                 type="button"
                 variant="quiet"
                 className="h-8 px-2 text-error hover:bg-error-bg"
-                title={isSelf ? "Tidak dapat menghapus akun sendiri" : "Hapus pengguna"}
-                aria-label={`Hapus ${u.username}`}
+                title={isSelf ? "You cannot delete your own account" : "Delete user"}
+                aria-label={`Delete ${u.username}`}
                 disabled={isSelf || deleteMutation.isPending}
                 onClick={() => setDeleteUserTarget(u)}
               >
                 <Trash2 className="size-3.5" aria-hidden />
-                <span className="sr-only sm:not-sr-only sm:text-caption">Hapus</span>
+                <span className="sr-only sm:not-sr-only sm:text-caption">Delete</span>
               </Button>
             </div>
           );
@@ -400,17 +400,17 @@ export function UsersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Kelola User"
-        description="Atur akun dan role pengguna VAPT Command Center."
+        title="Manage Users"
+        description="Manage accounts and user roles of VAPT Command Center."
         action={
           <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
-            Tambah User
+            Add User
           </Button>
         }
       />
 
       {usersQuery.error ? (
-        <Alert tone="error" title="Gagal memuat daftar pengguna">
+        <Alert tone="error" title="Could not load users">
           {usersQuery.error.message}
         </Alert>
       ) : null}
@@ -427,32 +427,32 @@ export function UsersPage() {
         <DataTable
           columns={columns}
           data={filteredUsers}
-          noun="user"
-          caption="Daftar akun pengguna sistem VAPT"
+          noun="users"
+          caption="VAPT system user accounts"
           isLoading={usersQuery.isLoading}
           pageSize={pageSize}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           onPageSizeChange={setPageSize}
           getRowId={(u) => String(u.sys_user_id)}
           onRowClick={(u) => setEditUser(u)}
-          getRowAriaLabel={(u) => `Ubah data ${u.username}`}
+          getRowAriaLabel={(u) => `Edit data ${u.username}`}
           emptyState={
             isFiltered ? (
               <EmptyState
                 icon={<Users />}
-                title="Tidak ada pengguna yang cocok"
-                description="Coba ubah kata kunci atau kurangi filter yang aktif."
+                title="No matching users"
+                description="Try another keyword or fewer filters."
                 action={
                   <Button variant="quiet" onClick={() => setFilters(EMPTY_USER_FILTERS)}>
-                    Reset filter
+                    Reset filters
                   </Button>
                 }
               />
             ) : (
               <EmptyState
                 icon={<Users />}
-                title="Belum ada pengguna"
-                description="Pengguna yang sudah dibuat akan muncul di sini."
+                title="No users yet"
+                description="Created users appear here."
               />
             )
           }
@@ -467,10 +467,10 @@ export function UsersPage() {
               <div className="flex size-8 items-center justify-center rounded-full bg-brand-soft text-brand">
                 <UserPlus className="size-4" aria-hidden />
               </div>
-              <DialogTitle>Tambah Pengguna Baru</DialogTitle>
+              <DialogTitle>Add New User</DialogTitle>
             </div>
             <DialogDescription>
-              Kredensial login dan profil pengguna akan dibuat secara bersamaan di sistem.
+              Login credentials and the user profile are created together.
             </DialogDescription>
           </DialogHeader>
 
@@ -480,17 +480,17 @@ export function UsersPage() {
             className="mt-4 flex flex-col gap-4"
           >
             {createMutation.error ? (
-              <Alert tone="error" title="Gagal menambahkan pengguna" compact>
+              <Alert tone="error" title="Could not add the user" compact>
                 {createMutation.error.message}
               </Alert>
             ) : null}
 
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Nama Lengkap" error={createErrors.full_name?.message}>
+                <Field label="Full Name" error={createErrors.full_name?.message}>
                   {(f) => (
                     <Input
-                      placeholder="Pentester Baru"
+                      placeholder="New Pentester"
                       autoFocus
                       {...f}
                       {...registerCreate("full_name")}
@@ -500,7 +500,7 @@ export function UsersPage() {
                 <Field label="Username" error={createErrors.username?.message}>
                   {(f) => (
                     <Input
-                      placeholder="pentester.baru"
+                      placeholder="new.pentester"
                       {...f}
                       {...registerCreate("username")}
                     />
@@ -513,7 +513,7 @@ export function UsersPage() {
                   {(f) => (
                     <Input
                       type="email"
-                      placeholder="pentester.baru@vapt.local"
+                      placeholder="new.pentester@vapt.local"
                       {...f}
                       {...registerCreate("email")}
                     />
@@ -525,14 +525,14 @@ export function UsersPage() {
                     <div className="relative">
                       <Input
                         type={showCreatePassword ? "text" : "password"}
-                        placeholder="Minimal 8 karakter"
+                        placeholder="At least 8 characters"
                         className="pr-10"
                         {...f}
                         {...registerCreate("password")}
                       />
                       <button
                         type="button"
-                        aria-label={showCreatePassword ? "Sembunyikan password" : "Tampilkan password"}
+                        aria-label={showCreatePassword ? "Hide password" : "Show password"}
                         onClick={() => setShowCreatePassword((v) => !v)}
                         className="absolute top-1/2 right-3 -translate-y-1/2 rounded-sm p-1 text-ink-muted hover:text-ink focus-ring"
                       >
@@ -543,7 +543,7 @@ export function UsersPage() {
                 </Field>
               </div>
 
-              <Field label="Role Pengguna" error={createErrors.role_id?.message}>
+              <Field label="User Role" error={createErrors.role_id?.message}>
                 {(f) => (
                   <select
                     className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
@@ -561,7 +561,7 @@ export function UsersPage() {
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Departemen / Divisi (Opsional)" error={createErrors.department?.message}>
+                <Field label="Department / Division (Optional)" error={createErrors.department?.message}>
                   {(f) => (
                     <Input
                       placeholder="Offensive Security"
@@ -570,7 +570,7 @@ export function UsersPage() {
                     />
                   )}
                 </Field>
-                <Field label="Nomor Telepon (Opsional)" error={createErrors.phone_number?.message}>
+                <Field label="Phone Number (Optional)" error={createErrors.phone_number?.message}>
                   {(f) => (
                     <Input
                       placeholder="081234567890"
@@ -584,10 +584,10 @@ export function UsersPage() {
 
             <DialogFooter>
               <Button type="button" variant="quiet" onClick={() => setCreateOpen(false)}>
-                Batal
+                Cancel
               </Button>
               <Button type="submit" variant="solid" loading={createMutation.isPending}>
-                Simpan User
+                Save User
               </Button>
             </DialogFooter>
           </form>
@@ -598,9 +598,9 @@ export function UsersPage() {
       <Dialog open={!!editUser} onOpenChange={(open) => !open && setEditUser(null)}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>Ubah Data Pengguna</DialogTitle>
+            <DialogTitle>Edit User</DialogTitle>
             <DialogDescription>
-              Perbarui profil atau role pengguna @{editUser?.username}.
+              Update the profile or role of user @{editUser?.username}.
             </DialogDescription>
           </DialogHeader>
 
@@ -613,14 +613,14 @@ export function UsersPage() {
               className="mt-4 flex flex-col gap-4"
             >
               {updateMutation.error ? (
-                <Alert tone="error" title="Gagal memperbarui pengguna" compact>
+                <Alert tone="error" title="Could not update the user" compact>
                   {updateMutation.error.message}
                 </Alert>
               ) : null}
 
               <FieldGroup>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Nama Lengkap" error={editErrors.full_name?.message}>
+                  <Field label="Full Name" error={editErrors.full_name?.message}>
                     {(f) => <Input {...f} {...registerEdit("full_name")} />}
                   </Field>
                   <Field label="Username" error={editErrors.username?.message}>
@@ -634,22 +634,22 @@ export function UsersPage() {
                   </Field>
 
                   <Field
-                    label="Password Baru"
-                    labelMeta={<span className="text-caption text-ink-muted">(Opsional)</span>}
+                    label="New Password"
+                    labelMeta={<span className="text-caption text-ink-muted">(Optional)</span>}
                     error={editErrors.password?.message}
                   >
                     {(f) => (
                       <div className="relative">
                         <Input
                           type={showEditPassword ? "text" : "password"}
-                          placeholder="Kosongkan jika tidak diubah"
+                          placeholder="Leave empty to keep it"
                           className="pr-10"
                           {...f}
                           {...registerEdit("password")}
                         />
                         <button
                           type="button"
-                          aria-label={showEditPassword ? "Sembunyikan password" : "Tampilkan password"}
+                          aria-label={showEditPassword ? "Hide password" : "Show password"}
                           onClick={() => setShowEditPassword((v) => !v)}
                           className="absolute top-1/2 right-3 -translate-y-1/2 rounded-sm p-1 text-ink-muted hover:text-ink focus-ring"
                         >
@@ -660,7 +660,7 @@ export function UsersPage() {
                   </Field>
                 </div>
 
-                <Field label="Role Pengguna" error={editErrors.role_id?.message}>
+                <Field label="User Role" error={editErrors.role_id?.message}>
                   {(f) => (
                     <select
                       className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
@@ -678,21 +678,21 @@ export function UsersPage() {
                 </Field>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Departemen / Divisi" error={editErrors.department?.message}>
-                    {(f) => <Input placeholder="Departemen" {...f} {...registerEdit("department")} />}
+                  <Field label="Department / Division" error={editErrors.department?.message}>
+                    {(f) => <Input placeholder="Department" {...f} {...registerEdit("department")} />}
                   </Field>
-                  <Field label="Nomor Telepon" error={editErrors.phone_number?.message}>
-                    {(f) => <Input placeholder="Nomor Telepon" {...f} {...registerEdit("phone_number")} />}
+                  <Field label="Phone Number" error={editErrors.phone_number?.message}>
+                    {(f) => <Input placeholder="Phone Number" {...f} {...registerEdit("phone_number")} />}
                   </Field>
                 </div>
               </FieldGroup>
 
               <DialogFooter>
                 <Button type="button" variant="quiet" onClick={() => setEditUser(null)}>
-                  Batal
+                  Cancel
                 </Button>
                 <Button type="submit" variant="solid" loading={updateMutation.isPending}>
-                  Simpan Perubahan
+                  Save Changes
                 </Button>
               </DialogFooter>
             </form>
@@ -704,9 +704,9 @@ export function UsersPage() {
       <Dialog open={!!deleteUserTarget} onOpenChange={(open) => !open && setDeleteUserTarget(null)}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>Hapus Pengguna</DialogTitle>
+            <DialogTitle>Delete User</DialogTitle>
             <DialogDescription>
-              Apakah Anda yakin ingin menghapus akun{" "}
+              Are you sure you want to delete the account{" "}
               <strong className="text-ink">
                 {deleteUserTarget?.profile?.full_name ?? deleteUserTarget?.username}
               </strong>{" "}
@@ -715,14 +715,13 @@ export function UsersPage() {
           </DialogHeader>
 
           {deleteMutation.error ? (
-            <Alert tone="error" title="Gagal menghapus pengguna" compact>
+            <Alert tone="error" title="Could not delete the user" compact>
               {deleteMutation.error.message}
             </Alert>
           ) : null}
 
           <p className="mt-2 text-body-sm text-ink-secondary">
-            Tindakan ini tidak dapat dibatalkan. Pengguna yang memiliki riwayat keterlibatan pada proyek atau findings
-            tidak dapat dihapus untuk menjaga audit trail.
+            This cannot be undone. Users with history in projects or findings cannot be deleted, to keep the audit trail.
           </p>
 
           <DialogFooter>
@@ -732,7 +731,7 @@ export function UsersPage() {
               disabled={deleteMutation.isPending}
               onClick={() => setDeleteUserTarget(null)}
             >
-              Batal
+              Cancel
             </Button>
             <Button
               type="button"
@@ -744,7 +743,7 @@ export function UsersPage() {
                 }
               }}
             >
-              Ya, Hapus Pengguna
+              Yes, Delete User
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -758,10 +757,10 @@ export function RolesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Hak Akses Role"
-        description="Daftar role dan apa saja yang boleh dilakukan masing-masing. Aturan aksesnya dijaga di server."
+        title="Role Permissions"
+        description="Roles and what each may do. Access rules are enforced on the server."
       />
-      {error ? <Alert tone="error" title="Gagal memuat role">{error.message}</Alert> : null}
+      {error ? <Alert tone="error" title="Could not load roles">{error.message}</Alert> : null}
       {isLoading ? (
         <Skeleton className="h-40" />
       ) : (
@@ -769,8 +768,8 @@ export function RolesPage() {
           {(data ?? []).map((r) => (
             <li key={r.role_id} className="flex flex-col gap-1 rounded-md border border-border bg-surface p-4">
               <span className="text-title-sm text-ink">{isRole(r.role_name) ? ROLE_LABEL[r.role_name] : r.role_name}</span>
-              <span className="text-body-sm text-ink-muted">{r.description || "Tanpa deskripsi"}</span>
-              <span className="text-caption text-ink-muted">{r.permissions || "permissions kosong"}</span>
+              <span className="text-body-sm text-ink-muted">{r.description || "No description"}</span>
+              <span className="text-caption text-ink-muted">{r.permissions || "empty permissions"}</span>
             </li>
           ))}
         </ul>

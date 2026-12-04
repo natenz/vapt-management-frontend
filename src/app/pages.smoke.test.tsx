@@ -153,8 +153,8 @@ describe("Router Pages Smoke Tests", () => {
     );
     expect(await screen.findByRole("heading", { level: 2, name: "Report" }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Project Test"]);
-    expect(screen.getByRole("navigation", { name: "Bagian proyek" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Unduh DOCX" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Project sections" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download DOCX" })).toBeInTheDocument();
   });
 
   for (const { path, label } of smokeTestRoutes) {

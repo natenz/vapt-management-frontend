@@ -63,8 +63,8 @@ export function ProjectsPage() {
   const currentUserId = useSession((s) => s.user?.sys_user_id);
   const usesProjectsLabel = role === "tech_lead" || role === "project_manager" || role === "pentester" || role === "technical_writer";
   const hidesProjectDescription = role === "pentester" || role === "technical_writer";
-  const projectLabel = usesProjectsLabel ? "Projects" : "Proyek";
-  const projectNoun = usesProjectsLabel ? "projects" : "proyek";
+  const projectLabel = usesProjectsLabel ? "Projects" : "Project";
+  const projectNoun = "projects";
   const includePm = role !== "project_manager";
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -109,7 +109,7 @@ export function ProjectsPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <Building2 className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Klien</span>
+            <span>Client</span>
           </span>
         ),
       },
@@ -118,7 +118,7 @@ export function ProjectsPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <CalendarRange className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Rentang tanggal</span>
+            <span>Date range</span>
           </span>
         ),
         enableSorting: false,
@@ -169,17 +169,17 @@ export function ProjectsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={projectLabel}
-        description={hidesProjectDescription ? undefined : `${projectLabel} yang bisa kamu buka.`}
+        description={hidesProjectDescription ? undefined : "Projects you can open."}
         action={
           role === "tech_lead" || role === "super_admin" ? (
             <Button asChild variant="solid" leadingIcon={<Plus />}>
-              <Link to="/projects/new">Buat Template {projectLabel}</Link>
+              <Link to="/projects/new">Create Project Template</Link>
             </Button>
           ) : undefined
         }
       />
       {error && view === "overview" ? (
-        <Alert tone="error" title={`Gagal memuat ${projectNoun}`}>
+        <Alert tone="error" title={`Could not load ${projectNoun}`}>
           {error.message}
         </Alert>
       ) : null}
@@ -191,7 +191,6 @@ export function ProjectsPage() {
         isLoading={isLoading}
         view={view}
         onViewChange={setView}
-        projectLabel={projectLabel}
         projectNoun={projectNoun}
         renderTimeline={({ schedule, onScheduleChange }) => (
           // Memakai data kueri yang sama dengan Overview: tanpa request tambahan
@@ -221,31 +220,31 @@ export function ProjectsPage() {
             columns={columns}
             data={filteredProjects}
             noun={projectNoun}
-            caption={`Daftar ${projectLabel}`}
+            caption={`${projectLabel} list`}
             isLoading={isLoading}
             pageSize={pageSize}
             pageSizeOptions={PAGE_SIZE_OPTIONS}
             onPageSizeChange={setPageSize}
             getRowId={(p) => String(p.project_id)}
             onRowClick={(p) => navigate(`/projects/${p.project_id}`)}
-            getRowAriaLabel={(p) => `Buka ${p.project_name}`}
+            getRowAriaLabel={(p) => `Open ${p.project_name}`}
             emptyState={
               isFiltered ? (
                 <EmptyState
                   icon={<FolderKanban />}
-                  title={`Tidak ada ${projectNoun} yang cocok`}
-                  description="Coba ubah kata kunci atau kurangi filter yang aktif."
+                  title={`No matching ${projectNoun}`}
+                  description="Try another keyword or fewer active filters."
                   action={
                     <Button variant="quiet" onClick={() => setFilters(EMPTY_PROJECT_FILTERS)}>
-                      Reset filter
+                      Reset filters
                     </Button>
                   }
                 />
               ) : (
                 <EmptyState
                   icon={<FolderKanban />}
-                  title={`Belum ada ${projectNoun}`}
-                  description={`${projectLabel} yang bisa kamu buka akan muncul di sini.`}
+                  title={`No ${projectNoun} yet`}
+                  description={`The ${projectNoun} you can open appear here.`}
                 />
               )
             }

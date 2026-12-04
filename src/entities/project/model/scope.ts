@@ -39,7 +39,7 @@ export function scopeWarning(p: ProjectDetail): string | null {
   const status = currentStatus(p);
   if (status === "Done") return null;
   if (status === "Draft" || status === "Scoping") {
-    return "Belum ada otorisasi dari klien. Sebaiknya sudah terisi sebelum Assessment dimulai.";
+    return "No client authorization yet. It should be filled in before Assessment starts.";
   }
-  return "Rules of engagement belum diisi. Catat surat izin dan batasan pengujian proyek ini.";
+  return "Rules of engagement are not filled in. Record the permission letter and testing limits of this project.";
 }

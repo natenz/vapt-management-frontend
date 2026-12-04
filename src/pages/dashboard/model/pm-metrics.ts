@@ -15,14 +15,14 @@ import { todayIso } from "./techlead-metrics";
 export const PM_TURN = ["Scoping", "Remediasi", "Retesting"] as const;
 
 export const PM_NEXT_STEP: Record<string, string> = {
-  Scoping: "Konfirmasi scope, isi asset, dan assign pentester",
-  Assessment: "Pentester sedang menguji",
-  Analysis: "Analisis dan validasi findings",
-  "Initial Report": "Tech Writer menyusun Initial Report",
-  Remediasi: "Mulai Retesting setelah klien selesai memperbaiki",
-  Retesting: "Tutup Retesting atau kembalikan ke Remediasi",
-  "Final Report Drafting": "Tech Writer menyusun Final Report",
-  "Final Presentation": "Presentasi hasil ke klien",
+  Scoping: "Confirm scope, fill in assets, and assign pentesters",
+  Assessment: "Pentester testing in progress",
+  Analysis: "Analyze and validate findings",
+  "Initial Report": "Tech Writer drafts the Initial Report",
+  Remediasi: "Start Retesting once the client finishes fixing",
+  Retesting: "Close Retesting or return to Remediation",
+  "Final Report Drafting": "Tech Writer drafts the Final Report",
+  "Final Presentation": "Present results to the client",
 };
 
 export const isPmTurn = (p: Project) => (PM_TURN as readonly string[]).includes(statusOf(p));

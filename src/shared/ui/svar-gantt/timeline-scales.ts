@@ -7,7 +7,7 @@ import {
   isSameMonth,
   isSameYear,
 } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 /** Interval skala; identik dengan `Granularity` di entities/project (shared tidak boleh mengimpor entities). */
 export type Granularity = "day" | "week" | "month" | "year";
 
@@ -24,7 +24,7 @@ export interface TimelineScaleConfig {
   cellWidth: number;
 }
 
-const fmt = (pattern: string) => (date: Date) => format(date, pattern, { locale: idLocale });
+const fmt = (pattern: string) => (date: Date) => format(date, pattern, { locale: dateLocale });
 
 /** Sama periode dengan hari ini untuk unit skala tertentu. */
 export function isCurrentPeriod(date: Date, unit: string, today: Date = new Date()): boolean {
@@ -67,7 +67,7 @@ export function getTimelineScales(granularity: Granularity): TimelineScaleConfig
           {
             unit: "week",
             step: 1,
-            format: (date) => `M${getISOWeek(date)}`,
+            format: (date) => `W${getISOWeek(date)}`,
             css: todayCss("week"),
           },
         ],

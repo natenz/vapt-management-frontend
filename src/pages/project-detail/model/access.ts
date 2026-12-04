@@ -9,15 +9,15 @@ import { statusBetween, type ProjectDetail } from "@/entities/project";
 const PM = ["project_manager", "super_admin"];
 export const NEXT: Record<string, { to: string; label: string; roles: string[]; auto?: boolean; back?: { to: string; label: string } }> = {
   // Serah ke PM = kickoff: proyek langsung masuk Scoping, PM menyiapkan aset & pentester di tahap itu.
-  Draft: { to: "Scoping", label: "Kickoff proyek", roles: ["tech_lead", "super_admin"] },
-  Scoping: { to: "Assessment", label: "Mulai Assessment", roles: PM, auto: true },
-  Assessment: { to: "Analysis", label: "Selesai Assessment, mulai Analysis", roles: PM, auto: true },
-  Analysis: { to: "Initial Report", label: "Mulai Initial Report", roles: PM, auto: true },
-  "Initial Report": { to: "Remediasi", label: "Kirim Initial Report ke klien, mulai Remediasi", roles: ["technical_writer", ...PM], auto: true },
-  Remediasi: { to: "Retesting", label: "Klien sudah memperbaiki, mulai Retesting", roles: PM },
-  Retesting: { to: "Final Report Drafting", label: "Retesting selesai, mulai susun Final Report", roles: PM, back: { to: "Remediasi", label: "Masih ada yang belum beres, balik ke Remediasi" } },
-  "Final Report Drafting": { to: "Final Presentation", label: "Final Report sudah jadi, lanjut ke Final Presentation", roles: PM, auto: true },
-  "Final Presentation": { to: "Done", label: "Presentasi sudah selesai, tutup proyek", roles: ["technical_writer", ...PM], auto: true },
+  Draft: { to: "Scoping", label: "Kick off project", roles: ["tech_lead", "super_admin"] },
+  Scoping: { to: "Assessment", label: "Start Assessment", roles: PM, auto: true },
+  Assessment: { to: "Analysis", label: "Finish Assessment, start Analysis", roles: PM, auto: true },
+  Analysis: { to: "Initial Report", label: "Start Initial Report", roles: PM, auto: true },
+  "Initial Report": { to: "Remediasi", label: "Send Initial Report to the client, start Remediation", roles: ["technical_writer", ...PM], auto: true },
+  Remediasi: { to: "Retesting", label: "Client has fixed the findings, start Retesting", roles: PM },
+  Retesting: { to: "Final Report Drafting", label: "Retesting done, start drafting the Final Report", roles: PM, back: { to: "Remediasi", label: "Some issues remain, back to Remediation" } },
+  "Final Report Drafting": { to: "Final Presentation", label: "Final Report is ready, continue to Final Presentation", roles: PM, auto: true },
+  "Final Presentation": { to: "Done", label: "Presentation done, close the project", roles: ["technical_writer", ...PM], auto: true },
 };
 
 export function projectAccess(p: ProjectDetail, role: string, sysUserId?: number) {
@@ -40,11 +40,11 @@ export function projectAccess(p: ProjectDetail, role: string, sysUserId?: number
 /** Syarat transisi yang belum terpenuhi, cermin BE checkTransitionPreconditions. */
 export function advanceBlockReason(p: ProjectDetail, current: string): string | null {
   if (current === "Draft") {
-    return p.resources.length === 0 ? "Proyek harus memiliki minimal 1 resource tim." : null;
+    return p.resources.length === 0 ? "The project needs at least 1 team resource." : null;
   }
   if (current !== "Scoping") return null;
-  if (p.assets.length === 0) return "Tambahkan minimal 1 assets sebelum Assessment.";
+  if (p.assets.length === 0) return "Add at least 1 asset before Assessment.";
   const allocatedAssetIds = new Set(p.mandays.map((m) => m.asset_id));
   const unallocated = p.assets.find((a) => !allocatedAssetIds.has(a.assets_id));
-  return unallocated ? `Asset "${unallocated.asset_name}" belum di-assign pentester di timeline.` : null;
+  return unallocated ? `Asset "${unallocated.asset_name}" has no pentester assigned in the timeline.` : null;
 }

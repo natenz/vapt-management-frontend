@@ -8,7 +8,7 @@ import { stageIndexForStatus, statusBetween } from "@/entities/project";
 const p = (id: number, name: string, status: string) => ({
   project_id: id,
   project_name: name,
-  client_name: "Klien",
+  client_name: "Client",
   total_mandays: 5,
   pm_id: 1,
   end_date: "2099-12-31",
@@ -93,45 +93,45 @@ async function mount(role: string) {
 describe("DashboardPage", () => {
   it("pentester: proyek berjalan milik akun, timeline proyek, tanpa Prioritas Kerja", async () => {
     await mount("pentester");
-    expect(await screen.findByRole("region", { name: "Ringkasan Kerja Pentester" })).toBeInTheDocument();
-    expect(screen.getByText("Findings - Status Open")).toBeInTheDocument();
-    const running = screen.getByRole("region", { name: "Proyek Berjalan & Progres" });
+    expect(await screen.findByRole("region", { name: "Pentester Work Summary" })).toBeInTheDocument();
+    expect(screen.getByText("Findings - Open status")).toBeInTheDocument();
+    const running = screen.getByRole("region", { name: "Running Projects & Progress" });
     expect(await within(running).findByText("Proyek Uji")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Prioritas Kerja" })).not.toBeInTheDocument();
-    for (const name of ["Timeline Proyek Saya", "Proyek Baru", "Siap Diuji Ulang", "Findings Saya"]) {
+    expect(screen.queryByRole("region", { name: "Work Priority" })).not.toBeInTheDocument();
+    for (const name of ["My Project Timeline", "New Projects", "Ready for Retest", "My Findings"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
-    expect(screen.queryByRole("region", { name: "Timeline Saya" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Giliran Anda" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "My Timeline" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your turn" })).not.toBeInTheDocument();
   });
 
   it("tech lead: menampilkan ringkasan operasional (KPI Proyek Berjalan & Usulan Catalog) serta tabel proyek berjalan", async () => {
     await mount("tech_lead");
-    const summarySec = await screen.findByRole("region", { name: "Ringkasan Operasional Tech Lead" });
+    const summarySec = await screen.findByRole("region", { name: "Tech Lead Operations Summary" });
     expect(summarySec).toBeInTheDocument();
-    expect(within(summarySec).getByRole("link", { name: /Tinjau/ })).toHaveAttribute("href", "/catalog");
-    expect(within(summarySec).queryByText("Mandays Tim")).not.toBeInTheDocument();
+    expect(within(summarySec).getByRole("link", { name: /Review/ })).toHaveAttribute("href", "/catalog");
+    expect(within(summarySec).queryByText("Team Mandays")).not.toBeInTheDocument();
 
-    const projectsSec = screen.getByRole("region", { name: "Proyek Berjalan & Progres" });
+    const projectsSec = screen.getByRole("region", { name: "Running Projects & Progress" });
     expect(within(projectsSec).getByText("Proyek Uji")).toBeInTheDocument();
     expect(within(projectsSec).getByText("Proyek Remediasi")).toBeInTheDocument();
 
-    const completedSec = screen.getByRole("region", { name: "Projects Selesai" });
-    expect(within(completedSec).getByText("Belum ada projects yang selesai.")).toBeInTheDocument();
-    expect(within(completedSec).getByRole("link", { name: "Buka semua projects" })).toHaveAttribute("href", "/projects");
+    const completedSec = screen.getByRole("region", { name: "Completed Projects" });
+    expect(within(completedSec).getByText("No completed projects yet.")).toBeInTheDocument();
+    expect(within(completedSec).getByRole("link", { name: "Open all projects" })).toHaveAttribute("href", "/projects");
 
-    expect(screen.queryByRole("region", { name: "Penugasan Pentester Mingguan" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Mandays Pentester" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Persetujuan Usulan Vulnerability Catalog" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Perencana Slot Proyek Baru" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Giliran Anda" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Weekly Pentester Assignments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Pentester Mandays" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Vulnerability Catalog Approvals" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "New Project Slot Planner" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Your turn" })).not.toBeInTheDocument();
 
     // CTA Linimasa Tim dihapus dari dashboard Tech Lead
     expect(screen.queryByRole("link", { name: "Linimasa Tim" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Buat Template Proyek" })).toHaveAttribute("href", "/projects/new");
+    expect(screen.getByRole("link", { name: "Create Project Template" })).toHaveAttribute("href", "/projects/new");
 
     // Exposure vulnerability dari GET /dashboard/exposure
-    const severitySec = screen.getByRole("region", { name: "Severity Findings Terbuka" });
+    const severitySec = screen.getByRole("region", { name: "Open Findings by Severity" });
     expect((await within(severitySec).findAllByText("7")).length).toBeGreaterThanOrEqual(1);
     expect(api.getExposure).toHaveBeenCalled();
   });
@@ -139,15 +139,15 @@ describe("DashboardPage", () => {
   it("role selain tech lead tidak memanggil endpoint exposure", async () => {
     api.getExposure.mockClear();
     await mount("pentester");
-    await screen.findByRole("region", { name: "Ringkasan Kerja Pentester" });
+    await screen.findByRole("region", { name: "Pentester Work Summary" });
     expect(api.getExposure).not.toHaveBeenCalled();
   });
 
   it("role lain tidak melihat kotak ringkasan Tech Lead", async () => {
     await mount("pentester");
-    await screen.findByRole("region", { name: "Ringkasan Kerja Pentester" });
-    expect(screen.queryByRole("region", { name: "Ringkasan Operasional Tech Lead" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Persetujuan Usulan Vulnerability Catalog" })).not.toBeInTheDocument();
+    await screen.findByRole("region", { name: "Pentester Work Summary" });
+    expect(screen.queryByRole("region", { name: "Tech Lead Operations Summary" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Vulnerability Catalog Approvals" })).not.toBeInTheDocument();
   });
 
   it("tech writer: Initial Report di atas pembuatan report dan membuka halaman report", async () => {
@@ -160,19 +160,19 @@ describe("DashboardPage", () => {
       findings: [{ vulna_id: id, custom_title: `Findings ${id}`, severity: "High", status: "open", evidences: [] }],
     }));
     await mount("technical_writer");
-    expect(await screen.findByRole("region", { name: "Ringkasan Kerja Technical Writer" })).toBeInTheDocument();
-    const queue = screen.getByRole("region", { name: "Pembuatan Report" });
+    expect(await screen.findByRole("region", { name: "Technical Writer Work Summary" })).toBeInTheDocument();
+    const queue = screen.getByRole("region", { name: "Report Writing" });
     const rows = await within(queue).findAllByRole("row");
     expect(within(rows[1]!).getByRole("link", { name: /Proyek Report/ })).toHaveAttribute("href", "/projects/2/report");
-    expect(within(rows[1]!).getByText("Koreksi findings dan susun Initial Report")).toBeInTheDocument();
-    expect(within(queue).getAllByText("Menunggu role lain")).toHaveLength(2);
-    expect(screen.getByRole("region", { name: "Timeline Saya" })).toBeInTheDocument();
-    const summary = screen.getByRole("region", { name: "Ringkasan Kerja Technical Writer" });
+    expect(within(rows[1]!).getByText("Proofread findings and draft the Initial Report")).toBeInTheDocument();
+    expect(within(queue).getAllByText("Waiting for another role")).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "My Timeline" })).toBeInTheDocument();
+    const summary = screen.getByRole("region", { name: "Technical Writer Work Summary" });
     expect(within(summary).getByText("Total Findings")).toBeInTheDocument();
-    for (const label of ["Tenggat Terdekat", "Findings Dilaporkan", "Findings Belum Lengkap"]) {
+    for (const label of ["Nearest Deadlines", "Findings Dilaporkan", "Findings Belum Lengkap"]) {
       expect(within(summary).queryByText(label)).not.toBeInTheDocument();
     }
-    for (const name of ["Volume Findings", "Kelengkapan Findings"]) {
+    for (const name of ["Findings Volume", "Findings Completeness"]) {
       expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
     }
   });
@@ -187,19 +187,20 @@ describe("DashboardPage", () => {
       findings: [{ vulna_id: id, custom_title: `Findings ${id}`, severity: "High", status: "open" }],
     }));
     await mount("project_manager");
-    const summary = await screen.findByRole("region", { name: "Ringkasan Proyek Project Manager" });
+    const summary = await screen.findByRole("region", { name: "Project Manager Overview" });
+    // "Projects" muncul dua kali: judul tile dan satuan angkanya.
     for (const label of ["Projects", "Total Findings"]) {
-      expect(within(summary).getByText(label)).toBeInTheDocument();
+      expect(within(summary).getAllByText(label)[0]).toBeInTheDocument();
     }
-    expect(within(summary).queryByText("Jadwal Bermasalah")).not.toBeInTheDocument();
-    expect(within(summary).queryByText("Findings Terbuka")).not.toBeInTheDocument();
-    expect(within(summary).queryByText("Persiapan Assessment")).not.toBeInTheDocument();
+    expect(within(summary).queryByText("Schedule Issues")).not.toBeInTheDocument();
+    expect(within(summary).queryByText("Open Findings")).not.toBeInTheDocument();
+    expect(within(summary).queryByText("Assessment Preparation")).not.toBeInTheDocument();
 
-    expect(screen.getByRole("region", { name: "Proyek Berjalan & Progres" })).toBeInTheDocument();
-    // Tabel "Perlu Tindakan Anda" sudah dihapus dari dashboard PM
-    expect(screen.queryByRole("region", { name: "Perlu Tindakan Anda" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Running Projects & Progress" })).toBeInTheDocument();
+    // Tabel "Needs your action" sudah dihapus dari dashboard PM
+    expect(screen.queryByRole("region", { name: "Needs your action" })).not.toBeInTheDocument();
 
-    for (const name of ["Kesiapan Assessment", "Progres Remediasi", "Timeline Saya"]) {
+    for (const name of ["Assessment Readiness", "Remediation Progress", "My Timeline"]) {
       expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
     }
     expect(screen.getByRole("link", { name: /^Report$/ })).toHaveAttribute("href", "/reports");
@@ -220,31 +221,31 @@ describe("DashboardPage", () => {
       };
     });
     await mount("super_admin");
-    expect(await screen.findByRole("region", { name: "Ringkasan Eksekutif Sistem" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "System Executive Summary" })).toBeInTheDocument();
     for (const name of [
-      "Tren Proyek",
-      "Severity Findings Terbuka",
-      "Siklus Stage Proyek",
-      "Proyek Paling Berisiko",
-      "Mandays Pentester",
-      "Komposisi Pengguna",
-      "Status Penanganan Findings",
-      "Tenggat Terdekat",
-      "Aktivitas Terbaru",
+      "Project Trend",
+      "Open Findings by Severity",
+      "Project Stage Cycle",
+      "Riskiest Projects",
+      "Pentester Mandays",
+      "User Composition",
+      "Findings Handling Status",
+      "Nearest Deadlines",
+      "Recent Activity",
       "Vulnerability Catalog",
-      "Pintasan Administrasi",
+      "Administration Shortcuts",
     ]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
     // Report hanya untuk proyek Assessment ke atas (ketiganya), proyek gagal ditandai
     await waitFor(() => expect(api.getReport).toHaveBeenCalledTimes(3));
-    const risky = screen.getByRole("region", { name: "Proyek Paling Berisiko" });
+    const risky = screen.getByRole("region", { name: "Riskiest Projects" });
     expect(await within(risky).findByText("Proyek Uji")).toBeInTheDocument();
-    expect(within(risky).getByText(/1 proyek belum termuat/)).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Mandays Pentester" })).getByText("Budi Santoso")).toBeInTheDocument();
-    expect(await within(screen.getByRole("region", { name: "Aktivitas Terbaru" })).findAllByText("Proyek Uji")).not.toHaveLength(0);
-    expect(screen.getByRole("link", { name: /Tambah Pengguna/ })).toHaveAttribute("href", "/users");
-    expect(screen.getAllByRole("link", { name: /Buat Proyek/ })[0]).toHaveAttribute("href", "/projects/new");
+    expect(within(risky).getByText(/1 project not loaded/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Pentester Mandays" })).getByText("Budi Santoso")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", { name: "Recent Activity" })).findAllByText("Proyek Uji")).not.toHaveLength(0);
+    expect(screen.getByRole("link", { name: /User Management/ })).toHaveAttribute("href", "/users");
+    expect(screen.getAllByRole("link", { name: /Create Project/ })[0]).toHaveAttribute("href", "/projects/new");
   });
 });
 

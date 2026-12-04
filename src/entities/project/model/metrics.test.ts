@@ -34,7 +34,7 @@ describe("metrics: date normalization and overlap", () => {
     expect(formatPeriodLabel(testDate, "day")).toBe("17 November 2026");
     expect(formatPeriodLabel(testDate, "week")).toBe("16–22 November 2026");
     expect(formatPeriodLabel(testDate, "month")).toBe("November 2026");
-    expect(formatPeriodLabel(testDate, "year")).toBe("Tahun 2026");
+    expect(formatPeriodLabel(testDate, "year")).toBe("Year 2026");
   });
 
   it("menormalisasi tanggal ISO ke YYYY-MM-DD", () => {
@@ -57,7 +57,7 @@ describe("metrics: date normalization and overlap", () => {
 describe("metrics: status and date validation", () => {
   it("mengecualikan proyek Draft dan menyertakan status Done serta alur aktif", () => {
     const draft = makeProject(1, "Draf", "Draft", "2026-11-01", "2026-11-30");
-    const done = makeProject(2, "Selesai", "Done", "2026-11-01", "2026-11-30");
+    const done = makeProject(2, "End", "Done", "2026-11-01", "2026-11-30");
     const active = makeProject(3, "Pengujian", "Assessment", "2026-11-01", "2026-11-30");
 
     expect(isProjectEligibleForSchedule(draft).valid).toBe(false);
@@ -101,9 +101,9 @@ describe("metrics: core calculation logic with dynamic granularity and range", (
     expect(result.range.displayTitle).toBe("November 2026");
     expect(result.trend.length).toBe(12);
 
-    const oct = result.trend.find((m) => m.label === "Okt");
+    const oct = result.trend.find((m) => m.label === "Oct");
     const nov = result.trend.find((m) => m.label === "Nov");
-    const dec = result.trend.find((m) => m.label === "Des");
+    const dec = result.trend.find((m) => m.label === "Dec");
     const jan = result.trend.find((m) => m.label === "Jan");
 
     expect(oct?.count).toBe(1);
@@ -134,9 +134,9 @@ describe("metrics: core calculation logic with dynamic granularity and range", (
       year: 2025,
     });
 
-    expect(result.range.displayTitle).toBe("Mei 2025");
+    expect(result.range.displayTitle).toBe("May 2025");
     expect(result.trend.length).toBe(12);
-    const may = result.trend.find((m) => m.label === "Mei");
+    const may = result.trend.find((m) => m.label === "May");
     expect(may?.count).toBe(1);
     expect(result.summary.totalScheduled).toBe(1);
   });
@@ -182,7 +182,7 @@ describe("metrics: core calculation logic with dynamic granularity and range", (
     });
 
     expect(result.range.granularity).toBe("year");
-    expect(result.range.displayTitle).toBe("Tahun 2026");
+    expect(result.range.displayTitle).toBe("Year 2026");
     expect(result.trend.length).toBe(5);
 
     const y2026 = result.trend.find((y) => y.label === "2026");

@@ -92,9 +92,9 @@ describe("ResourceTimeline", () => {
     );
 
     expect(
-      screen.getByPlaceholderText("Cari personil atau proyek..."),
+      screen.getByPlaceholderText("Search people or projects..."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Role/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Kapasitas/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Capacity/i })).not.toBeInTheDocument();
   });
 });

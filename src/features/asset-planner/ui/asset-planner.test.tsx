@@ -121,31 +121,31 @@ describe("AssetPlanner", () => {
   it("alur spesifikasi: asset mobile 20 md muncul sebagai draf, 2 pentester => 10 md masing-masing, BE baru disentuh saat Simpan", async () => {
     const u = userEvent.setup();
     await mount();
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    await u.type(screen.getByLabelText("Nama asset"), "Mobile App");
-    await u.selectOptions(screen.getByLabelText("Tipe asset"), "mobile");
-    await u.selectOptions(screen.getByLabelText("Platform mobile"), "android");
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    await u.type(screen.getByLabelText("Asset name"), "Mobile App");
+    await u.selectOptions(screen.getByLabelText("Asset type"), "mobile");
+    await u.selectOptions(screen.getByLabelText("Mobile platform"), "android");
     await u.type(screen.getByLabelText("Package / Bundle ID"), "id.contoh.mobile");
-    await u.type(screen.getByLabelText("Mandays asset"), "20");
+    await u.type(screen.getByLabelText("Asset mandays"), "20");
 
-    const selectAdd = await screen.findByLabelText("Tambah pentester");
+    const selectAdd = await screen.findByLabelText("Add pentester");
     await u.selectOptions(selectAdd, "5");
-    expect(screen.getByLabelText("Mandays pentester 1")).toHaveAttribute("placeholder", "20");
+    expect(screen.getByLabelText("Pentester mandays 1")).toHaveAttribute("placeholder", "20");
     await u.selectOptions(selectAdd, "7");
-    expect(screen.getByLabelText("Mandays pentester 1")).toHaveAttribute("placeholder", "10");
-    expect(screen.getByLabelText("Mandays pentester 2")).toHaveAttribute("placeholder", "10");
-    expect(screen.getByLabelText("Mandays pentester 1")).toHaveValue(null);
+    expect(screen.getByLabelText("Pentester mandays 1")).toHaveAttribute("placeholder", "10");
+    expect(screen.getByLabelText("Pentester mandays 2")).toHaveAttribute("placeholder", "10");
+    expect(screen.getByLabelText("Pentester mandays 1")).toHaveValue(null);
     expect(api.createAsset).not.toHaveBeenCalled();
 
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
 
-    expect(screen.getByText("draf")).toBeInTheDocument();
-    expect(screen.getByText(/Ada perubahan yang belum disimpan/)).toBeInTheDocument();
+    expect(screen.getByText("draft")).toBeInTheDocument();
+    expect(screen.getByText(/There are unsaved changes/)).toBeInTheDocument();
     expect(screen.getByText("Mobile App")).toBeInTheDocument();
     expect(screen.getByText("Budi")).toBeInTheDocument();
     expect(screen.getByText("Dimas")).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: "Simpan" }));
+    await u.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.createMandays).toHaveBeenCalledTimes(2));
     expect(api.createAsset).toHaveBeenCalledWith(
       10,
@@ -168,30 +168,30 @@ describe("AssetPlanner", () => {
   it("PM mengatur manual: 11 md => 5 + 6 diterima; 5 + 7 ditolak (melebihi asset) tanpa request ke BE", async () => {
     const u = userEvent.setup();
     await mount();
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    await u.type(screen.getByLabelText("Nama asset"), "Web Portal");
-    await u.type(screen.getByLabelText("Mandays asset"), "11");
-    const selectAdd = await screen.findByLabelText("Tambah pentester");
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    await u.type(screen.getByLabelText("Asset name"), "Web Portal");
+    await u.type(screen.getByLabelText("Asset mandays"), "11");
+    const selectAdd = await screen.findByLabelText("Add pentester");
     await u.selectOptions(selectAdd, "5");
     await u.selectOptions(selectAdd, "7");
-    expect(screen.getByLabelText("Mandays pentester 1")).toHaveAttribute("placeholder", "5.5");
+    expect(screen.getByLabelText("Pentester mandays 1")).toHaveAttribute("placeholder", "5.5");
 
-    await u.type(screen.getByLabelText("Mandays pentester 1"), "5");
-    await u.type(screen.getByLabelText("Mandays pentester 2"), "7");
-    expect(screen.getByText(/Dialokasikan 12 dari 11 md · lebih 1 md/)).toBeInTheDocument();
+    await u.type(screen.getByLabelText("Pentester mandays 1"), "5");
+    await u.type(screen.getByLabelText("Pentester mandays 2"), "7");
+    expect(screen.getByText(/Allocated 12 of 11 md · over 1 md/)).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
-    expect(await screen.findByText(/Total mandays pentester \(12 md\) melebihi mandays asset \(11 md\)/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
+    expect(await screen.findByText(/Total pentester mandays \(12 md\) exceed the asset mandays \(11 md\)/)).toBeInTheDocument();
     expect(api.createAsset).not.toHaveBeenCalled();
 
-    await u.clear(screen.getByLabelText("Mandays pentester 2"));
-    await u.type(screen.getByLabelText("Mandays pentester 2"), "6");
-    expect(screen.getByText(/Dialokasikan 11 dari 11 md/)).toBeInTheDocument();
+    await u.clear(screen.getByLabelText("Pentester mandays 2"));
+    await u.type(screen.getByLabelText("Pentester mandays 2"), "6");
+    expect(screen.getByText(/Allocated 11 of 11 md/)).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
     expect(screen.getByText("Web Portal")).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: "Simpan" }));
+    await u.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.createMandays).toHaveBeenCalledTimes(2));
     expect(api.createMandays).toHaveBeenNthCalledWith(1, 10, expect.objectContaining({ pentester_id: 5, allocated_mandays: 5 }));
     expect(api.createMandays).toHaveBeenNthCalledWith(2, 10, expect.objectContaining({ pentester_id: 7, allocated_mandays: 6 }));
@@ -200,27 +200,27 @@ describe("AssetPlanner", () => {
   it("isian tidak valid: pesan Indonesia, tidak ada request ke BE", async () => {
     const u = userEvent.setup();
     await mount();
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
     await u.type(screen.getByLabelText("IP address"), "2121");
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
-    const alert = await screen.findByText("Periksa isian berikut");
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
+    const alert = await screen.findByText("Check these fields");
     const box = alert.closest("[role=alert]") ?? alert.parentElement!;
-    expect(within(box as HTMLElement).getByText(/Nama asset wajib diisi/)).toBeInTheDocument();
-    expect(within(box as HTMLElement).getByText(/Mandays asset harus lebih dari 0/)).toBeInTheDocument();
-    expect(within(box as HTMLElement).getByText(/IP address tidak valid/)).toBeInTheDocument();
+    expect(within(box as HTMLElement).getByText(/Asset name is required/)).toBeInTheDocument();
+    expect(within(box as HTMLElement).getByText(/Asset mandays must be more than 0/)).toBeInTheDocument();
+    expect(within(box as HTMLElement).getByText(/Invalid IP address/)).toBeInTheDocument();
     expect(api.createAsset).not.toHaveBeenCalled();
   });
 
   it("Batalkan perubahan membuang draf tanpa menyentuh BE", async () => {
     const u = userEvent.setup();
     await mount();
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    await u.type(screen.getByLabelText("Nama asset"), "Asset Baru");
-    await u.type(screen.getByLabelText("Mandays asset"), "5");
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    await u.type(screen.getByLabelText("Asset name"), "Asset Baru");
+    await u.type(screen.getByLabelText("Asset mandays"), "5");
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
     expect(screen.getByText("Asset Baru")).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: "Batalkan perubahan" }));
+    await u.click(screen.getByRole("button", { name: "Discard changes" }));
     expect(screen.queryByText("Asset Baru")).toBeNull();
     expect(Object.values(api).every((f) => f.mock.calls.length === 0)).toBe(true);
   });
@@ -228,8 +228,8 @@ describe("AssetPlanner", () => {
   it("tanpa hak assign (mis. super admin) hanya ada tabel asset, tanpa baris assign pentester", async () => {
     const u = userEvent.setup();
     await mount(project, false);
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    expect(screen.queryByLabelText("Tambah pentester")).toBeNull();
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    expect(screen.queryByLabelText("Add pentester")).toBeNull();
   });
 
   it("asset tersimpan dihapus: ditandai dulu, baru dihapus di BE saat Simpan", async () => {
@@ -240,10 +240,10 @@ describe("AssetPlanner", () => {
       mandays: [],
     } as unknown as ProjectDetail;
     await mount(p);
-    await u.click(screen.getByRole("button", { name: "Hapus asset Lama" }));
+    await u.click(screen.getByRole("button", { name: "Delete asset Lama" }));
     expect(api.deleteAsset).not.toHaveBeenCalled();
-    expect(screen.getByText(/akan dihapus saat disimpan/)).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(screen.getByText(/will be deleted on save/)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.deleteAsset).toHaveBeenCalledWith(1));
   });
 
@@ -259,19 +259,19 @@ describe("AssetPlanner", () => {
     m.update(withAsset("Dari Server"));
     expect(await screen.findByText("Dari Server")).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    await u.type(screen.getByLabelText("Nama asset"), "Draf Saya");
-    await u.type(screen.getByLabelText("Mandays asset"), "5");
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    await u.type(screen.getByLabelText("Asset name"), "Draf Saya");
+    await u.type(screen.getByLabelText("Asset mandays"), "5");
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
     expect(screen.getByText("Draf Saya")).toBeInTheDocument();
 
     m.update(withAsset("Diubah Orang Lain"));
-    expect(await screen.findByText(/Data proyek di server berubah/)).toBeInTheDocument();
+    expect(await screen.findByText(/project data on the server changed/)).toBeInTheDocument();
     expect(screen.getByText("Draf Saya")).toBeInTheDocument();
     expect(screen.queryByText("Diubah Orang Lain")).toBeNull();
-    expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
-    await u.click(screen.getByRole("button", { name: /Buang draf dan muat ulang/ }));
+    await u.click(screen.getByRole("button", { name: /Discard draft and reload/ }));
     expect(await screen.findByText("Diubah Orang Lain")).toBeInTheDocument();
     expect(screen.queryByText("Draf Saya")).toBeNull();
   });
@@ -281,10 +281,10 @@ describe("AssetPlanner", () => {
     const add = vi.spyOn(window, "addEventListener");
     await mount();
     expect(add.mock.calls.filter((c) => c[0] === "beforeunload")).toHaveLength(0);
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    await u.type(screen.getByLabelText("Nama asset"), "Asset Baru");
-    await u.type(screen.getByLabelText("Mandays asset"), "5");
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    await u.type(screen.getByLabelText("Asset name"), "Asset Baru");
+    await u.type(screen.getByLabelText("Asset mandays"), "5");
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
     expect(add.mock.calls.filter((c) => c[0] === "beforeunload")).toHaveLength(1);
     add.mockRestore();
   });
@@ -293,14 +293,14 @@ describe("AssetPlanner", () => {
     const u = userEvent.setup();
     await mount();
 
-    const twSelect = await screen.findByLabelText("Tambah Technical Writer");
+    const twSelect = await screen.findByLabelText("Add Technical Writer");
     await waitFor(() => expect(within(twSelect).getByRole("option", { name: "Eka Putri" })).toBeInTheDocument());
     await u.selectOptions(twSelect, "8");
 
     expect(screen.getByText("Eka Putri")).toBeInTheDocument();
     expect(api.addResources).not.toHaveBeenCalled();
 
-    await u.click(screen.getByRole("button", { name: "Simpan" }));
+    await u.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.addResources).toHaveBeenCalledWith(10, [8]));
   });
 
@@ -314,15 +314,15 @@ describe("AssetPlanner", () => {
     await mount(p);
 
     expect(screen.getByText("Web Portal")).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Ubah asset Web Portal" }));
+    await u.click(screen.getByRole("button", { name: "Edit asset Web Portal" }));
 
-    expect(screen.getByRole("heading", { name: "Ubah asset Web Portal" })).toBeInTheDocument();
-    const nameInput = screen.getByLabelText("Nama asset");
+    expect(screen.getByRole("heading", { name: "Edit asset Web Portal" })).toBeInTheDocument();
+    const nameInput = screen.getByLabelText("Asset name");
     expect(nameInput).toHaveValue("Web Portal");
 
     await u.clear(nameInput);
     await u.type(nameInput, "Web Portal V2");
-    await u.click(screen.getByRole("button", { name: "Terapkan perubahan" }));
+    await u.click(screen.getByRole("button", { name: "Apply changes" }));
 
     expect(screen.getByText("Web Portal V2")).toBeInTheDocument();
     expect(screen.queryByText("Web Portal")).toBeNull();
@@ -338,18 +338,18 @@ describe("AssetPlanner", () => {
     } as unknown as ProjectDetail;
     await mount(projectTanpaResource);
 
-    await u.click(screen.getByRole("button", { name: /Tambah asset/ }));
-    await u.type(screen.getByLabelText("Nama asset"), "API Gateway");
-    await u.type(screen.getByLabelText("Mandays asset"), "5");
+    await u.click(screen.getByRole("button", { name: /Add asset/ }));
+    await u.type(screen.getByLabelText("Asset name"), "API Gateway");
+    await u.type(screen.getByLabelText("Asset mandays"), "5");
 
-    const selectAdd = await screen.findByLabelText("Tambah pentester");
+    const selectAdd = await screen.findByLabelText("Add pentester");
     await waitFor(() => expect(within(selectAdd).getByRole("option", { name: "Budi" })).toBeInTheDocument());
     await u.selectOptions(selectAdd, "5");
 
-    await u.click(screen.getByRole("button", { name: /Tambahkan ke daftar/ }));
+    await u.click(screen.getByRole("button", { name: /Add to list/ }));
     expect(screen.getByText("API Gateway")).toBeInTheDocument();
 
-    await u.click(screen.getByRole("button", { name: "Simpan" }));
+    await u.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.addResources).toHaveBeenCalledWith(10, [5]));
     expect(api.createMandays).toHaveBeenCalledWith(
       10,

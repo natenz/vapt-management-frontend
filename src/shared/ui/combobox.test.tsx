@@ -35,6 +35,6 @@ describe("Combobox", () => {
   it("menampilkan teks kosong bila tidak ada yang cocok", async () => {
     render(<Combobox options={opts} onSelect={() => {}} />);
     await userEvent.type(screen.getByRole("combobox"), "xyz");
-    expect(await screen.findByText("Tidak ada hasil")).toBeTruthy();
+    expect(await screen.findByText("No results")).toBeTruthy();
   });
 });

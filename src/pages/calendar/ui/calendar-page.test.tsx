@@ -92,17 +92,17 @@ describe("CalendarPage", () => {
     await mount("tech_lead");
     await waitFor(() => expect(api.getCalendar).toHaveBeenCalledWith({ from: "2026-12-01", to: "2026-12-31" }));
     expect(await screen.findByTestId("calendar-gantt")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Interval snapshot" })).toHaveTextContent("Hari");
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Kalender", "Hari libur"]);
-    expect(screen.queryByText(/cuti/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/bentrok/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Snapshot interval" })).toHaveTextContent("Day");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Calendar", "Holidays"]);
+    expect(screen.queryByText(/\bleave\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/conflict/i)).not.toBeInTheDocument();
   });
 
   it("berpindah ke bulan berikutnya memuat rentang bulan itu", async () => {
     const user = userEvent.setup();
     await mount("tech_lead");
     await screen.findByTestId("calendar-gantt");
-    await user.click(screen.getByRole("button", { name: "Rentang berikutnya" }));
+    await user.click(screen.getByRole("button", { name: "Next range" }));
     await waitFor(() => expect(api.getCalendar).toHaveBeenCalledWith({ from: "2027-01-01", to: "2027-01-31" }));
   });
 
@@ -110,10 +110,10 @@ describe("CalendarPage", () => {
     const user = userEvent.setup();
     await mount("tech_lead");
     await screen.findByTestId("calendar-gantt");
-    await user.click(screen.getByRole("button", { name: "Rentang berikutnya" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /Rentang data: 1 Jan/ })).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "Hari ini" }));
-    expect(screen.getByRole("button", { name: /Rentang data: 1 Des/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next range" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Data range: 1 Jan/ })).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    expect(screen.getByRole("button", { name: /Data range: 1 Dec/ })).toBeInTheDocument();
   });
 
   it("menyaring menurut pentester dan proyek", async () => {
@@ -122,24 +122,24 @@ describe("CalendarPage", () => {
     await screen.findByTestId("calendar-gantt");
     expect(rows()).toEqual(["user:5", "user:6"]);
 
-    await user.selectOptions(screen.getByLabelText("Filter pentester"), "6");
+    await user.selectOptions(screen.getByLabelText("Filter by pentester"), "6");
     expect(rows()).toEqual(["user:6"]);
 
-    await user.selectOptions(screen.getByLabelText("Filter pentester"), "");
-    await user.selectOptions(screen.getByLabelText("Filter proyek"), "3");
+    await user.selectOptions(screen.getByLabelText("Filter by pentester"), "");
+    await user.selectOptions(screen.getByLabelText("Filter by project"), "3");
     expect(rows()).toEqual(["user:5"]);
   });
 
   it("pentester tidak punya filter pentester", async () => {
     await mount("pentester");
     await screen.findByTestId("calendar-gantt");
-    expect(screen.queryByLabelText("Filter pentester")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Filter by pentester")).not.toBeInTheDocument();
   });
 
   it("menjelaskan kegagalan memuat", async () => {
-    api.getCalendar.mockRejectedValue(new Error("Rentang kalender maksimal 366 hari."));
+    api.getCalendar.mockRejectedValue(new Error("The calendar range can be at most 366 days."));
     await mount("tech_lead");
-    expect(await screen.findByText("Rentang kalender maksimal 366 hari.")).toBeInTheDocument();
+    expect(await screen.findByText("The calendar range can be at most 366 days.")).toBeInTheDocument();
   });
 
   it("tech lead mengelola hari libur", async () => {
@@ -147,18 +147,18 @@ describe("CalendarPage", () => {
     await mount("tech_lead", "/calendar?tab=libur");
     await waitFor(() => expect(api.listHolidays).toHaveBeenCalledWith(2026));
     expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Tanggal libur"), "2026-12-31");
-    await user.type(screen.getByLabelText("Nama hari libur"), "Tutup buku");
-    await user.click(screen.getByRole("button", { name: "Tambah hari libur" }));
+    await user.type(screen.getByLabelText("Holiday date"), "2026-12-31");
+    await user.type(screen.getByLabelText("Holiday name"), "Tutup buku");
+    await user.click(screen.getByRole("button", { name: "Add holiday" }));
     await waitFor(() => expect(api.createHoliday).toHaveBeenCalledWith({ date: "2026-12-31", name: "Tutup buku" }));
-    await user.click(screen.getByRole("button", { name: "Hapus Libur kantor" }));
+    await user.click(screen.getByRole("button", { name: "Remove Libur kantor" }));
     await waitFor(() => expect(api.deleteHoliday).toHaveBeenCalledWith(1));
   });
 
   it("PM hanya melihat hari libur", async () => {
     await mount("project_manager", "/calendar?tab=libur");
     expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tambah hari libur" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Hapus/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add holiday" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
   });
 });

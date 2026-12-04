@@ -46,7 +46,7 @@ export async function apiRequest<T>(
       body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Tidak dapat terhubung ke server. Periksa koneksi dan konfigurasi API.");
+    throw new ApiError("Cannot reach the server. Check the connection and API configuration.");
   }
 
   let payload: unknown = null;
@@ -59,7 +59,7 @@ export async function apiRequest<T>(
   if (!response.ok) {
     if (response.status === 401 && auth) adapter?.onUnauthorized();
     const p = payload as { message?: string; errors?: unknown } | null;
-    const rawMessage = p?.message ?? `Permintaan gagal dengan status ${response.status}`;
+    const rawMessage = p?.message ?? `Request failed with status ${response.status}`;
     const rawErrors = p?.errors && typeof p.errors === "object" ? p.errors : undefined;
     const humanMessage = humanizeErrorMessage(rawMessage, rawErrors);
     throw new ApiError(
@@ -71,7 +71,7 @@ export async function apiRequest<T>(
 
   const parsed = envelope(schema).safeParse(payload);
   if (!parsed.success) {
-    throw new ApiError("Respons server tidak sesuai kontrak API", 502, parsed.error.issues);
+    throw new ApiError("The server response does not match the API contract", 502, parsed.error.issues);
   }
   return { data: parsed.data.data as T, meta: parsed.data.meta };
 }
@@ -81,13 +81,13 @@ export async function apiBlobRequest(
   path: string,
   options: { query?: Query; accept?: string; errorMessage?: string; signal?: AbortSignal } = {},
 ): Promise<Blob> {
-  const { query, accept = "image/png, image/jpeg", errorMessage = "Foto evidence tidak dapat dimuat", signal } = options;
+  const { query, accept = "image/png, image/jpeg", errorMessage = "The evidence photo could not be loaded", signal } = options;
   const headers = new Headers({ Accept: accept });
   const token = adapter?.getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let response: Response;
   try { response = await fetch(buildUrl(path, query), { headers, signal }); }
-  catch { throw new ApiError("Tidak dapat terhubung ke server."); }
+  catch { throw new ApiError("Cannot reach the server."); }
   if (!response.ok) {
     if (response.status === 401) adapter?.onUnauthorized();
     throw new ApiError(errorMessage, response.status);

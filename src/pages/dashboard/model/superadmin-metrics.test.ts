@@ -27,8 +27,8 @@ const proj = (
   updated?: string,
 ): Project => ({
   project_id: id,
-  project_name: `Proyek ${id}`,
-  client_name: "Klien",
+  project_name: `Project ${id}`,
+  client_name: "Client",
   total_mandays: 0,
   projected_mandays: 0,
   pm_id: 1,

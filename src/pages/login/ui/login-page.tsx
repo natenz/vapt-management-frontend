@@ -13,8 +13,8 @@ import { Button } from "@/shared/ui/button";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
 
 const schema = z.object({
-  login: z.string().trim().min(1, "Username wajib diisi"),
-  password: z.string().min(1, "Password wajib diisi"),
+  login: z.string().trim().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LoginForm = z.infer<typeof schema>;
@@ -53,7 +53,7 @@ export function LoginPage() {
         <header className="flex flex-col items-center gap-2 text-center">
           <h1 className="text-title-lg text-ink sm:text-heading-1">Login</h1>
           <p className="max-w-[42ch] text-body-lg text-ink-secondary">
-            Platform Manajemen Layanan VAPT
+            VAPT Service Management Platform
           </p>
         </header>
 
@@ -92,7 +92,7 @@ export function LoginPage() {
               {hasLoginError ? (
                 <Alert
                   tone="error"
-                  title="Username atau password salah"
+                  title="Wrong username or password"
                   compact
                   className="animate-form-feedback-in"
                   onDismiss={() => setIsLoginAlertClosing(true)}
@@ -133,7 +133,7 @@ export function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
                     disabled={mutation.isPending}
                     className="absolute top-1/2 right-3 inline-flex -translate-y-1/2 items-center justify-center text-ink focus-ring-neutral transition-colors duration-150 ease-out hover:text-ink-secondary disabled:cursor-not-allowed disabled:text-ink-disabled"
@@ -163,7 +163,7 @@ export function LoginPage() {
             className="w-full transition-[color,background-color,border-color,box-shadow,transform] active:scale-[0.99]"
             loading={mutation.isPending}
           >
-            Masuk
+            Sign in
           </Button>
         </form>
 
@@ -173,14 +173,14 @@ export function LoginPage() {
           </span>
           <div className="flex flex-col gap-0.5">
             <p className="text-body-sm text-ink-muted">
-              Belum punya akun?{" "}
+              No account yet?{" "}
               <a
                 href="#"
                 className="rounded-xs font-medium text-brand focus-ring transition-colors duration-150 ease-out hover:text-brand-hover hover:underline"
               >
-                Hubungi admin
+                Contact an admin
               </a>{" "}
-              untuk informasi lebih lanjut.
+              for more information.
             </p>
           </div>
         </div>

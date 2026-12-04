@@ -5,7 +5,7 @@ describe("nama sumber penilaian NVD", () => {
   it.each([
     ["nvd@nist.gov", "NVD"],
     ["cna@vuldb.com", "vuldb.com"],
-    ["134c704f-9b21-4f2e-91b3-4a467353bcc0", "Sumber lain (134c704f)"],
+    ["134c704f-9b21-4f2e-91b3-4a467353bcc0", "Other source (134c704f)"],
   ])("%s -> %s", (source, label) => {
     expect(nvdSourceLabel(source)).toBe(label);
   });
@@ -15,7 +15,7 @@ describe("asal CVSS entri katalog di tabel", () => {
   const base = { cvss_score: 5.4, cvss_source: null, nvd_fetched_at: null };
 
   it("dari NVD menyebut sumber dan tanggal ambil", () => {
-    expect(catalogCvssOrigin({ ...base, cvss_source: "nvd@nist.gov", nvd_fetched_at: "2026-12-04T03:00:00Z" })).toBe("NVD, 4 Des 2026");
+    expect(catalogCvssOrigin({ ...base, cvss_source: "nvd@nist.gov", nvd_fetched_at: "2026-12-04T03:00:00Z" })).toBe("NVD, 4 Dec 2026");
   });
 
   it("tanpa tanggal ambil cukup nama sumbernya", () => {

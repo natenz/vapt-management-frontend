@@ -7,11 +7,11 @@ import { NavLink, useLocation } from "react-router";
 import { cn } from "@/shared/lib/cn";
 
 const TABS = [
-  { path: "", label: "Ringkasan" },
+  { path: "", label: "Summary" },
   { path: "assets", label: "Asset" },
-  { path: "schedule", label: "Jadwal" },
-  { path: "findings", label: "Temuan" },
-  { path: "report", label: "Laporan" },
+  { path: "schedule", label: "Schedule" },
+  { path: "findings", label: "Findings" },
+  { path: "report", label: "Report" },
 ] as const;
 
 export function ProjectTabs({
@@ -33,7 +33,7 @@ export function ProjectTabs({
   }, [pathname]);
 
   return (
-    <nav ref={navRef} aria-label="Bagian proyek" className="[scrollbar-width:none] overflow-x-auto border-b border-border pb-3">
+    <nav ref={navRef} aria-label="Project sections" className="[scrollbar-width:none] overflow-x-auto border-b border-border pb-3">
       <ul className="flex w-max gap-2 p-0.5">
         {TABS.filter((t) => t.path !== "report" || canOpenReport).map((t) => (
           <li key={t.label}>

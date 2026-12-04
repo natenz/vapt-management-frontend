@@ -68,7 +68,7 @@ const make = (
 ): Project => ({
   project_id: id,
   project_name: name,
-  client_name: `Klien ${id}`,
+  client_name: `Client ${id}`,
   total_mandays: 0,
   projected_mandays: 0,
   pm_id: id,
@@ -125,8 +125,8 @@ describe("ProjectTimeline", () => {
     // Di luar rentang 2026 & tanpa jadwal tidak digambar
     expect(within(gantt).queryByText("Proyek Lama")).toBeNull();
     expect(within(gantt).queryByText("Tanpa Jadwal")).toBeNull();
-    expect(screen.getByText("2 proyek pada rentang ini")).toBeInTheDocument();
-    expect(screen.getByText(/1 proyek belum memiliki jadwal valid/)).toBeInTheDocument();
+    expect(screen.getByText("2 projects in this range")).toBeInTheDocument();
+    expect(screen.getByText(/1 project has no valid schedule/)).toBeInTheDocument();
   });
 
   it("warna batang mengikuti status, termasuk varian tema gelap", () => {
@@ -137,7 +137,7 @@ describe("ProjectTimeline", () => {
 
   it("pencarian menyaring batang", () => {
     renderTimeline();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Cari proyek di timeline" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search projects in the timeline" }), {
       target: { value: "audit" },
     });
     expect(bars()).toHaveLength(1);
@@ -145,7 +145,7 @@ describe("ProjectTimeline", () => {
 
   it("grup berdasarkan status membuat baris induk", async () => {
     renderTimeline();
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Grup" }), {
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Group" }), {
       button: 0,
       ctrlKey: false,
     });
@@ -163,7 +163,7 @@ describe("ProjectTimeline", () => {
     });
     const tooltip = screen.getByRole("tooltip");
     expect(tooltip).toHaveTextContent("Pentest Portal");
-    expect(tooltip).toHaveTextContent("Klien 1");
+    expect(tooltip).toHaveTextContent("Client 1");
     expect(tooltip).toHaveTextContent("1 Feb 2026");
     expect(tooltip).toHaveTextContent("15 Mar 2026");
     expect(tooltip).toHaveTextContent("Assessment");
@@ -184,7 +184,7 @@ describe("ProjectTimeline", () => {
       range: { start: new Date(2024, 0, 1), end: new Date(2024, 11, 31) },
     };
     const { onScheduleChange } = renderTimeline({ schedule });
-    fireEvent.click(screen.getByRole("button", { name: "Hari ini" }));
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
     expect(onScheduleChange).toHaveBeenCalledWith({
       granularity: "month",
       range: { start: new Date(2026, 0, 1), end: new Date(2026, 11, 31) },
@@ -203,7 +203,7 @@ describe("ProjectTimeline", () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Memuat timeline proyek")).toBeInTheDocument();
+    expect(screen.getByText("Loading project timeline")).toBeInTheDocument();
     unmount();
 
     render(
@@ -218,13 +218,13 @@ describe("ProjectTimeline", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText("Jaringan terputus")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });
 
   it("menampilkan keadaan kosong bila tidak ada proyek pada rentang", () => {
     renderTimeline({ projects: [projects[2]!] });
-    expect(screen.getByText("Tidak ada proyek terjadwal pada rentang ini")).toBeInTheDocument();
+    expect(screen.getByText("No projects scheduled in this range")).toBeInTheDocument();
     expect(screen.queryByTestId("gantt")).toBeNull();
   });
 
@@ -238,10 +238,10 @@ describe("ProjectTimeline", () => {
 
   it("default pagination menampilkan 10 proyek per halaman saat data banyak", () => {
     const manyProjects = Array.from({ length: 15 }, (_, i) =>
-      make(i + 10, `Proyek ${i + 1}`, "2026-02-01", "2026-03-01", "Assessment", "Andi"),
+      make(i + 10, `Project ${i + 1}`, "2026-02-01", "2026-03-01", "Assessment", "Andi"),
     );
     renderTimeline({ projects: manyProjects });
-    expect(screen.getByRole("combobox", { name: "Jumlah baris per halaman" })).toHaveTextContent(
+    expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveTextContent(
       "10",
     );
     expect(bars()).toHaveLength(10);

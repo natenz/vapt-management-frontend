@@ -8,7 +8,7 @@ describe("label dan identitas asset", () => {
     ["mobile", "Mobile App"],
     ["network", "Network"],
     ["Android", "Mobile App"],
-    ["printer", "Tipe tidak dikenal"],
+    ["printer", "Unknown type"],
   ])("label %s", (type, label) => {
     expect(assetTypeLabel(type)).toBe(label);
   });

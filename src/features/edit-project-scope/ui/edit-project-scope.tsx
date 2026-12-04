@@ -34,7 +34,7 @@ export function EditProjectScope({ project }: { project: ProjectDetail }) {
       qc.setQueryData(["project", project.project_id], updated);
       void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
       void qc.invalidateQueries({ queryKey: ["projects"] });
-      notify.success("Ruang lingkup dan otorisasi diperbarui");
+      notify.success("Scope and authorization updated");
       setOpen(false);
     },
   });
@@ -52,8 +52,8 @@ export function EditProjectScope({ project }: { project: ProjectDetail }) {
   };
   const submit = () => {
     const found: typeof errors = {};
-    if (form.scope_notes.length > MAX_LENGTH) found.scope_notes = `Maksimal ${MAX_LENGTH} karakter.`;
-    if (form.rules_of_engagement.length > MAX_LENGTH) found.rules_of_engagement = `Maksimal ${MAX_LENGTH} karakter.`;
+    if (form.scope_notes.length > MAX_LENGTH) found.scope_notes = `Maximum ${MAX_LENGTH} characters.`;
+    if (form.rules_of_engagement.length > MAX_LENGTH) found.rules_of_engagement = `Maximum ${MAX_LENGTH} characters.`;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     save.mutate(form);
@@ -63,17 +63,17 @@ export function EditProjectScope({ project }: { project: ProjectDetail }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="quiet" className="h-8 px-2 text-xs" leadingIcon={<Pencil />} aria-label="Ubah ruang lingkup">
-          Ubah
+        <Button type="button" variant="quiet" className="h-8 px-2 text-xs" leadingIcon={<Pencil />} aria-label="Edit scope">
+          Edit
         </Button>
       </DialogTrigger>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Ruang lingkup &amp; otorisasi</DialogTitle>
+          <DialogTitle>Scope &amp; authorization</DialogTitle>
           <DialogDescription>{project.project_name}</DialogDescription>
         </DialogHeader>
         <form className="mt-5 flex flex-col gap-4" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
-          <Field label="Metode pengujian" helper="Tertulis di kolom Metode pada report.">
+          <Field label="Testing method" helper="Written in the Method column of the report.">
             {(f) => (
               <select {...f} className={selectClass} value={form.test_method} disabled={save.isPending} onChange={(e) => set("test_method", e.target.value as TestMethod)}>
                 {TEST_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -81,23 +81,23 @@ export function EditProjectScope({ project }: { project: ProjectDetail }) {
             )}
           </Field>
           <Field
-            label="Batasan ruang lingkup"
+            label="Scope limits"
             error={errors.scope_notes}
-            helper="Apa yang boleh dan tidak boleh diuji, mis. hanya staging, tanpa serangan DoS, subdomain tertentu."
+            helper="What may and may not be tested, e.g. staging only, no DoS attacks, specific subdomains."
           >
             {(f) => <Textarea {...f} rows={4} value={form.scope_notes} disabled={save.isPending} onChange={(e) => set("scope_notes", e.target.value)} />}
           </Field>
           <Field
-            label="Rules of engagement dan otorisasi"
+            label="Rules of engagement and authorization"
             error={errors.rules_of_engagement}
-            helper="Nomor dan tanggal surat izin, penandatangan dari klien, jam pengujian, IP sumber tester, kontak darurat, dan larangan lain."
+            helper="Permission letter number and date, client signatory, testing hours, tester source IPs, emergency contact, and other restrictions."
           >
             {(f) => <Textarea {...f} rows={6} value={form.rules_of_engagement} disabled={save.isPending} onChange={(e) => set("rules_of_engagement", e.target.value)} />}
           </Field>
-          {save.error ? <Alert tone="error" title="Belum tersimpan" compact>{save.error.message}</Alert> : null}
+          {save.error ? <Alert tone="error" title="Not saved yet" compact>{save.error.message}</Alert> : null}
           <div className="flex justify-end gap-2">
-            <Button type="button" disabled={save.isPending} onClick={() => onOpenChange(false)}>Batal</Button>
-            <Button type="submit" variant="solid" loading={save.isPending}>Simpan</Button>
+            <Button type="button" disabled={save.isPending} onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" variant="solid" loading={save.isPending}>Save</Button>
           </div>
         </form>
       </DialogContent>

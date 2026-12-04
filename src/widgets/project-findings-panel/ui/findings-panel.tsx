@@ -52,20 +52,20 @@ const editSchema = z.object({
   finding_code: z
     .string()
     .trim()
-    .max(30, "Kode maksimal 30 karakter")
-    .refine((v) => v === "" || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v), "Hanya huruf, angka, titik, garis bawah, dan strip"),
-  custom_title: z.string().trim().min(1, "Judul wajib diisi").max(255, "Judul maksimal 255 karakter"),
+    .max(30, "Code can be at most 30 characters")
+    .refine((v) => v === "" || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v), "Only letters, numbers, dots, underscores and hyphens"),
+  custom_title: z.string().trim().min(1, "Title is required").max(255, "Title can be at most 255 characters"),
   severity: z.enum(SEVERITIES),
-  cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+  cvss_vector: z.string().max(2000, "CVSS vector can be at most 2000 characters"),
   cvss_base_score: z.string(),
   endpoint: z.string(),
 }).superRefine((v, ctx) => {
   refineCvss(v, ctx);
-  if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Isi alasan finding ditutup dengan catatan" });
+  if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Enter why the finding is closed with a note" });
 });
 type EditValues = z.infer<typeof editSchema>;
 
-const STATUS_LABEL: Record<string, string> = { open: "Terbuka", closed: "Ditutup", closed_with_note: "Ditutup dengan catatan" };
+const STATUS_LABEL: Record<string, string> = { open: "Open", closed: "Closed", closed_with_note: "Closed with note" };
 
 // BE: hanya pentester dan technical writer yang mengubah status temuan; PM dan Tech Lead cuma melihat.
 
@@ -82,16 +82,16 @@ function StatusSelect({ f, options, onNeedNote }: { f: Finding; options: Finding
     mutationFn: (to: FindingStatus) => changeFindingStatus(f.vulna_id, to),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["findings", f.project_id] });
-      notify.success("Status finding diperbarui", { description: STATUS_LABEL[r.status] ?? r.status });
+      notify.success("Finding status updated", { description: STATUS_LABEL[r.status] ?? r.status });
     },
-    onError: (e) => notify.info("Status belum bisa diubah", { description: e.message }),
+    onError: (e) => notify.info("The status cannot be changed yet", { description: e.message }),
   });
   if (options.length <= 1) {
     return <Badge variant="count">{STATUS_LABEL[f.status] ?? f.status}</Badge>;
   }
   return (
     <select
-      aria-label={`Status finding ${f.custom_title}`}
+      aria-label={`Finding status ${f.custom_title}`}
       className="h-9 rounded-sm border border-border-control bg-surface px-2.5 text-caption text-ink focus-ring"
       value={f.status}
       disabled={m.isPending}
@@ -119,9 +119,9 @@ function NoteEditor({ f, onDone }: { f: Finding; onDone: () => void }) {
     mutationFn: () => changeFindingStatus(f.vulna_id, "closed_with_note", text.trim()),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["findings", f.project_id] });
-      notify.success("Finding ditutup dengan catatan");      onDone();
+      notify.success("Finding closed with note");      onDone();
     },
-    onError: (e) => notify.info("Belum bisa disimpan", { description: e.message }),
+    onError: (e) => notify.info("Cannot save yet", { description: e.message }),
   });
   return (
     <form
@@ -131,12 +131,12 @@ function NoteEditor({ f, onDone }: { f: Finding; onDone: () => void }) {
         if (!empty) save.mutate();
       }}
     >
-      <Field label="Kenapa finding ini ditutup tanpa diperbaiki?" helper="Wajib diisi. Contoh: klien menerima risikonya, atau perbaikannya belum bisa dilakukan. Maksimal 500 karakter.">
+      <Field label="Why is this finding closed without a fix?" helper="Required. For example: the client accepts the risk, or the fix is not possible yet. At most 500 characters.">
         {(x) => <Textarea rows={3} maxLength={500} {...x} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
       <div className="flex gap-2">
-        <Button type="submit" variant="solid" loading={save.isPending} disabled={empty}>Simpan</Button>
-        <Button type="button" onClick={onDone}>Batal</Button>
+        <Button type="submit" variant="solid" loading={save.isPending} disabled={empty}>Save</Button>
+        <Button type="button" onClick={onDone}>Cancel</Button>
       </div>
     </form>
   );
@@ -193,22 +193,22 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
         endpoint: v.endpoint,
       });
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["findings", f.project_id] }); notify.success("Finding diperbarui"); onDone(); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["findings", f.project_id] }); notify.success("Finding updated"); onDone(); },
   });
   return (
     <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="mt-3 flex w-full flex-col gap-3 rounded-sm border border-border p-4">
-      {save.error ? <Alert tone="error" title="Gagal menyimpan perubahan" compact>{save.error.message}</Alert> : null}
-      {catalog.error ? <Alert tone="error" title="Gagal memuat category" compact>{catalog.error.message}</Alert> : null}
+      {save.error ? <Alert tone="error" title="Could not save changes" compact>{save.error.message}</Alert> : null}
+      {catalog.error ? <Alert tone="error" title="Could not load categories" compact>{catalog.error.message}</Alert> : null}
       {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-      <Field label="Category" helper="Pilih kategori dari master catalog. Judul finding diisi secara terpisah.">
+      <Field label="Category" helper="Choose a category from the master catalog. The finding title is entered separately.">
         {(x) => (
           // Terkontrol: daftar katalog datang sesudah form terbuka dan opsi sementara "Category saat ini" digantikan,
           // sehingga select tak terkontrol jatuh ke opsi aktif pertama (salah tampil, walau nilai form tetap benar).
           <select className={selectClass} disabled={catalog.isLoading || save.isPending} {...x} {...register("catalog_vulna_id")} value={watch("catalog_vulna_id")}>
-            <option value="" disabled={Boolean(f.catalog_vulna_id)}>Tanpa category</option>
+            <option value="" disabled={Boolean(f.catalog_vulna_id)}>No category</option>
             {currentMissing ? (
               <option value={f.catalog_vulna_id ?? ""}>
-                {f.catalog_vulna ? `${f.catalog_vulna.title} (${f.catalog_vulna.severity})` : `Category saat ini (#${f.catalog_vulna_id})`}
+                {f.catalog_vulna ? `${f.catalog_vulna.title} (${f.catalog_vulna.severity})` : `Current category (#${f.catalog_vulna_id})`}
               </option>
             ) : null}
             {categoryOptions.map((c) => <option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>)}
@@ -216,8 +216,8 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
         )}
       </Field>
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
-        <Field label={network ? "Findings Code" : "Kode finding"} error={errors.finding_code?.message} helper={!canEditCode ? "Kode finding hanya dapat diubah oleh Technical Writer." : undefined}>{(x) => <Input autoComplete="off" readOnly={!canEditCode} {...x} {...register("finding_code")} />}</Field>
-        <Field label={detailed ? "Vulnerability Name" : "Judul finding"} error={errors.custom_title?.message}>{(x) => <Input {...x} {...register("custom_title")} />}</Field>
+        <Field label={network ? "Findings Code" : "Finding code"} error={errors.finding_code?.message} helper={!canEditCode ? "Only the Technical Writer can change the finding code." : undefined}>{(x) => <Input autoComplete="off" readOnly={!canEditCode} {...x} {...register("finding_code")} />}</Field>
+        <Field label={detailed ? "Vulnerability Name" : "Finding title"} error={errors.custom_title?.message}>{(x) => <Input {...x} {...register("custom_title")} />}</Field>
       </div>
       <Field label="Severity">{(x) => <select className={selectClass} {...x} {...register("severity")}>{SEVERITIES.map((v) => <option key={v} value={v}>{v}</option>)}</select>}</Field>
       <CvssInput
@@ -231,15 +231,15 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
         onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
       />
       {detailed ? <>
-        <Field label="Status Pentest">{(x) => <select {...x} className={selectClass} {...register("status")}>
+        <Field label="Pentest Status">{(x) => <select {...x} className={selectClass} {...register("status")}>
           {allowedFindingStatuses(f, projectStatus, role).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>}</Field>
-        {watchStatus === "closed_with_note" ? <Field label="Alasan penutupan" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(role, projectStatus)} />}</Field> : null}
+        {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(role, projectStatus)} />}</Field> : null}
         {network ? <NetworkFindingFields register={register} errors={errors} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} />}
       </> : <Field label="Endpoint">{(x) => <Input {...x} {...register("endpoint")} />}</Field>}
       <div className="flex gap-2">
-        <Button type="submit" variant="solid" loading={save.isPending}>Simpan</Button>
-        <Button type="button" onClick={onDone}>Batal</Button>
+        <Button type="submit" variant="solid" loading={save.isPending}>Save</Button>
+        <Button type="button" onClick={onDone}>Cancel</Button>
       </div>
     </form>
   );
@@ -269,9 +269,9 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
     onSuccess: () => {
       setConfirmDeleteId(null);
       void qc.invalidateQueries({ queryKey: ["findings", project.project_id] });
-      notify.success("Finding dihapus");
+      notify.success("Finding deleted");
     },
-    onError: (e) => notify.info("Finding belum bisa dihapus", { description: e.message }),
+    onError: (e) => notify.info("The finding could not be deleted yet", { description: e.message }),
   });
   const { data, isLoading, error } = useQuery({
     queryKey: ["findings", project.project_id],
@@ -285,11 +285,11 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
         {canRecord ? (
           <Dialog open={creating} onOpenChange={setCreating}>
             <DialogTrigger asChild>
-              <Button type="button" variant="solid" leadingIcon={<Plus />}>Tambah finding</Button>
+              <Button type="button" variant="solid" leadingIcon={<Plus />}>Add finding</Button>
             </DialogTrigger>
             <DialogContent size="lg" className="max-h-[90dvh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Tambah finding</DialogTitle>
+                <DialogTitle>Add finding</DialogTitle>
                 <DialogDescription>{project.project_name}</DialogDescription>
               </DialogHeader>
               <div className="mt-6">
@@ -300,16 +300,16 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
         ) : null}
       </div>
       {(data ?? []).length > 0 ? (
-        <div className="flex flex-wrap gap-2" aria-label="Ringkasan severity">
+        <div className="flex flex-wrap gap-2" aria-label="Severity summary">
           {SEVERITIES.map((s) => {
             const n = (data ?? []).filter((x) => x.severity.toLowerCase() === s.toLowerCase()).length;
             return n > 0 ? <SeverityBadge key={s} severity={toSeverityKey(s)} count={n} /> : null;
           })}
         </div>
       ) : null}
-      {error ? <Alert tone="error" title="Gagal memuat findings" compact>{error.message}</Alert> : null}
+      {error ? <Alert tone="error" title="Could not load findings" compact>{error.message}</Alert> : null}
       {isLoading ? <Skeleton className="h-24" /> : (data ?? []).length === 0 ? (
-        <p className="text-body-sm text-ink-muted">Belum ada findings tercatat.</p>
+        <p className="text-body-sm text-ink-muted">No findings recorded yet.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
           {(data ?? []).map((f) => (
@@ -322,13 +322,13 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                 <span className="break-words whitespace-pre-wrap text-body-sm text-ink-muted">
                   {f.asset?.asset_name ?? `Asset ${f.asset_id}`}{f.endpoint ? ` · ${f.endpoint}` : ""}{cvssSummary(f) ? ` · ${cvssSummary(f)}` : ""}
                 </span>
-                {f.status_note ? <span className="mt-1 text-body-sm text-ink-secondary">Catatan: {f.status_note}</span> : null}
+                {f.status_note ? <span className="mt-1 text-body-sm text-ink-secondary">Note: {f.status_note}</span> : null}
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 <SeverityBadge severity={toSeverityKey(f.severity)} />
                 <StatusSelect f={f} options={allowedFindingStatuses(f, projectStatus, role)} onNeedNote={() => setNotingId(f.vulna_id)} />
                 {canNote(f) && notingId !== f.vulna_id ? (
-                  <Button type="button" onClick={() => setNotingId(f.vulna_id)}>Ubah catatan</Button>
+                  <Button type="button" onClick={() => setNotingId(f.vulna_id)}>Edit note</Button>
                 ) : null}
                 {canEdit(f) && editingId !== f.vulna_id ? <Button type="button" onClick={() => setEditingId(f.vulna_id)}>Edit</Button> : null}
                 {canDelete(f) && (
@@ -341,17 +341,17 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                         disabled={remove.isPending}
                         onClick={() => remove.mutate(f.vulna_id)}
                       >
-                        Yakin hapus
+                        Really delete
                       </Button>
                       <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => setConfirmDeleteId(null)}>
-                        Batal
+                        Cancel
                       </Button>
                     </span>
                   ) : (
                     <Button
                       type="button"
                       variant="quiet"
-                      aria-label={`Hapus finding ${f.custom_title}`}
+                      aria-label={`Delete finding ${f.custom_title}`}
                       onClick={() => setConfirmDeleteId(f.vulna_id)}
                     >
                       <Trash2 />

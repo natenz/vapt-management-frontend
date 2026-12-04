@@ -56,11 +56,11 @@ async function mount(role: "tech_lead" | "pentester") {
 }
 
 const row = (title: string) => screen.getByText(title).closest("tr") as HTMLElement;
-const chips = () => screen.getByRole("group", { name: "Saring tipe asset" });
+const chips = () => screen.getByRole("group", { name: "Filter by asset type" });
 const chipNames = () => within(chips()).getAllByRole("button").map((b) => b.textContent);
-const types = (dialog: HTMLElement) => within(dialog).getByRole("group", { name: "Berlaku untuk" });
+const types = (dialog: HTMLElement) => within(dialog).getByRole("group", { name: "Applies to" });
 const box = (dialog: HTMLElement, label: string) => within(types(dialog)).getByRole("checkbox", { name: label }) as HTMLInputElement;
-const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: /^(Simpan|Kirim pengajuan)$/ }));
+const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: /^(Save|Send submission)$/ }));
 
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
@@ -76,35 +76,35 @@ describe("katalog per tipe asset", () => {
     await mount("tech_lead");
     expect(within(row("SQL Injection")).getByText("Web")).toBeInTheDocument();
     expect(within(row("SQL Injection")).getByText("API")).toBeInTheDocument();
-    expect(within(row("Pesan error berlebihan")).getByText("Semua tipe")).toBeInTheDocument();
+    expect(within(row("Pesan error berlebihan")).getByText("All types")).toBeInTheDocument();
   });
 
   it("tech lead melihat semua tipe dan bisa menyaringnya", async () => {
     await mount("tech_lead");
-    expect(chipNames()).toEqual(["Semua", "Web", "API", "Mobile", "Network"]);
+    expect(chipNames()).toEqual(["All", "Web", "API", "Mobile", "Network"]);
     await userEvent.click(within(chips()).getByRole("button", { name: "Mobile" }));
     expect(screen.getByText("Penyimpanan tidak aman")).toBeInTheDocument();
     expect(screen.getByText("Pesan error berlebihan")).toBeInTheDocument();
     expect(screen.queryByText("SQL Injection")).not.toBeInTheDocument();
     expect(within(chips()).getByRole("button", { name: "Mobile" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("URL")).toHaveTextContent("type=mobile");
-    expect(screen.getByText("Menampilkan 2 dari 4 kerentanan")).toBeInTheDocument();
+    expect(screen.getByText("Showing 2 of 4 vulnerabilities")).toBeInTheDocument();
   });
 
   it("pentester melihat seluruh katalog dengan saringan yang sama", async () => {
     await mount("pentester");
     for (const title of ENTRIES.map((e) => e.title)) expect(screen.getByText(title)).toBeInTheDocument();
-    expect(chipNames()).toEqual(["Semua", "Web", "API", "Mobile", "Network"]);
-    expect(screen.queryByText(/asset yang ditugaskan ke kamu/)).not.toBeInTheDocument();
+    expect(chipNames()).toEqual(["All", "Web", "API", "Mobile", "Network"]);
+    expect(screen.queryByText(/assets assigned to you/)).not.toBeInTheDocument();
   });
 
   it("entri baru menyimpan tipe yang dicentang, urut tetap", async () => {
     await mount("tech_lead");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah ke catalog" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add to catalog" }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Judul"), { target: { value: "XSS" } });
+    fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "XSS" } });
     fireEvent.change(within(dialog).getByLabelText("Severity"), { target: { value: "High" } });
-    expect(within(dialog).getByText("Kosongkan kalau berlaku untuk semua tipe.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Leave empty if it applies to all types.")).toBeInTheDocument();
     await userEvent.click(box(dialog, "API"));
     await userEvent.click(box(dialog, "Web"));
     save(dialog);

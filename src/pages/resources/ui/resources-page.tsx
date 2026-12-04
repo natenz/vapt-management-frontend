@@ -59,7 +59,7 @@ const columns: ColumnDef<ResourceRow>[] = [
     header: () => (
       <span className="inline-flex items-center gap-1.5 font-normal normal-case">
         <UserIcon className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-        <span>Nama</span>
+        <span>Name</span>
       </span>
     ),
     accessorFn: (r) => nameOf(r.user),
@@ -100,7 +100,7 @@ const columns: ColumnDef<ResourceRow>[] = [
     header: () => (
       <span className="inline-flex items-center gap-1.5 font-normal normal-case">
         <Building2 className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-        <span>Departemen</span>
+        <span>Department</span>
       </span>
     ),
     accessorFn: (r) => r.user.profile?.department ?? "-",
@@ -110,7 +110,7 @@ const columns: ColumnDef<ResourceRow>[] = [
     header: () => (
       <span className="inline-flex items-center gap-1.5 font-normal normal-case">
         <FolderKanban className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-        <span>Proyek aktif</span>
+        <span>Active projects</span>
       </span>
     ),
     accessorFn: (r) => r.load.projects.length,
@@ -126,7 +126,7 @@ const columns: ColumnDef<ResourceRow>[] = [
     header: () => (
       <div className="flex items-center justify-end gap-1.5 font-normal normal-case">
         <Clock className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-        <span>Mandays bulan ini</span>
+        <span>Mandays this month</span>
       </div>
     ),
     accessorFn: (r) => r.load.mandays,
@@ -215,14 +215,14 @@ export function ResourcesPage() {
       <PageHeader
         title="Resource"
       />
-      {users.error ? <Alert tone="error" title="Gagal memuat daftar orang">{users.error.message}</Alert> : null}
-      {load.error ? <Alert tone="warning" title="Beban mandays belum bisa dihitung">{load.error.message}</Alert> : null}
-      <section className="grid gap-4 md:grid-cols-4" aria-label="Ringkasan resource">
+      {users.error ? <Alert tone="error" title="Could not load people">{users.error.message}</Alert> : null}
+      {load.error ? <Alert tone="warning" title="Mandays load cannot be calculated yet">{load.error.message}</Alert> : null}
+      <section className="grid gap-4 md:grid-cols-4" aria-label="Resource summary">
         <SummaryTile
           icon={<Bug />}
           label="Pentester"
           value={loading ? null : count("pentester")}
-          unit="Orang"
+          unit="People"
           fill="brand"
           loading={loading}
         />
@@ -230,7 +230,7 @@ export function ResourcesPage() {
           icon={<ClipboardCheck />}
           label="Technical Writer"
           value={loading ? null : count("technical_writer")}
-          unit="Orang"
+          unit="People"
           fill="info"
           loading={loading}
         />
@@ -238,7 +238,7 @@ export function ResourcesPage() {
           icon={<FolderKanban />}
           label="Project Manager"
           value={loading ? null : count("project_manager")}
-          unit="Orang"
+          unit="People"
           fill="warning"
           loading={loading}
         />
@@ -246,7 +246,7 @@ export function ResourcesPage() {
           icon={<Users />}
           label="Total"
           value={loading ? null : allRows.length}
-          unit="Orang"
+          unit="People"
           fill="success"
           loading={loading}
         />
@@ -258,9 +258,9 @@ export function ResourcesPage() {
         className="flex flex-col gap-4"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <SegmentedTabsList aria-label="Pilihan tampilan resource" className="self-start">
-            <SegmentedTabsTrigger value="table">Daftar Tim</SegmentedTabsTrigger>
-            <SegmentedTabsTrigger value="timeline">Timeline Beban Kerja</SegmentedTabsTrigger>
+          <SegmentedTabsList aria-label="Resource view options" className="self-start">
+            <SegmentedTabsTrigger value="table">Team List</SegmentedTabsTrigger>
+            <SegmentedTabsTrigger value="timeline">Workload Timeline</SegmentedTabsTrigger>
           </SegmentedTabsList>
 
           {view === "timeline" ? (
@@ -285,8 +285,8 @@ export function ResourcesPage() {
           <DataTable
             columns={columns}
             data={filteredRows}
-            noun="orang"
-            caption="Daftar resource"
+            noun="people"
+            caption="Resource list"
             isLoading={loading}
             pageSize={pageSize}
             pageSizeOptions={PAGE_SIZE_OPTIONS}
@@ -297,22 +297,22 @@ export function ResourcesPage() {
               isFiltered ? (
                 <EmptyState
                   icon={<Users />}
-                  title="Tidak ada resource yang cocok"
-                  description="Coba ubah kata kunci atau kurangi filter yang aktif."
+                  title="No matching resources"
+                  description="Try another keyword or fewer filters."
                   action={
                     <Button
                       variant="quiet"
                       onClick={() => setFilters({ search: "", roles: [], month: thisMonth })}
                     >
-                      Reset filter
+                      Reset filters
                     </Button>
                   }
                 />
               ) : (
                 <EmptyState
                   icon={<Users />}
-                  title="Belum ada resource"
-                  description="Data resource tim akan tampil di sini."
+                  title="No resources yet"
+                  description="Team resource data appears here."
                 />
               )
             }

@@ -34,14 +34,14 @@ const NEXT_STAGE: Record<string, string> = {
 };
 
 export const WRITER_NEXT_STEP: Record<string, string> = {
-  Scoping: "Pelajari scope dan asset klien",
-  Assessment: "Pantau findings yang mulai masuk",
-  Analysis: "Tinjau findings yang sudah divalidasi",
-  "Initial Report": "Koreksi findings dan susun Initial Report",
-  Remediasi: "Klien memperbaiki findings",
-  Retesting: "Pentester menguji ulang",
-  "Final Report Drafting": "Susun Final Report",
-  "Final Presentation": "Presentasikan hasil ke klien",
+  Scoping: "Review the client's scope and assets",
+  Assessment: "Watch incoming findings",
+  Analysis: "Review validated findings",
+  "Initial Report": "Proofread findings and draft the Initial Report",
+  Remediasi: "Client is fixing the findings",
+  Retesting: "Pentester retesting",
+  "Final Report Drafting": "Draft the Final Report",
+  "Final Presentation": "Present the results to the client",
 };
 
 export { hasFindings };
@@ -55,10 +55,10 @@ type SeverityName = (typeof SEVERITIES)[number];
 
 export type QualityIssue = "evidence" | "cvss" | "cvss_vector" | "endpoint";
 export const QUALITY_LABEL: Record<QualityIssue, string> = {
-  evidence: "Tanpa bukti",
-  cvss: "Tanpa CVSS",
-  cvss_vector: "CVSS tanpa vector",
-  endpoint: "Tanpa endpoint",
+  evidence: "No evidence",
+  cvss: "No CVSS",
+  cvss_vector: "CVSS without vector",
+  endpoint: "No endpoint",
 };
 
 /** Data yang belum ada pada temuan; laporan tidak bisa disusun tanpanya. */
@@ -180,7 +180,7 @@ export function writerTimeline(
         sub: s.stage_name,
         start: s.start_date,
         end: s.end_date,
-        tag: `${workingDays(s.start_date, s.end_date)} hari kerja`,
+        tag: `${workingDays(s.start_date, s.end_date)} working days`,
         overdue: s.end_date < today && statusOf(p) === s.stage_name,
       });
     }

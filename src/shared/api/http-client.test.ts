@@ -32,7 +32,7 @@ describe("permintaan evidence", () => {
     configureHttpAuth({ getToken: () => "test-token", onUnauthorized: unauthorized });
     const fetcher = vi.fn(async () => new Response("", { status: 401 }));
     vi.stubGlobal("fetch", fetcher);
-    await expect(apiBlobRequest("/evidences/1/file")).rejects.toThrow("Foto evidence tidak dapat dimuat");
+    await expect(apiBlobRequest("/evidences/1/file")).rejects.toThrow("The evidence photo could not be loaded");
     const init = (fetcher.mock.calls as unknown as [URL, RequestInit][])[0]![1];
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer test-token");
     expect(unauthorized).toHaveBeenCalledOnce();

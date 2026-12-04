@@ -10,9 +10,9 @@ import {
 } from "@/shared/ui/dropdown-menu";
 
 const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Terang", icon: Sun },
-  { value: "dark", label: "Gelap", icon: Moon },
-  { value: "system", label: "Ikut sistem", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
 ];
 
 export function ThemeToggle({ className }: { className?: string }) {
@@ -24,7 +24,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Tema: ${active.label}`}
+        aria-label={`Theme: ${active.label}`}
         className={cn(
           "inline-flex size-10 shrink-0 items-center justify-center rounded-sm text-ink-secondary",
           "focus-ring transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-ink",
@@ -35,7 +35,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuLabel>Tema</DropdownMenuLabel>
+        <DropdownMenuLabel>Theme</DropdownMenuLabel>
         {OPTIONS.map((option) => {
           const Icon = option.icon;
           const selected = option.value === theme;

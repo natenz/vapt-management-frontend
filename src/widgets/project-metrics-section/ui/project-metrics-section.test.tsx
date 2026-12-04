@@ -46,10 +46,10 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
-const intervalTrigger = () => screen.getByRole("combobox", { name: "Interval snapshot" });
-const rangeTrigger = () => screen.getByRole("button", { name: /^Rentang data:/ });
-const prev = () => screen.getByRole("button", { name: "Rentang sebelumnya" });
-const next = () => screen.getByRole("button", { name: "Rentang berikutnya" });
+const intervalTrigger = () => screen.getByRole("combobox", { name: "Snapshot interval" });
+const rangeTrigger = () => screen.getByRole("button", { name: /^Data range:/ });
+const prev = () => screen.getByRole("button", { name: "Previous range" });
+const next = () => screen.getByRole("button", { name: "Next range" });
 
 const chooseInterval = async (label: string) => {
   fireEvent.keyDown(intervalTrigger(), { key: "Enter" });
@@ -71,12 +71,12 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
   it("default: interval Bulan dengan rentang tahun berjalan (12 snapshot)", () => {
     const { container } = render(<ProjectMetricsSection projects={mockProjects} />);
 
-    expect(intervalTrigger()).toHaveTextContent("Bulan");
-    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Des 2026");
+    expect(intervalTrigger()).toHaveTextContent("Month");
+    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Dec 2026");
     // Ikhtisar dan grafik berada dalam satu card; Draft dikecualikan dari total
     const summary = container.querySelector('[data-slot="project-schedule-summary"]');
-    expect(summary).toHaveTextContent("Overview Jadwal Proyek");
-    expect(summary).toHaveTextContent("2Total Terjadwal (1 Jan – 31 Des 2026)");
+    expect(summary).toHaveTextContent("Project Schedule Overview");
+    expect(summary).toHaveTextContent("2Total Scheduled (1 Jan – 31 Dec 2026)");
     expect(summary?.parentElement).toContainElement(
       container.querySelector('[data-slot="project-schedule-chart"]') as HTMLElement,
     );
@@ -117,21 +117,21 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
 
     expect(screen.getByTestId("timeline-ctx")).toHaveTextContent("month|2025");
     // Kontrol rentang tetap tersedia di Timeline
-    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Des 2025");
+    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Dec 2025");
   });
 
   it("dropdown interval mengubah jumlah snapshot tanpa mengubah rentang", async () => {
     const { container } = render(<ProjectMetricsSection projects={mockProjects} />);
 
-    await chooseInterval("Minggu");
-    expect(intervalTrigger()).toHaveTextContent("Minggu");
-    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Des 2026");
+    await chooseInterval("Week");
+    expect(intervalTrigger()).toHaveTextContent("Week");
+    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Dec 2026");
     expect(chartPoints(container)).toBe(53);
 
-    await chooseInterval("Tahun");
+    await chooseInterval("Year");
     expect(chartPoints(container)).toBe(1);
 
-    await chooseInterval("Hari");
+    await chooseInterval("Day");
     expect(chartPoints(container)).toBe(365);
   });
 
@@ -139,10 +139,10 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
     render(<ProjectMetricsSection projects={mockProjects} />);
 
     fireEvent.click(prev());
-    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Des 2025");
+    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Dec 2025");
     fireEvent.click(next());
     fireEvent.click(next());
-    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Des 2027");
+    expect(rangeTrigger()).toHaveTextContent("1 Jan – 31 Dec 2027");
   });
 
   it("date picker: preset dan pemilihan rentang di kalender", async () => {
@@ -150,14 +150,14 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
 
     // Preset
     fireEvent.click(rangeTrigger());
-    fireEvent.click(await screen.findByRole("button", { name: "3 bulan terakhir" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Last 3 months" }));
     expect(rangeTrigger()).toHaveTextContent("1 Sep – 30 Nov 2026");
     expect(chartPoints(container)).toBe(3);
 
     // Kalender: klik tanggal awal lalu tanggal akhir
     fireEvent.click(rangeTrigger());
     fireEvent.click(await screen.findByRole("button", { name: "3 November 2026" }));
-    expect(screen.getByText(/pilih tanggal akhir/)).toBeInTheDocument();
+    expect(screen.getByText(/pick the end date/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "16 November 2026" }));
     expect(rangeTrigger()).toHaveTextContent("3 Nov – 16 Nov 2026");
   });
@@ -165,29 +165,29 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
   it("interval otomatis naik bila rentang terlalu panjang untuk interval Hari", async () => {
     render(<ProjectMetricsSection projects={mockProjects} />);
 
-    await chooseInterval("Hari");
+    await chooseInterval("Day");
     // Tunggu Select selesai mengembalikan fokus ke trigger-nya
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     fireEvent.click(rangeTrigger());
     // Navigasi ke Januari 2024 lewat tombol tahun & bulan
-    fireEvent.click(await screen.findByRole("button", { name: "Tahun sebelumnya" }));
-    fireEvent.click(screen.getByRole("button", { name: "Tahun sebelumnya" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Previous year" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous year" }));
     // Kalender terbuka di Desember 2026 (bulan tanggal akhir rentang aktif)
     for (let i = 0; i < 11; i++) {
-      fireEvent.click(screen.getByRole("button", { name: "Bulan sebelumnya" }));
+      fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     }
-    fireEvent.click(screen.getByRole("button", { name: "1 Januari 2024" }));
+    fireEvent.click(screen.getByRole("button", { name: "1 January 2024" }));
     // Tanggal akhir: kembali ke Desember 2026
     for (let i = 0; i < 2; i++) {
-      fireEvent.click(screen.getByRole("button", { name: "Tahun berikutnya" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next year" }));
     }
     for (let i = 0; i < 11; i++) {
-      fireEvent.click(screen.getByRole("button", { name: "Bulan berikutnya" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next month" }));
     }
-    fireEvent.click(screen.getByRole("button", { name: "31 Desember 2026" }));
+    fireEvent.click(screen.getByRole("button", { name: "31 December 2026" }));
 
-    expect(rangeTrigger()).toHaveTextContent("1 Jan 2024 – 31 Des 2026");
-    expect(intervalTrigger()).toHaveTextContent("Minggu");
+    expect(rangeTrigger()).toHaveTextContent("1 Jan 2024 – 31 Dec 2026");
+    expect(intervalTrigger()).toHaveTextContent("Week");
   });
 
   it("tooltip muncul di titik terdekat kursor dan menyembunyi saat kursor keluar", () => {
@@ -205,13 +205,13 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
     const tooltip = container.querySelector('[data-slot="project-schedule-tooltip"]');
     expect(tooltip).toHaveAttribute("data-state", "open");
     expect(tooltip).toHaveTextContent("November 2026");
-    expect(tooltip).toHaveTextContent("2proyek terjadwal");
+    expect(tooltip).toHaveTextContent("2projects scheduled");
     expect(tooltip).toHaveTextContent("Proyek Assessment");
     expect(tooltip).not.toHaveTextContent("Proyek Draft");
 
     // Titik Januari tanpa proyek menampilkan keadaan kosong
     fireEvent.pointerMove(chartArea, { clientX: 44, clientY: 100 });
-    expect(tooltip).toHaveTextContent("Tidak ada proyek pada periode ini");
+    expect(tooltip).toHaveTextContent("No projects in this period");
 
     fireEvent.pointerLeave(chartArea);
     expect(tooltip).toHaveAttribute("data-state", "closed");
@@ -241,6 +241,6 @@ describe("ProjectMetricsSection - Interval Snapshot & Rentang Data", () => {
     expect(
       container.querySelector('[data-slot="project-schedule-chart"]'),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Overview Jadwal Proyek")).toBeInTheDocument();
+    expect(screen.getByText("Project Schedule Overview")).toBeInTheDocument();
   });
 });

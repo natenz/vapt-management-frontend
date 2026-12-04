@@ -18,6 +18,7 @@ import {
 } from "../model/writer-metrics";
 import { MyTimelineCard } from "./pentester/my-timeline-card";
 import { WorkPriorityCard } from "./pentester/priority-card";
+import { plural } from "@/shared/lib/plural";
 
 const FINDING_COLUMN = {
   label: "Findings",
@@ -25,10 +26,10 @@ const FINDING_COLUMN = {
   render: (r: WriterItem) =>
     r.loaded ? (
       <span className="flex flex-col tabular-nums">
-        <span>{r.findings} findings</span>
+        <span>{plural(r.findings, "finding")}</span>
         <span className="text-caption text-ink-muted">
           {r.severe} Critical/High
-          {r.incomplete > 0 ? <span className="text-warning"> · {r.incomplete} belum lengkap</span> : null}
+          {r.incomplete > 0 ? <span className="text-warning"> · {r.incomplete} incomplete</span> : null}
         </span>
       </span>
     ) : (
@@ -63,12 +64,12 @@ export function WriterDashboard({ projects, isLoading }: WriterDashboardProps) {
     <div className="flex flex-col gap-5" data-slot="writer-dashboard">
       <section
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-        aria-label="Ringkasan Kerja Technical Writer"
+        aria-label="Technical Writer Work Summary"
       >
         <SummaryTile
-          label="Proyek Ditugaskan"
+          label="Assigned Projects"
           value={isLoading ? null : data.active.length}
-          unit="Proyek"
+          unit="Projects"
           icon={<FileText />}
           fill="brand"
           loading={isLoading}
@@ -82,9 +83,9 @@ export function WriterDashboard({ projects, isLoading }: WriterDashboardProps) {
         />
       </section>
 
-      <BentoGrid aria-label="Bento dashboard Technical Writer">
+      <BentoGrid aria-label="Technical Writer dashboard grid">
         <WorkPriorityCard
-          title="Pembuatan Report"
+          title="Report Writing"
           rows={queue}
           isLoading={detailsLoading}
           failed={data.details.failed}
@@ -97,8 +98,8 @@ export function WriterDashboard({ projects, isLoading }: WriterDashboardProps) {
           data={timeline}
           isLoading={detailsLoading}
           colSpan={12}
-          description="Stage Initial Report, Final Report, dan presentasi selama 6 minggu ke depan."
-          emptyText="Belum ada stage report yang terjadwal di 6 minggu ke depan."
+          description="Initial Report, Final Report, and presentation stages in the next 6 weeks."
+          emptyText="No report stages scheduled in the next 6 weeks."
         />
       </BentoGrid>
     </div>

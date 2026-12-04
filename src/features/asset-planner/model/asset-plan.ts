@@ -123,7 +123,7 @@ export const totalAssetMandays = (drafts: DraftAsset[]) =>
 export function budgetError(drafts: DraftAsset[], projected: number): string | null {
   const total = totalAssetMandays(drafts);
   if (!(projected > 0) || total <= projected + 1e-9) return null;
-  return `Total mandays asset (${fmtNum(total)} md) melebihi mandays proyek (${fmtNum(projected)} md). Kurangi mandays asset atau gunakan Edit mandays proyek untuk menyesuaikan jatah.`;
+  return `Total asset mandays (${fmtNum(total)} md) exceed project mandays (${fmtNum(projected)} md). Reduce asset mandays or use Edit project mandays to adjust the quota.`;
 }
 
 export function validate(
@@ -139,62 +139,62 @@ export function validate(
   for (const a of drafts) {
     if (a.removed) continue;
     const e: string[] = [];
-    const label = a.name.trim() || "Asset baru";
-    if (!a.name.trim()) e.push("Nama asset wajib diisi.");
-    if (a.name.trim().length > 255) e.push("Nama asset maksimal 255 karakter.");
-    if (!ASSET_TYPES.some((type) => type === a.type)) e.push("Pilih tipe asset.");
+    const label = a.name.trim() || "New asset";
+    if (!a.name.trim()) e.push("Asset name is required.");
+    if (a.name.trim().length > 255) e.push("Asset name can be at most 255 characters.");
+    if (!ASSET_TYPES.some((type) => type === a.type)) e.push("Choose an asset type.");
     const previous = a.id == null ? undefined : server.find((saved) => saved.id === a.id);
     const checkAttributes = !previous || a.key === editedKey || !sameBody(body(previous), body(a));
     if (a.type === "mobile" && checkAttributes) {
       if (!["android", "ios"].includes(String(a.attributes?.platform ?? "")))
-        e.push("Pilih platform Android atau iOS.");
+        e.push("Choose the Android or iOS platform.");
       for (const key of ["package", "app_version"] as const) {
         const value = a.attributes?.[key];
         if (value != null && (typeof value !== "string" || value.trim().length > 255))
           e.push(
-            `${key === "package" ? "Package / Bundle ID" : "Versi aplikasi"} maksimal 255 karakter.`,
+            `${key === "package" ? "Package / Bundle ID" : "App version"} can be at most 255 characters.`,
           );
       }
     }
-    if (a.domain.trim().length > 255) e.push("Domain maksimal 255 karakter.");
+    if (a.domain.trim().length > 255) e.push("Domain can be at most 255 characters.");
     const ip = a.ip.trim();
     if (ip && !z.ipv4().safeParse(ip).success && !z.ipv6().safeParse(ip).success)
-      e.push("IP address tidak valid (contoh: 192.168.1.1).");
+      e.push("Invalid IP address (example: 192.168.1.1).");
     // Batasan BE: PUT /assets/:id menolak ip_address kosong, jadi IP yang sudah tersimpan tidak bisa dikosongkan.
     if (a.id != null && !ip && server.find((s) => s.id === a.id)?.ip.trim())
       e.push(
-        "IP address yang sudah tersimpan tidak bisa dikosongkan (batasan backend). Ganti dengan IP lain, atau hapus dan buat ulang asetnya.",
+        "A saved IP address cannot be emptied (backend limitation). Replace it with another IP, or delete and recreate the asset.",
       );
     const md = num(a.mandays);
-    if (!(md > 0)) e.push("Mandays asset harus lebih dari 0.");
+    if (!(md > 0)) e.push("Asset mandays must be more than 0.");
     const seen = new Set<number>();
     a.pentesters.forEach((p, i) => {
       const who = `Pentester ${i + 1}`;
-      if (p.pentesterId == null) e.push(`${who}: pilih pentester.`);
+      if (p.pentesterId == null) e.push(`${who}: choose a pentester.`);
       else if (seen.has(p.pentesterId))
-        e.push(`${who}: pentester yang sama sudah ditugaskan di asset ini.`);
+        e.push(`${who}: the same pentester is already assigned to this asset.`);
       else seen.add(p.pentesterId);
-      if (!p.start || !p.end) e.push(`${who}: tanggal mulai dan selesai wajib diisi.`);
+      if (!p.start || !p.end) e.push(`${who}: start and end dates are required.`);
       else if (p.end < p.start)
-        e.push(`${who}: tanggal selesai tidak boleh sebelum tanggal mulai.`);
+        e.push(`${who}: the end date cannot be before the start date.`);
       else if ((lo && p.start < lo) || (hi && p.end > hi))
-        e.push(`${who}: jadwal harus di dalam rentang proyek (${lo || "?"} s.d. ${hi || "?"}).`);
+        e.push(`${who}: the schedule must be within the project range (${lo || "?"} to ${hi || "?"}).`);
       if (p.md.trim() !== "") {
         const v = Number(p.md);
-        if (!(v > 0)) e.push(`${who}: mandays harus lebih dari 0 (kosongkan untuk otomatis).`);
+        if (!(v > 0)) e.push(`${who}: mandays must be more than 0 (leave empty for automatic).`);
         else if (Math.abs(v * 100 - Math.round(v * 100)) > 1e-6)
-          e.push(`${who}: mandays maksimal 2 angka di belakang koma.`);
+          e.push(`${who}: mandays can have at most 2 decimals.`);
       }
     });
     if (md > 0 && a.pentesters.length > 0) {
       const r = allocate(md, a.pentesters);
       if (r.remaining < 0)
         e.push(
-          `Total mandays pentester (${fmtNum(md - r.remaining)} md) melebihi mandays asset (${fmtNum(md)} md).`,
+          `Total pentester mandays (${fmtNum(md - r.remaining)} md) exceed the asset mandays (${fmtNum(md)} md).`,
         );
       else if (r.autoStarved)
         e.push(
-          "Tidak ada sisa mandays untuk pentester yang diatur otomatis. Kurangi angka manual atau isi semuanya manual.",
+          "No mandays left for pentesters set to automatic. Reduce the manual numbers or fill them all in manually.",
         );
     }
     if (e.length) out[a.key] = e.map((m) => `${label}: ${m}`);
@@ -369,7 +369,7 @@ export class CommitError extends Error {
     readonly done: number,
     readonly total: number,
   ) {
-    super(cause instanceof Error ? cause.message : "Gagal menyimpan");
+    super(cause instanceof Error ? cause.message : "Could not save");
   }
 }
 
@@ -385,7 +385,7 @@ export async function runOps(ops: Op[], api: PlanApi): Promise<Map<string, numbe
       else if (op.t === "mandays.update") await api.updateMandays(op.id, op.body);
       else {
         const id = "id" in op.asset ? op.asset.id : created.get(op.asset.key);
-        if (id == null) throw new Error("Asset baru belum tersimpan");
+        if (id == null) throw new Error("The new asset is not saved yet");
         await api.createMandays(id, op.body);
       }
     } catch (e) {

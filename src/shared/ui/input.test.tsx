@@ -42,7 +42,7 @@ function TestForm() {
           {(field) => <Input {...field} {...register("label")} />}
         </Field>
       </FieldGroup>
-      <Button type="submit">Simpan</Button>
+      <Button type="submit">Save</Button>
     </form>
   );
 }
@@ -111,7 +111,7 @@ describe("validasi form", () => {
     const user = userEvent.setup();
     render(<TestForm />);
 
-    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(screen.getByLabelText("Host")).toHaveFocus();

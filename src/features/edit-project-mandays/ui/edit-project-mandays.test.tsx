@@ -7,7 +7,7 @@ import { EditProjectMandays } from "./edit-project-mandays";
 
 vi.mock("@/entities/project", async (load) => ({ ...await load<typeof import("@/entities/project")>(), updateProjectMandays: vi.fn() }));
 const project: ProjectDetail = {
-  project_id: 7, project_name: "Audit jaringan", client_name: "Klien", pm_id: 3,
+  project_id: 7, project_name: "Audit jaringan", client_name: "Client", pm_id: 3,
   total_mandays: 30, projected_mandays: 50,
   status: { status_process_id: 10, status_name: "Done" }, resources: [], assets: [], mandays: [], stages: [],
 };
@@ -21,41 +21,41 @@ function mount(role = "project_manager", id = 3) {
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { cleanup(); useSession.getState().clear(); });
 
-describe("Edit mandays proyek", () => {
+describe("Edit project mandays", () => {
   it("PM mengubah jatah di Done dan memperbarui cache tanpa mengganti total asset", async () => {
     vi.mocked(updateProjectMandays).mockResolvedValue({ ...project, projected_mandays: 75.5 });
     const qc = mount();
-    fireEvent.click(screen.getByRole("button", { name: "Edit mandays proyek" }));
-    expect(screen.getByLabelText("Mandays proyek")).toHaveValue(50);
-    fireEvent.change(screen.getByLabelText("Mandays proyek"), { target: { value: "75.5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan mandays" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit project mandays" }));
+    expect(screen.getByLabelText("Project mandays")).toHaveValue(50);
+    fireEvent.change(screen.getByLabelText("Project mandays"), { target: { value: "75.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save mandays" }));
     await waitFor(() => expect(updateProjectMandays).toHaveBeenCalledWith(7, 75.5));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(qc.getQueryData(["project", 7])).toEqual(expect.objectContaining({ projected_mandays: 75.5, total_mandays: 30 }));
   });
   it.each(["", "20", "40.123"])("menolak isian %s sebelum mengirim perubahan", (value) => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Edit mandays proyek" }));
-    fireEvent.change(screen.getByLabelText("Mandays proyek"), { target: { value } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan mandays" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(/Isi mandays|Mandays proyek minimal/);
+    fireEvent.click(screen.getByRole("button", { name: "Edit project mandays" }));
+    fireEvent.change(screen.getByLabelText("Project mandays"), { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Save mandays" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Enter mandays|Project mandays must be at least/);
     expect(updateProjectMandays).not.toHaveBeenCalled();
   });
   it.each(["pentester", "technical_writer", "tech_lead", "super_admin"])("%s tidak mendapat kontrol edit PM", (role) => {
     mount(role);
-    expect(screen.queryByRole("button", { name: "Edit mandays proyek" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit project mandays" })).not.toBeInTheDocument();
   });
   it("PM lain tidak mendapat kontrol edit", () => {
     mount("project_manager", 4);
-    expect(screen.queryByRole("button", { name: "Edit mandays proyek" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit project mandays" })).not.toBeInTheDocument();
   });
   it("mempertahankan form dan nilai isian ketika server menolak", async () => {
     vi.mocked(updateProjectMandays).mockRejectedValue(new Error("Akses ditolak"));
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Edit mandays proyek" }));
-    fireEvent.change(screen.getByLabelText("Mandays proyek"), { target: { value: "70" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan mandays" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit project mandays" }));
+    fireEvent.change(screen.getByLabelText("Project mandays"), { target: { value: "70" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save mandays" }));
     expect(await screen.findByText("Akses ditolak")).toBeInTheDocument();
-    expect(screen.getByLabelText("Mandays proyek")).toHaveValue(70);
+    expect(screen.getByLabelText("Project mandays")).toHaveValue(70);
   });
 });

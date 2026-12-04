@@ -4,7 +4,7 @@
  * proyek, user, beban kerja, katalog, riwayat status). Fungsi murni agar mudah diuji.
  */
 import { addMonths, differenceInCalendarDays, format, startOfDay, startOfMonth } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import type { CatalogVulna } from "@/entities/catalog";
 import type { ProjectReport } from "@/entities/finding";
 import type { Project, ProjectStatus, ResourceLoad, StatusLog } from "@/entities/project";
@@ -103,7 +103,7 @@ export function monthlyTrend(
   const first = startOfMonth(addMonths(today, -(months - 1)));
   const buckets = Array.from({ length: months }, (_, i) => {
     const m = addMonths(first, i);
-    return { key: format(m, "yyyy-MM"), label: format(m, "MMM yy", { locale: idLocale }), started: 0, completed: 0 };
+    return { key: format(m, "yyyy-MM"), label: format(m, "MMM yy", { locale: dateLocale }), started: 0, completed: 0 };
   });
   const index = new Map(buckets.map((b, i) => [b.key, i]));
   for (const p of projects) {
@@ -205,7 +205,7 @@ const ROLE_ORDER = ["super_admin", "tech_lead", "project_manager", "pentester", 
 export function roleComposition(users: readonly User[]): { role: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const u of users) {
-    const r = u.role?.role_name ?? "lainnya";
+    const r = u.role?.role_name ?? "other";
     counts.set(r, (counts.get(r) ?? 0) + 1);
   }
   return [...counts.entries()]

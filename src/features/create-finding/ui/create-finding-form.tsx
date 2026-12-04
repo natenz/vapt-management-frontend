@@ -24,27 +24,27 @@ const schema = z
     ...applicationFindingSchema.shape,
     status: z.enum(FINDING_STATUSES),
     status_note: z.string().max(500),
-    asset_id: z.string().min(1, "Pilih asset"),
+    asset_id: z.string().min(1, "Select asset"),
     finding_code: z
       .string()
       .trim()
-      .max(30, "Kode maksimal 30 karakter")
-      .refine((v) => v === "" || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v), "Hanya huruf, angka, titik, garis bawah, dan strip")
+      .max(30, "Code can be at most 30 characters")
+      .refine((v) => v === "" || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v), "Only letters, numbers, dots, underscores and hyphens")
       .optional(),
     catalog_vulna_id: z.string().optional(),
-    custom_title: z.string().trim().min(1, "Isi judul finding").max(255),
+    custom_title: z.string().trim().min(1, "Enter the finding title").max(255),
     severity: z.string().optional(),
     // Dua isian CVSS: vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector). Panjang vector tidak
     // dipotong di input, jadi batasnya dicek di sini.
-    cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+    cvss_vector: z.string().max(2000, "CVSS vector can be at most 2000 characters"),
     cvss_base_score: z.string(),
     endpoint: z.string().optional(),
   })
   .superRefine((v, ctx) => {
     refineCvss(v, ctx);
-    if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Isi alasan finding ditutup dengan catatan" });
+    if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Enter why the finding is closed with a note" });
     const fromCatalog = Boolean(v.catalog_vulna_id);
-    if (!fromCatalog && !v.severity) ctx.addIssue({ code: "custom", path: ["severity"], message: "Pilih severity" });
+    if (!fromCatalog && !v.severity) ctx.addIssue({ code: "custom", path: ["severity"], message: "Select severity" });
   });
 type Values = z.infer<typeof schema>;
 
@@ -109,18 +109,18 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["findings", id] });
-      notify.success("Finding dicatat");
+      notify.success("Finding recorded");
       onSuccess();
     },
   });
 
   return (
     <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-5">
-      {mutation.error ? <Alert tone="error" title="Gagal menyimpan finding">{mutation.error.message}</Alert> : null}
-      {savedFinding && mutation.error ? <Alert tone="info" title="Finding sudah tersimpan" compact>Foto yang gagal diunggah masih ada di sini. Klik Coba unggah lagi untuk melanjutkan tanpa membuat finding baru.</Alert> : null}
+      {mutation.error ? <Alert tone="error" title="Could not save the finding">{mutation.error.message}</Alert> : null}
+      {savedFinding && mutation.error ? <Alert tone="info" title="The finding is already saved" compact>Photos that failed to upload are still here. Click Retry upload to continue without creating a new finding.</Alert> : null}
       <fieldset disabled={mutation.isPending || Boolean(savedFinding)} className="flex min-w-0 flex-col gap-4">
         <FieldGroup>
-          <Field label="Asset" error={errors.asset_id?.message} helper={isPentester && assets.length === 0 ? "Belum ada asset yang ditugaskan ke kamu di proyek ini. Minta PM menugaskan lewat Assign Pentester." : "Pilih asset untuk menampilkan field sesuai tipe Mobile, Web/API, atau Network/Infra."}>
+          <Field label="Asset" error={errors.asset_id?.message} helper={isPentester && assets.length === 0 ? "No asset is assigned to you in this project yet. Ask the PM to assign you through Assign Pentester." : "Select an asset to show the fields for Mobile, Web/API, or Network/Infra."}>
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("asset_id", { onChange: (event) => {
                 const asset = assets.find((a) => String(a.assets_id) === event.target.value);
@@ -138,7 +138,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 setValue("status", "open");
                 setValue("status_note", "");
               } })}>
-                <option value="" disabled>Pilih asset</option>
+                <option value="" disabled>Select asset</option>
                 {assets.map((a) => (
                   <option key={a.assets_id} value={a.assets_id}>
                     {a.asset_name} — {assetTypeLabel(a.asset_type)}
@@ -148,7 +148,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             )}
           </Field>
           {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-          <Field label="Category" helper={`Pilih kategori dari catalog. Severity, CVSS, deskripsi, dan rekomendasi terisi otomatis dan bisa kamu ubah. Isi judul finding secara terpisah.${assetKind ? ` Yang tampil: entri untuk ${CATALOG_TYPE_LABEL[assetKind]} dan semua tipe.` : ""}`}>
+          <Field label="Category" helper={`Choose a category from the catalog. Severity, CVSS, description, and recommendation fill in automatically and you can change them. Enter the finding title separately.${assetKind ? ` Showing: entries for ${CATALOG_TYPE_LABEL[assetKind]} and all types.` : ""}`}>
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("catalog_vulna_id", { onChange: (event) => {
                 const selected = approvedCatalog.find((item) => String(item.vulna_id) === event.target.value);
@@ -163,25 +163,25 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                   if (!getValues("recommendation")?.trim() && selected.remediation_recommendation) setValue("recommendation", selected.remediation_recommendation);
                 }
               } })}>
-                <option value="">Tanpa category</option>
+                <option value="">No category</option>
                 {categoryOptions.map((c) => (<option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>))}
               </select>
             )}
           </Field>
-          <Field label={network ? "Findings Code" : "Kode finding"} error={errors.finding_code?.message} helper="Dibuat otomatis: kode proyek, huruf severity, lalu nomor urut (contoh SKD-H-001). Cuma Technical Writer yang bisa mengubahnya.">
-            {(f) => <Input placeholder="Otomatis" autoComplete="off" readOnly={!canEditCode} {...f} {...register("finding_code")} />}
+          <Field label={network ? "Findings Code" : "Finding code"} error={errors.finding_code?.message} helper="Generated automatically: project code, severity letter, then a sequence number (e.g. SKD-H-001). Only the Technical Writer can change it.">
+            {(f) => <Input placeholder="Automatic" autoComplete="off" readOnly={!canEditCode} {...f} {...register("finding_code")} />}
           </Field>
-          <Field label={detailed ? "Vulnerability Name" : "Judul finding"} error={errors.custom_title?.message}>{(f) => <Input {...f} {...register("custom_title")} />}</Field>
+          <Field label={detailed ? "Vulnerability Name" : "Finding title"} error={errors.custom_title?.message}>{(f) => <Input {...f} {...register("custom_title")} />}</Field>
           {detailed ? <>
-            <Field label="Status Pentest" helper={!canSetStatus ? "Status awal Terbuka. Perubahan status mengikuti tahap pengujian proyek." : undefined}>{(f) => <select {...f} className={selectClass} {...register("status")} disabled={!canSetStatus}>
-              <option value="open">Terbuka</option><option value="closed">Ditutup</option><option value="closed_with_note">Ditutup dengan catatan</option>
+            <Field label="Pentest Status" helper={!canSetStatus ? "The initial status is Open. Status changes follow the project's testing stage." : undefined}>{(f) => <select {...f} className={selectClass} {...register("status")} disabled={!canSetStatus}>
+              <option value="open">Open</option><option value="closed">Closed</option><option value="closed_with_note">Closed with note</option>
             </select>}</Field>
-            {watch("status") === "closed_with_note" ? <Field label="Alasan penutupan" error={errors.status_note?.message}>{(f) => <Textarea {...f} maxLength={500} {...register("status_note")} />}</Field> : null}
+            {watch("status") === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(f) => <Textarea {...f} maxLength={500} {...register("status_note")} />}</Field> : null}
           </> : null}
           <Field label="Severity" error={errors.severity?.message}>
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("severity")}>
-                <option value="" disabled>Pilih severity</option>
+                <option value="" disabled>Select severity</option>
                 {SEVERITIES.map((s) => (<option key={s} value={s}>{s}</option>))}
               </select>
             )}
@@ -195,13 +195,13 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
             onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
           />
-          {network ? <NetworkFindingFields register={register} errors={errors} /> : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} /> : <Field label="Endpoint" helper="Contoh: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>}
+          {network ? <NetworkFindingFields register={register} errors={errors} /> : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} /> : <Field label="Endpoint" helper="Example: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>}
         </FieldGroup>
       </fieldset>
       <EvidenceUploader label={detailed ? "Screenshot / Evidence" : undefined} files={photos} onChange={setPhotos} disabled={mutation.isPending} />
       <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" onClick={onCancel} disabled={mutation.isPending}>Batal</Button>
-        <Button type="submit" variant="solid" loading={mutation.isPending}>{savedFinding ? "Coba unggah lagi" : "Simpan finding"}</Button>
+        <Button type="button" onClick={onCancel} disabled={mutation.isPending}>Cancel</Button>
+        <Button type="submit" variant="solid" loading={mutation.isPending}>{savedFinding ? "Retry upload" : "Save finding"}</Button>
       </div>
     </form>
   );

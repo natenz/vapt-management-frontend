@@ -3,7 +3,7 @@ import { NETWORK_TEXT_FIELDS } from "../model/network-finding";
 
 export function NetworkFindingDetails({ finding }: { finding: Finding }) {
   const rows = [
-    ["Nama Perangkat", finding.device_name || finding.asset?.asset_name],
+    ["Device Name", finding.device_name || finding.asset?.asset_name],
     ["IP", finding.ip_address || finding.asset?.ip_address],
     ...NETWORK_TEXT_FIELDS.map(([key, label]) => [label, finding[key]]),
     ["CWE", finding.cwe],

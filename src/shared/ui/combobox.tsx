@@ -34,7 +34,7 @@ type Props = {
   "aria-describedby"?: string;
 };
 
-export function Combobox({ id, options, onSelect, placeholder = "Ketik untuk mencari", emptyText = "Tidak ada hasil", ...aria }: Props) {
+export function Combobox({ id, options, onSelect, placeholder = "Type to search", emptyText = "No results", ...aria }: Props) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);

@@ -27,33 +27,33 @@ export function HolidayTab({ canManage }: { canManage: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-body-sm text-ink-muted">
-        Sabtu dan Minggu otomatis bukan hari kerja. Hari libur di sini mengurangi hari kerja efektif semua pentester dan diarsir di kalender.
+        Saturdays and Sundays are never working days. Holidays here reduce every pentester's effective working days and are shaded in the calendar.
       </p>
       {canManage ? <AddHolidayForm /> : null}
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" aria-label="Tahun sebelumnya" onClick={() => setYear(year - 1)}>
+        <Button type="button" variant="outline" aria-label="Previous year" onClick={() => setYear(year - 1)}>
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
         <span className="min-w-16 text-center text-title-sm text-ink tabular-nums">{year}</span>
-        <Button type="button" variant="outline" aria-label="Tahun berikutnya" onClick={() => setYear(year + 1)}>
+        <Button type="button" variant="outline" aria-label="Next year" onClick={() => setYear(year + 1)}>
           <ChevronRight className="size-4" aria-hidden />
         </Button>
       </div>
       {holidays.error ? (
-        <Alert tone="error" title="Hari libur belum bisa dimuat">
+        <Alert tone="error" title="Holidays could not be loaded">
           {holidays.error.message}
         </Alert>
       ) : holidays.isLoading ? (
         <Skeleton className="h-32" />
       ) : (holidays.data ?? []).length === 0 ? (
-        <EmptyState icon={<CalendarOff />} title={`Belum ada hari libur di ${year}`} description="Tambahkan hari libur nasional atau internal di sini." />
+        <EmptyState icon={<CalendarOff />} title={`No holidays yet in ${year}`} description="Add national or internal holidays here." />
       ) : (
-        <Table boxed aria-label={`Hari libur ${year}`}>
+        <Table boxed aria-label={`Holidays ${year}`}>
           <TableHeader>
             <TableRow>
-              <TableHead>Tanggal</TableHead>
-              <TableHead>Nama</TableHead>
-              {canManage ? <TableHead>Aksi</TableHead> : null}
+              <TableHead>Date</TableHead>
+              <TableHead>Name</TableHead>
+              {canManage ? <TableHead>Actions</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>

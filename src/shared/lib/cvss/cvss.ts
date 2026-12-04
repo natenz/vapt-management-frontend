@@ -66,13 +66,13 @@ const clip = (s: string) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
 /** Mengurai vektor lengkap berawalan `CVSS:<versi>/`. Semua metrik dasar wajib ada dan bernilai sah. */
 export function parseCvssVector(input: string): CvssParseResult {
   const text = input.trim();
-  if (!text) return fail("Vektor kosong.");
+  if (!text) return fail("Empty vector.");
   const parts = text.split("/");
   const head = parts[0] ?? "";
-  if (!head.startsWith("CVSS:")) return fail(`Vektor harus diawali CVSS:3.1/ (atau CVSS:3.0/, CVSS:4.0/), bukan "${clip(head)}".`);
+  if (!head.startsWith("CVSS:")) return fail(`The vector must start with CVSS:3.1/ (or CVSS:3.0/, CVSS:4.0/), not "${clip(head)}".`);
   const version = head.slice("CVSS:".length);
   if (version !== "3.0" && version !== "3.1" && version !== "4.0") {
-    return fail(`Versi CVSS ${clip(version)} tidak didukung, pakai 3.0, 3.1, atau 4.0.`);
+    return fail(`CVSS version ${clip(version)} is not supported, use 3.0, 3.1, or 4.0.`);
   }
   const base = DEFINITIONS[version];
 
@@ -81,17 +81,17 @@ export function parseCvssVector(input: string): CvssParseResult {
     const at = pair.indexOf(":");
     const code = at < 0 ? pair : pair.slice(0, at);
     const value = at < 0 ? "" : pair.slice(at + 1);
-    if (!code || !value) return fail(`Metrik "${clip(pair)}" tidak berbentuk KODE:NILAI.`);
-    if (seen.has(code)) return fail(`Metrik ${clip(code)} muncul lebih dari sekali.`);
+    if (!code || !value) return fail(`Metric "${clip(pair)}" is not in CODE:VALUE form.`);
+    if (seen.has(code)) return fail(`Metric ${clip(code)} appears more than once.`);
     const def = base.find((d) => d.code === code);
     if (def && !def.values.some((x) => x.code === value)) {
-      return fail(`Nilai "${clip(value)}" tidak valid untuk metrik ${code} di CVSS ${version}.`);
+      return fail(`Value "${clip(value)}" is not valid for metric ${code} in CVSS ${version}.`);
     }
     seen.set(code, value);
   }
 
   const missing = base.filter((d) => !seen.has(d.code)).map((d) => d.code);
-  if (missing.length > 0) return fail(`Metrik dasar yang belum ada: ${missing.join(", ")}.`);
+  if (missing.length > 0) return fail(`Missing base metrics: ${missing.join(", ")}.`);
 
   const metrics: Record<string, string> = {};
   const baseCodes = new Set(base.map((d) => d.code));

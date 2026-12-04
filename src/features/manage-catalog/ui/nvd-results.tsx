@@ -23,15 +23,15 @@ export function NvdResults({ pending, error, result, selectedKey, onPick, onCopy
   const name = useId();
   return (
     <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
-      {pending ? <p className="text-body-sm text-ink-secondary">Mengambil dari NVD…</p> : null}
+      {pending ? <p className="text-body-sm text-ink-secondary">Fetching from NVD…</p> : null}
       {error ? <Alert tone="error" compact title={error} /> : null}
       {result?.stale ? (
-        <Alert tone="warning" compact title={`NVD tidak bisa dihubungi. Menampilkan salinan tanggal ${fmtDate(result.fetched_at)}.`} />
+        <Alert tone="warning" compact title={`NVD cannot be reached. Showing the copy from ${fmtDate(result.fetched_at)}.`} />
       ) : null}
-      {result && result.options.length === 0 ? <p className="text-body-sm text-ink-secondary">NVD belum memberi penilaian CVSS untuk CVE ini.</p> : null}
+      {result && result.options.length === 0 ? <p className="text-body-sm text-ink-secondary">NVD has not scored this CVE yet.</p> : null}
       {result && result.options.length > 0 ? (
         <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-2 text-caption text-ink-muted">{`${result.options.length} penilaian ditemukan. Pilih salah satu.`}</legend>
+          <legend className="mb-2 text-caption text-ink-muted">{`${result.options.length} assessments found. Pick one.`}</legend>
           {result.options.map((o) => {
             const key = optionKey(o);
             const checked = key === selectedKey;
@@ -57,9 +57,9 @@ export function NvdResults({ pending, error, result, selectedKey, onPick, onCopy
       {result?.description ? (
         <div className="flex flex-col gap-2 rounded-sm border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-caption text-ink-secondary">{["Deskripsi NVD (Inggris)", result.cwes.join(", ")].filter(Boolean).join(" · ")}</p>
+            <p className="text-caption text-ink-secondary">{["NVD description (English)", result.cwes.join(", ")].filter(Boolean).join(" · ")}</p>
             <Button type="button" variant="outline" className="h-8 px-2.5 text-xs" disabled={copied} onClick={onCopyDescription}>
-              Salin ke deskripsi
+              Copy to description
             </Button>
           </div>
           <p className="line-clamp-3 text-caption text-ink-muted">{result.description}</p>

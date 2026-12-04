@@ -38,7 +38,7 @@ export function PentesterScheduleWarnings({ index, projectId, pentesterId, start
   const warnings = check.data?.warnings ?? [];
   if (warnings.length === 0) return null;
   return (
-    <ul aria-label={`Peringatan jadwal pentester ${index}`} className="flex flex-col gap-1 rounded-sm bg-warning-bg px-2.5 py-2 text-caption text-warning">
+    <ul aria-label={`Pentester schedule warnings ${index}`} className="flex flex-col gap-1 rounded-sm bg-warning-bg px-2.5 py-2 text-caption text-warning">
       {warnings.map((w, i) => (
         <li key={`${w.code}-${i}`} className="flex items-start gap-1.5">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />

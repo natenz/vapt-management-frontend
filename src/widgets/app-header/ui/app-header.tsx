@@ -24,8 +24,8 @@ export function AppHeader() {
   const { pathname } = useLocation();
   const roleName = user?.role?.role_name;
   const items = navFor(roleName);
-  const roleLabel = isRole(roleName) ? ROLE_LABEL[roleName] : "Pengguna";
-  const name = user?.profile?.full_name ?? user?.username ?? "Pengguna";
+  const roleLabel = isRole(roleName) ? ROLE_LABEL[roleName] : "User";
+  const name = user?.profile?.full_name ?? user?.username ?? "User";
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -64,7 +64,7 @@ export function AppHeader() {
       </span>
       <ThemeToggle />
       <DropdownMenu>
-        <DropdownMenuTrigger aria-label="Menu akun" className="shrink-0 rounded-full focus-ring">
+        <DropdownMenuTrigger aria-label="Account menu" className="shrink-0 rounded-full focus-ring">
           <Avatar size="sm">
             <AvatarFallback>{initials || "PG"}</AvatarFallback>
           </Avatar>
@@ -77,7 +77,7 @@ export function AppHeader() {
             className={cn(isAccountActive && "bg-surface-subtle font-medium text-brand")}
           >
             <UserCog className="size-4" aria-hidden />
-            Akun Saya
+            My Account
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -88,7 +88,7 @@ export function AppHeader() {
             }}
           >
             <LogOut className="size-4" aria-hidden />
-            Keluar
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

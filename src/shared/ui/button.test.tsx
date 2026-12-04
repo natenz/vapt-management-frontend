@@ -29,7 +29,7 @@ describe("Button", () => {
 
     // Ikon hilang, diganti spinner — jumlah ikon tetap sama, jadi lebar tidak berubah.
     expect(screen.queryByTestId("trailing-icon")).not.toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Memuat" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(container.querySelectorAll("svg")).toHaveLength(iconsAtRest);
   });
 

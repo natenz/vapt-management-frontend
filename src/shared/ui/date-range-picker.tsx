@@ -15,7 +15,7 @@ import {
   subMonths,
   subYears,
 } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { formatDateRangeLabel, type DateRange } from "@/shared/lib/date-range";
 import { cn } from "@/shared/lib/cn";
@@ -38,33 +38,33 @@ const lastDay = (d: Date) => startOfDay(endOfMonth(d));
 const PRESETS: RangePreset[] = [
   {
     id: "this-month",
-    label: "Bulan ini",
+    label: "This month",
     getRange: (t) => ({ start: startOfMonth(t), end: lastDay(t) }),
   },
   {
     id: "last-3-months",
-    label: "3 bulan terakhir",
+    label: "Last 3 months",
     getRange: (t) => ({ start: startOfMonth(subMonths(t, 2)), end: lastDay(t) }),
   },
   {
     id: "last-6-months",
-    label: "6 bulan terakhir",
+    label: "Last 6 months",
     getRange: (t) => ({ start: startOfMonth(subMonths(t, 5)), end: lastDay(t) }),
   },
   {
     id: "last-12-months",
-    label: "12 bulan terakhir",
+    label: "Last 12 months",
     getRange: (t) => ({ start: startOfMonth(subMonths(t, 11)), end: lastDay(t) }),
   },
   {
     id: "this-year",
-    label: "Tahun ini",
+    label: "This year",
     getRange: (t) => ({ start: startOfYear(t), end: startOfDay(endOfYear(t)) }),
     accent: true,
   },
   {
     id: "last-year",
-    label: "Tahun lalu",
+    label: "Last year",
     getRange: (t) => {
       const y = subYears(t, 1);
       return { start: startOfYear(y), end: startOfDay(endOfYear(y)) };
@@ -72,7 +72,7 @@ const PRESETS: RangePreset[] = [
   },
 ];
 
-const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const sameRange = (a: DateRange, b: DateRange) =>
   isSameDay(a.start, b.start) && isSameDay(a.end, b.end);
@@ -117,7 +117,7 @@ export function DateRangePicker({ value, onChange, onClose }: DateRangePickerPro
     <div className="flex flex-col gap-3 sm:flex-row">
       {/* Preset rentang cepat */}
       <ul
-        aria-label="Rentang cepat"
+        aria-label="Quick ranges"
         className="grid grid-cols-2 gap-1 border-b border-border pb-3 sm:flex sm:w-36 sm:flex-col sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0"
       >
         {PRESETS.map((preset) => {
@@ -148,21 +148,21 @@ export function DateRangePicker({ value, onChange, onClose }: DateRangePickerPro
       <div className="flex w-64 flex-col gap-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <NavButton label="Tahun sebelumnya" onClick={() => setViewMonth((m) => subYears(m, 1))}>
+            <NavButton label="Previous year" onClick={() => setViewMonth((m) => subYears(m, 1))}>
               <ChevronsLeft className="size-4" aria-hidden />
             </NavButton>
-            <NavButton label="Bulan sebelumnya" onClick={() => setViewMonth((m) => subMonths(m, 1))}>
+            <NavButton label="Previous month" onClick={() => setViewMonth((m) => subMonths(m, 1))}>
               <ChevronLeft className="size-4" aria-hidden />
             </NavButton>
           </div>
           <span aria-live="polite" className="text-xs font-normal text-ink">
-            {format(viewMonth, "MMMM yyyy", { locale: idLocale })}
+            {format(viewMonth, "MMMM yyyy", { locale: dateLocale })}
           </span>
           <div className="flex items-center">
-            <NavButton label="Bulan berikutnya" onClick={() => setViewMonth((m) => addMonths(m, 1))}>
+            <NavButton label="Next month" onClick={() => setViewMonth((m) => addMonths(m, 1))}>
               <ChevronRight className="size-4" aria-hidden />
             </NavButton>
-            <NavButton label="Tahun berikutnya" onClick={() => setViewMonth((m) => addYears(m, 1))}>
+            <NavButton label="Next year" onClick={() => setViewMonth((m) => addYears(m, 1))}>
               <ChevronsRight className="size-4" aria-hidden />
             </NavButton>
           </div>
@@ -204,7 +204,7 @@ export function DateRangePicker({ value, onChange, onClose }: DateRangePickerPro
               >
                 <button
                   type="button"
-                  aria-label={format(day, "d MMMM yyyy", { locale: idLocale })}
+                  aria-label={format(day, "d MMMM yyyy", { locale: dateLocale })}
                   aria-pressed={isEdge}
                   onClick={() => handleDayClick(day)}
                   onMouseEnter={() => setHoverDate(day)}
@@ -225,7 +225,7 @@ export function DateRangePicker({ value, onChange, onClose }: DateRangePickerPro
 
         <p className="border-t border-border pt-2 text-[11px] text-ink-muted">
           {draftStart
-            ? `Mulai ${format(draftStart, "d MMM yyyy", { locale: idLocale })}, pilih tanggal akhir`
+            ? `Start ${format(draftStart, "d MMM yyyy", { locale: dateLocale })}, pick the end date`
             : formatDateRangeLabel(value)}
         </p>
       </div>

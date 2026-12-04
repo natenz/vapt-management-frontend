@@ -12,6 +12,8 @@ import { TeamSidebar } from "@/widgets/project-team-sidebar";
 import { advanceBlockReason, NEXT, projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
 import { ProjectScopeCard } from "./scope-card";
+import { projectStatusLabel } from "@/shared/lib/status-label";
+import { plural } from "@/shared/lib/plural";
 
 /** Tab Ringkasan: angka pokok proyek, stage yang berjalan, serta tim dan mandays-nya. */
 export function ProjectSummaryTab() {
@@ -59,7 +61,7 @@ export function ProjectSummaryTab() {
         <div className="flex flex-col gap-1.5 bg-surface p-4">
           <dt className="flex items-center gap-1.5 text-caption text-ink-muted">
             <CalendarRange className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span>Rentang tanggal</span>
+            <span>Date range</span>
           </dt>
           <dd className="text-title-sm text-ink tabular">{fmtRange(p.start_date, p.end_date)}</dd>
         </div>
@@ -76,7 +78,7 @@ export function ProjectSummaryTab() {
                 <button
                   type="button"
                   className="group inline-flex items-center gap-2 rounded-xs -ml-1 px-1 py-0.5 text-left transition-colors hover:bg-surface-subtle focus-ring"
-                  aria-label={`Lihat profil Project Manager ${pmProfile.name}`}
+                  aria-label={`View Project Manager profile ${pmProfile.name}`}
                 >
                   <Avatar size="sm" className="size-6 text-[10px] shrink-0 border border-border">
                     <AvatarFallback className="text-[10px] font-normal bg-surface-subtle text-ink">
@@ -103,11 +105,11 @@ export function ProjectSummaryTab() {
         <div className="flex flex-col gap-1.5 bg-surface p-4">
           <dt className="flex items-center gap-1.5 text-caption text-ink-muted">
             <Clock className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span>Mandays proyek</span>
+            <span>Project mandays</span>
           </dt>
           <dd className="flex flex-col gap-1.5">
-            <span className="text-title-sm text-ink tabular">{p.projected_mandays > 0 ? `${p.projected_mandays} md` : "Belum ditetapkan"}</span>
-            <span className="text-caption text-ink-muted">Terpakai asset: <span className="tabular">{p.total_mandays} md</span></span>
+            <span className="text-title-sm text-ink tabular">{p.projected_mandays > 0 ? `${p.projected_mandays} md` : "Not set"}</span>
+            <span className="text-caption text-ink-muted">Used by assets: <span className="tabular">{p.total_mandays} md</span></span>
             <EditProjectMandays project={p} />
           </dd>
         </div>
@@ -116,18 +118,18 @@ export function ProjectSummaryTab() {
         <div className="flex flex-col gap-1.5 bg-surface p-4">
           <dt className="flex items-center gap-1.5 text-caption text-ink-muted">
             <Layers className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span>Asset & Anggota tim</span>
+            <span>Assets & Team Members</span>
           </dt>
           <dd className="flex flex-wrap items-center justify-between gap-2 mt-0.5">
             <span className="text-body-sm font-normal text-ink tabular">
-              {(p.assets ?? []).length} asset · {teamProfiles.length} orang
+              {plural((p.assets ?? []).length, "asset")} · {plural(teamProfiles.length, "person", "people")}
             </span>
             {teamProfiles.length > 0 ? (
               <TeamResourcesPopover members={teamProfiles}>
                 <button
                   type="button"
                   className="group inline-flex items-center gap-1 rounded-xs -mr-1 px-1.5 py-0.5 text-left transition-colors hover:bg-surface-subtle focus-ring"
-                  aria-label="Lihat profil anggota tim proyek"
+                  aria-label="View project team profiles"
                 >
                   <div className="flex items-center -space-x-1.5 overflow-hidden">
                     {teamProfiles.slice(0, 3).map((m, i) => (
@@ -135,7 +137,7 @@ export function ProjectSummaryTab() {
                         key={m.id ?? i}
                         size="sm"
                         className="size-5 text-[9px] shrink-0 border border-surface"
-                        title={`${m.name} (${m.role ?? "Anggota"})`}
+                        title={`${m.name} (${m.role ?? "Members"})`}
                       >
                         <AvatarFallback className="text-[9px] font-normal bg-surface-subtle text-ink">
                           {m.initials}
@@ -161,30 +163,30 @@ export function ProjectSummaryTab() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
-          <section aria-label="Stage proyek" className="flex flex-col gap-5 rounded-md border border-border bg-surface p-6">
+          <section aria-label="Project stage" className="flex flex-col gap-5 rounded-md border border-border bg-surface p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-title-md text-ink">Stage proyek</h2>
+              <h2 className="text-title-md text-ink">Project stage</h2>
               <span className="text-body-sm text-ink-muted">
-                {statusIndex < 2 ? `${current}: belum kickoff` : `Hari ini ${fmtDate(new Date().toISOString())}`}
+                {statusIndex < 2 ? `${current}: not kicked off yet` : `Today ${fmtDate(new Date().toISOString())}`}
               </span>
             </div>
-            <Progress value={(statusIndex / (PROJECT_STATUSES.length - 1)) * 100} aria-label="Kemajuan proyek" />
+            <Progress value={(statusIndex / (PROJECT_STATUSES.length - 1)) * 100} aria-label="Project progress" />
             <Stepper
-              steps={PROJECT_STATUSES.map((s) => ({ id: s, label: s }))}
+              steps={PROJECT_STATUSES.map((s) => ({ id: s, label: projectStatusLabel(s) }))}
               currentIndex={statusIndex}
               allDone={current === "Done"}
             />
             {late ? (
-              <Alert tone="warning" title={`Stage ${current} melewati jadwal`}>
-                Seharusnya selesai {fmtDate(late)}.{" "}
+              <Alert tone="warning" title={`Stage ${current} behind schedule`}>
+                Should have finished {fmtDate(late)}.{" "}
                 {next?.auto && blockReason
-                  ? `Belum bisa maju otomatis: ${blockReason}`
-                  : "Stage ini menunggu tindakan manual, jadi tidak maju otomatis."}
+                  ? `Cannot advance automatically yet: ${blockReason}`
+                  : "This stage waits for a manual action, so it does not advance automatically."}
               </Alert>
             ) : null}
           </section>
           <ProjectScopeCard project={p} />
-          <span className="text-caption text-ink-muted">{p.updated_at ? `Diperbarui ${fmtDate(p.updated_at)}` : ""}</span>
+          <span className="text-caption text-ink-muted">{p.updated_at ? `Updated ${fmtDate(p.updated_at)}` : ""}</span>
         </div>
         <TeamSidebar project={p} />
       </div>

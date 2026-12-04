@@ -61,20 +61,20 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
     const u = userEvent.setup();
     expect(screen.getByRole("option", { name: "Web App" })).toBeInTheDocument();
     expect(screen.getByLabelText("Domain")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Platform mobile")).not.toBeInTheDocument();
-    await u.selectOptions(screen.getByLabelText("Tipe asset"), "api");
-    expect(screen.getByText("URL dasar API")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile platform")).not.toBeInTheDocument();
+    await u.selectOptions(screen.getByLabelText("Asset type"), "api");
+    expect(screen.getByText("API base URL")).toBeInTheDocument();
     expect(screen.getByLabelText("IP address")).toBeInTheDocument();
-    await u.selectOptions(screen.getByLabelText("Tipe asset"), "network");
+    await u.selectOptions(screen.getByLabelText("Asset type"), "network");
     expect(screen.getByText("Hostname / domain")).toBeInTheDocument();
     expect(screen.getByLabelText("IP address")).toBeInTheDocument();
-    await u.selectOptions(screen.getByLabelText("Tipe asset"), "mobile");
+    await u.selectOptions(screen.getByLabelText("Asset type"), "mobile");
     expect(screen.queryByLabelText("Domain")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("IP address")).not.toBeInTheDocument();
-    await u.selectOptions(screen.getByLabelText("Platform mobile"), "ios");
+    await u.selectOptions(screen.getByLabelText("Mobile platform"), "ios");
     await u.type(screen.getByLabelText("Package / Bundle ID"), "id.test.app");
-    await u.type(screen.getByLabelText("Versi aplikasi"), "2.1");
-    await u.click(screen.getByRole("button", { name: "Terapkan perubahan" }));
+    await u.type(screen.getByLabelText("App version"), "2.1");
+    await u.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(onApply).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "mobile",
@@ -89,20 +89,20 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
       workdays: 3,
       warnings: [
         { code: "other_project", dates: ["2026-12-03"], project_name: "" },
-        { code: "exceeds_workdays", message: "4 MD melebihi 3 hari kerja efektif" },
+        { code: "exceeds_workdays", message: "4 MD is more than 3 effective working days" },
       ],
     });
   });
 
   it("tanggal per pentester bisa diubah di dalam rentang proyek", async () => {
     const onApply = renderDialog();
-    const start = screen.getByLabelText("Mulai pentester 1");
+    const start = screen.getByLabelText("Pentester start 1");
     expect(start).toHaveValue("2026-12-01");
     expect(start).toHaveAttribute("min", "2026-12-01");
-    expect(screen.getByLabelText("Selesai pentester 1")).toHaveAttribute("max", "2026-12-31");
-    await userEvent.clear(screen.getByLabelText("Selesai pentester 1"));
-    await userEvent.type(screen.getByLabelText("Selesai pentester 1"), "2026-12-04");
-    await userEvent.click(screen.getByRole("button", { name: "Terapkan perubahan" }));
+    expect(screen.getByLabelText("Pentester end 1")).toHaveAttribute("max", "2026-12-31");
+    await userEvent.clear(screen.getByLabelText("Pentester end 1"));
+    await userEvent.type(screen.getByLabelText("Pentester end 1"), "2026-12-04");
+    await userEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(onApply).toHaveBeenCalledWith(
       expect.objectContaining({
         pentesters: [expect.objectContaining({ start: "2026-12-01", end: "2026-12-04" })],
@@ -112,11 +112,11 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
 
   it("menampilkan peringatan bentrok dari BE tanpa memblokir simpan", async () => {
     const onApply = renderDialog();
-    const warnings = await screen.findByRole("list", { name: "Peringatan jadwal pentester 1" });
+    const warnings = await screen.findByRole("list", { name: "Pentester schedule warnings 1" });
     expect(
-      within(warnings).getByText("Bentrok dengan proyek lain pada 3 Des 2026"),
+      within(warnings).getByText("Conflicts with another project on 3 Dec 2026"),
     ).toBeInTheDocument();
-    expect(within(warnings).getByText("4 MD melebihi 3 hari kerja efektif")).toBeInTheDocument();
+    expect(within(warnings).getByText("4 MD is more than 3 effective working days")).toBeInTheDocument();
     expect(api.checkSchedule).toHaveBeenCalledWith({
       pentester_id: 5,
       from: "2026-12-01",
@@ -125,7 +125,7 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
       project_id: 9,
       exclude_mandays_id: 11,
     });
-    await userEvent.click(screen.getByRole("button", { name: "Terapkan perubahan" }));
+    await userEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     await waitFor(() => expect(onApply).toHaveBeenCalled());
   });
 });

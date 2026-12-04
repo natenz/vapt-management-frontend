@@ -21,7 +21,7 @@ function Harness({ vector = "", score = "", severity, legacyText, disabled, scor
 }
 const state = () => JSON.parse(screen.getByTestId("state").textContent ?? "{}") as { vector: string; score: string };
 const vectorInput = () => screen.getByLabelText("CVSS");
-const openCalculator = () => userEvent.click(screen.getByRole("button", { name: "Kalkulator" }));
+const openCalculator = () => userEvent.click(screen.getByRole("button", { name: "Calculator" }));
 const select = (name: string) => screen.getByLabelText(name) as HTMLSelectElement;
 
 afterEach(cleanup);
@@ -29,26 +29,26 @@ afterEach(cleanup);
 describe("CvssInput: vektor v3.x", () => {
   it("menampilkan skor dan rating hasil hitungan, tanpa kolom skor manual", () => {
     render(<Harness vector={V31} />);
-    expect(screen.getByText(/Skor 8\.1 · High/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Skor CVSS")).not.toBeInTheDocument();
+    expect(screen.getByText(/Score 8\.1 · High/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("CVSS score")).not.toBeInTheDocument();
   });
 
   it("vektor yang ditempel dengan spasi dan baris baru tetap terbaca", () => {
     render(<Harness />);
     fireEvent.change(vectorInput(), { target: { value: " CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N\n" } });
-    expect(screen.getByText(/Skor 8\.1 · High/)).toBeInTheDocument();
+    expect(screen.getByText(/Score 8\.1 · High/)).toBeInTheDocument();
   });
 
   it("nilai 0 ditampilkan sebagai skor 0.0 dengan rating None", () => {
     render(<Harness vector="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N" />);
-    expect(screen.getByText(/Skor 0\.0 · None/)).toBeInTheDocument();
+    expect(screen.getByText(/Score 0\.0 · None/)).toBeInTheDocument();
   });
 });
 
 describe("CvssInput: kalkulator", () => {
   it("tertutup di awal, dibuka dengan tombol Kalkulator, lalu 8 pilihan membangun vektor v3.1", async () => {
     render(<Harness />);
-    const toggle = screen.getByRole("button", { name: "Kalkulator" });
+    const toggle = screen.getByRole("button", { name: "Calculator" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByLabelText("Attack Vector (AV)")).not.toBeInTheDocument();
     await userEvent.click(toggle);
@@ -64,7 +64,7 @@ describe("CvssInput: kalkulator", () => {
     }
     await userEvent.selectOptions(select("Availability (A)"), "N");
     expect(state().vector).toBe(V31);
-    expect(screen.getByText(/Skor 8\.1 · High/)).toBeInTheDocument();
+    expect(screen.getByText(/Score 8\.1 · High/)).toBeInTheDocument();
   });
 
   it("pilihan yang belum lengkap tidak menghapus apa pun yang sudah diketik dan tidak mengunci kalkulator", async () => {
@@ -87,7 +87,7 @@ describe("CvssInput: kalkulator", () => {
     expect(state().vector).toBe("CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N/E:P");
     fireEvent.change(vectorInput(), { target: { value: "CVSS:3.1/AV:P/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N" } });
     expect(select("Attack Vector (AV)").value).toBe("P");
-    expect(screen.getByText(/Skor 1\.6 · Low/)).toBeInTheDocument();
+    expect(screen.getByText(/Score 1\.6 · Low/)).toBeInTheDocument();
   });
 
   it("menjaga versi 3.0 saat satu metrik diganti", async () => {
@@ -102,40 +102,40 @@ describe("CvssInput: vektor v4.0", () => {
   it("skor tidak dihitung: ada penjelasan dan kolom skor wajib, kalkulator v3.1 terkunci", async () => {
     render(<Harness vector={V40} />);
     expect(screen.getByText(/CVSS 4\.0/)).toBeInTheDocument();
-    const score = screen.getByLabelText("Skor CVSS");
+    const score = screen.getByLabelText("CVSS score");
     fireEvent.change(score, { target: { value: "5,1" } });
     expect(state().score).toBe("5,1");
-    expect(screen.getByText(/Skor 5\.1 · Medium/)).toBeInTheDocument();
+    expect(screen.getByText(/Score 5\.1 · Medium/)).toBeInTheDocument();
     await openCalculator();
     expect(select("Attack Vector (AV)")).toBeDisabled();
   });
 
   it("tanpa skor belum ada pratinjau skor", () => {
     render(<Harness vector={V40} />);
-    expect(screen.queryByText(/^Skor \d/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Score \d/)).not.toBeInTheDocument();
   });
 });
 
 describe("CvssInput: tanpa vektor dan vektor rusak", () => {
   it("tanpa vektor ada kolom skor manual opsional dengan pratinjau rating", () => {
     render(<Harness score="7,5" />);
-    expect(screen.getByLabelText("Skor CVSS")).toHaveValue("7,5");
-    expect(screen.getByText(/Skor 7\.5 · High/)).toBeInTheDocument();
+    expect(screen.getByLabelText("CVSS score")).toHaveValue("7,5");
+    expect(screen.getByText(/Score 7\.5 · High/)).toBeInTheDocument();
   });
 
   it("vektor terpotong menyebut metrik yang kurang, menyembunyikan skor manual, dan mengunci kalkulator", async () => {
     render(<Harness vector="CVSS:3.1/AV:N" />);
-    expect(screen.getByText(/belum ada: AC/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Skor CVSS")).not.toBeInTheDocument();
+    expect(screen.getByText(/Missing base metrics: AC/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText("CVSS score")).not.toBeInTheDocument();
     await openCalculator();
     expect(select("Attack Vector (AV)")).toBeDisabled();
-    expect(screen.getByText(/perbaiki atau kosongkan/i)).toBeInTheDocument();
+    expect(screen.getByText(/fix or clear/i)).toBeInTheDocument();
   });
 
   it("mengosongkan vektor mengembalikan kolom skor manual", () => {
     render(<Harness vector={V31} />);
     fireEvent.change(vectorInput(), { target: { value: "" } });
-    expect(screen.getByLabelText("Skor CVSS")).toBeInTheDocument();
+    expect(screen.getByLabelText("CVSS score")).toBeInTheDocument();
     expect(state().vector).toBe("");
   });
 });
@@ -150,12 +150,12 @@ describe("CvssInput: peringatan severity (tidak memblokir)", () => {
     ["tanpa skor", "", "", "High", false],
   ])("%s", (_name, vector, score, severity, warns) => {
     render(<Harness vector={vector} score={score} severity={severity} />);
-    expect(screen.queryByText(/tidak sama dengan severity/i) !== null).toBe(warns);
+    expect(screen.queryByText(/does not match severity/i) !== null).toBe(warns);
   });
 
   it("menyebut skor, rating, dan severity yang dipilih", () => {
     render(<Harness vector={V31} severity="Critical" />);
-    const warning = screen.getByText(/tidak sama dengan severity/i);
+    const warning = screen.getByText(/does not match severity/i);
     expect(warning).toHaveTextContent("8.1");
     expect(warning).toHaveTextContent("High");
     expect(warning).toHaveTextContent("Critical");
@@ -170,21 +170,21 @@ describe("CvssInput: isian lama dan status", () => {
 
   it("tidak mengulang teks lama yang hanya berupa angka, atau bila sudah ada vektor", () => {
     const { unmount } = render(<Harness score="4.8" legacyText="4.8" />);
-    expect(screen.queryByText(/Isian lama/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Old entry/i)).not.toBeInTheDocument();
     unmount();
     render(<Harness vector={V31} legacyText={`8.1 — ${V31}`} />);
-    expect(screen.queryByText(/Isian lama/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Old entry/i)).not.toBeInTheDocument();
   });
 
   it("menampilkan error dari form pada kolom skor", () => {
-    render(<Harness score="abc" scoreError="Isi skor berupa angka 0 sampai 10, contoh 7.5." />);
-    expect(screen.getByText(/Isi skor berupa angka/)).toBeInTheDocument();
+    render(<Harness score="abc" scoreError="Enter a score from 0 to 10, e.g. 7.5." />);
+    expect(screen.getByText(/Enter a score from 0 to 10/)).toBeInTheDocument();
   });
 
   it("disabled mematikan semua kontrol", async () => {
     render(<Harness vector={V31} disabled />);
     expect(vectorInput()).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Kalkulator" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Calculator" })).toBeDisabled();
   });
 
   it("kolom vektor tidak memotong tempelan panjang (vektor v4.0 dari NVD bisa 200 karakter)", () => {

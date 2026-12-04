@@ -110,7 +110,7 @@ function StatTileGrid({ className, children, ...props }: React.ComponentPropsWit
 
     if (brandTiles > 1) {
       console.warn(
-        `[Vermilion] StatTileGrid berisi ${brandTiles} tile brand. ` +
+        `[Vermilion] StatTileGrid contains ${brandTiles} brand tiles. ` +
           'Design.md § StatTile: "Only one brand tile per grid; it marks the number that matters most."',
       );
     }

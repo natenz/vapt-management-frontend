@@ -106,7 +106,7 @@ describe("Submenu Catalog", () => {
     const u = userEvent.setup();
     await mount("pentester");
     expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
-    const approvedTab = screen.getByRole("tab", { name: /Disetujui/ });
+    const approvedTab = screen.getByRole("tab", { name: /Approved/ });
     expect(screen.getByRole("tabpanel")).toHaveAttribute(
       "id",
       approvedTab.getAttribute("aria-controls"),
@@ -115,22 +115,22 @@ describe("Submenu Catalog", () => {
       "aria-labelledby",
       approvedTab.id,
     );
-    expect(screen.getByRole("tab", { name: /Disetujui/ })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /Approved/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(screen.queryByText("SSRF Internal")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Ajukan ke catalog/ }),
+      screen.getByRole("button", { name: /Propose to catalog/ }),
     ).toBeInTheDocument();
-    await u.click(screen.getByRole("tab", { name: /Menunggu ACC/ }));
+    await u.click(screen.getByRole("tab", { name: /Pending approval/ }));
     expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
     expect(screen.queryByText("SQL Injection")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "ACC" }),
+      screen.queryByRole("button", { name: "Approve" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Tolak" }),
+      screen.queryByRole("button", { name: "Reject" }),
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText("URL")).toHaveTextContent("status=pending");
     await u.click(screen.getByRole("button", { name: "Kembali" }));
@@ -141,13 +141,13 @@ describe("Submenu Catalog", () => {
     const u = userEvent.setup();
     await mount("tech_lead", "/catalog?status=pending");
     expect(await screen.findByText("SSRF Internal")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Menunggu ACC/ })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /Pending approval/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByText("Budi Santoso")).toBeInTheDocument();
-    await u.click(within(panel).getByRole("button", { name: "ACC" }));
+    await u.click(within(panel).getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(api.reviewCatalog).toHaveBeenCalledWith(2, "approved"),
     );
@@ -158,29 +158,29 @@ describe("Submenu Catalog", () => {
     await mount("tech_lead", "/catalog?per=10");
     expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
     await u.type(
-      screen.getByRole("searchbox", { name: "Cari vulnerability" }),
+      screen.getByRole("searchbox", { name: "Search vulnerability" }),
       "nonexistent",
     );
     expect(
-      screen.getByText("Tidak ada vulnerability yang cocok"),
+      screen.getByText("No matching vulnerabilities"),
     ).toBeInTheDocument();
-    await u.click(screen.getByRole("tab", { name: /Menunggu ACC/ }));
+    await u.click(screen.getByRole("tab", { name: /Pending approval/ }));
     expect(
-      screen.getByText("Tidak ada pengajuan yang cocok"),
+      screen.getByText("No matching submissions"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Tidak ada vulnerability yang cocok"),
+      screen.queryByText("No matching vulnerabilities"),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveValue("nonexistent");
     expect(screen.getByLabelText("URL")).toHaveTextContent("per=10");
     expect(screen.getByLabelText("URL")).toHaveTextContent("q=nonexistent");
     await u.click(
       within(screen.getByRole("search")).getByRole("button", {
-        name: "Reset filter",
+        name: "Reset filters",
       }),
     );
     expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Menunggu ACC/ })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /Pending approval/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -190,9 +190,9 @@ describe("Submenu Catalog", () => {
     const u = userEvent.setup();
     await mount("tech_lead", "/catalog?severity=High");
     expect(
-      await screen.findByText("Tidak ada vulnerability yang cocok"),
+      await screen.findByText("No matching vulnerabilities"),
     ).toBeInTheDocument();
-    await u.click(screen.getByRole("tab", { name: /Menunggu ACC/ }));
+    await u.click(screen.getByRole("tab", { name: /Pending approval/ }));
     expect(screen.getByText("SSRF Internal")).toBeInTheDocument();
     expect(screen.getByLabelText("URL")).toHaveTextContent("severity=High");
   });
@@ -201,9 +201,9 @@ describe("Submenu Catalog", () => {
     const u = userEvent.setup();
     await mount("tech_lead", "/catalog?status=unknown");
     expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
-    await u.click(screen.getByRole("tab", { name: /Disetujui/ }));
+    await u.click(screen.getByRole("tab", { name: /Approved/ }));
     await u.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: /Menunggu ACC/ })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: /Pending approval/ })).toHaveFocus();
     expect(await screen.findByText("SSRF Internal")).toBeInTheDocument();
   });
 
@@ -213,10 +213,10 @@ describe("Submenu Catalog", () => {
     );
     await mount("tech_lead", "/catalog?status=pending");
     expect(
-      await screen.findByText("Tidak ada pengajuan menunggu ACC"),
+      await screen.findByText("No submissions pending approval"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: /Menunggu ACC.*0/ }),
+      screen.getByRole("tab", { name: /Pending approval.*0/ }),
     ).toBeInTheDocument();
   });
 });

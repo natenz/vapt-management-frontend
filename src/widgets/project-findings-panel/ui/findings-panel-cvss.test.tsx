@@ -55,12 +55,12 @@ function renderPanel(catalog: unknown[] = []) {
 }
 
 function openCreate(severity = "High") {
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Temuan uji" } });
   if (severity) fireEvent.change(screen.getByLabelText("Severity"), { target: { value: severity } });
 }
-const save = () => fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
 const sentCreate = () => vi.mocked(createFinding).mock.calls.at(-1)![1] as Record<string, unknown>;
 
 describe("form tambah temuan: CVSS", () => {
@@ -68,7 +68,7 @@ describe("form tambah temuan: CVSS", () => {
     renderPanel();
     openCreate();
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: " CVSS:3.1/A:N/I:H/C:H/S:U/UI:N/PR:L/AC:L/AV:N \n" } });
-    expect(screen.getByText(/Skor 8\.1 · High/)).toBeInTheDocument();
+    expect(screen.getByText(/Score 8\.1 · High/)).toBeInTheDocument();
     save();
     await waitFor(() => expect(createFinding).toHaveBeenCalled());
     expect(sentCreate()).toMatchObject({ cvss_vector: V31 });
@@ -87,7 +87,7 @@ describe("form tambah temuan: CVSS", () => {
   it("skor manual tanpa vector dikirim sebagai angka, koma desimal diterima", async () => {
     renderPanel();
     openCreate("High");
-    fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "7,5" } });
+    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "7,5" } });
     save();
     await waitFor(() => expect(createFinding).toHaveBeenCalled());
     expect(sentCreate()).toMatchObject({ cvss_base_score: 7.5 });
@@ -99,16 +99,16 @@ describe("form tambah temuan: CVSS", () => {
     openCreate();
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: "CVSS:3.1/AV:N" } });
     save();
-    expect(await screen.findByText(/Metrik dasar yang belum ada: AC/)).toBeInTheDocument();
+    expect(await screen.findByText(/Missing base metrics: AC/)).toBeInTheDocument();
     expect(createFinding).not.toHaveBeenCalled();
   });
 
   it("skor manual yang salah menahan penyimpanan", async () => {
     renderPanel();
     openCreate();
-    fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "abc" } });
     save();
-    expect(await screen.findByText(/Isi skor berupa angka/)).toBeInTheDocument();
+    expect(await screen.findByText(/Enter a score from 0 to 10/)).toBeInTheDocument();
     expect(createFinding).not.toHaveBeenCalled();
   });
 
@@ -117,9 +117,9 @@ describe("form tambah temuan: CVSS", () => {
     openCreate("Medium");
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: V40 } });
     save();
-    expect(await screen.findByText(/Isi skor CVSS v4\.0 dari sumbernya/)).toBeInTheDocument();
+    expect(await screen.findByText(/Enter the CVSS v4\.0 score from its source/)).toBeInTheDocument();
     expect(createFinding).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "5,1" } });
+    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "5,1" } });
     save();
     await waitFor(() => expect(createFinding).toHaveBeenCalled());
     expect(sentCreate()).toMatchObject({ cvss_vector: V40, cvss_base_score: 5.1 });
@@ -128,7 +128,7 @@ describe("form tambah temuan: CVSS", () => {
   it("kalkulator membangun vector v3.1 yang ikut terkirim", async () => {
     renderPanel();
     openCreate();
-    await userEvent.click(screen.getByRole("button", { name: "Kalkulator" }));
+    await userEvent.click(screen.getByRole("button", { name: "Calculator" }));
     for (const [name, value] of [
       ["Attack Vector (AV)", "N"], ["Attack Complexity (AC)", "L"], ["Privileges Required (PR)", "L"], ["User Interaction (UI)", "N"],
       ["Scope (S)", "U"], ["Confidentiality (C)", "H"], ["Integrity (I)", "H"], ["Availability (A)", "N"],
@@ -143,7 +143,7 @@ describe("form tambah temuan: CVSS", () => {
     renderPanel();
     openCreate("Critical");
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: V31 } });
-    expect(screen.getByText(/tidak sama dengan severity Critical/)).toBeInTheDocument();
+    expect(screen.getByText(/does not match severity Critical/)).toBeInTheDocument();
     save();
     await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ severity: "Critical", cvss_vector: V31 })));
   });
@@ -156,7 +156,7 @@ describe("form tambah temuan: CVSS", () => {
 
     it("mengisi vector, deskripsi, dan rekomendasi, tetapi tidak menimpa yang sudah ditulis pengguna", async () => {
       renderPanel([entry]);
-      fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
       fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
       fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Tulisan saya" } });
       fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
@@ -172,7 +172,7 @@ describe("form tambah temuan: CVSS", () => {
 
     it("mengisi deskripsi katalog bila kolomnya masih kosong", () => {
       renderPanel([entry]);
-      fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
       fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
       fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
       expect(screen.getByLabelText("Description")).toHaveValue("Deskripsi katalog");
@@ -189,7 +189,7 @@ describe("form edit temuan: CVSS", () => {
     client.setQueryData(["findings", 42], [finding]);
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
   }
-  const saveEdit = () => fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+  const saveEdit = () => fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   const sentUpdate = () => vi.mocked(updateFinding).mock.calls.at(-1)![1] as Record<string, unknown>;
   const noCvssKeys = () => {
     for (const key of ["cvss_vector", "cvss_base_score", "cvss_score"]) expect(sentUpdate()).not.toHaveProperty(key);
@@ -207,7 +207,7 @@ describe("form edit temuan: CVSS", () => {
   it("baris lama (skor tanpa vector, teks terpotong) tidak ditulis ulang saat disimpan, dan teks lamanya tampil sebagai petunjuk", async () => {
     await openEdit({ ...base, cvss_score: "10.0 — CVSS:3.1/AV:N", cvss_base_score: 10 });
     expect(screen.getByLabelText("CVSS")).toHaveValue("");
-    expect(screen.getByLabelText("Skor CVSS")).toHaveValue("10");
+    expect(screen.getByLabelText("CVSS score")).toHaveValue("10");
     expect(screen.getByText("10.0 — CVSS:3.1/AV:N")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Judul baru" } });
     saveEdit();
@@ -226,8 +226,8 @@ describe("form edit temuan: CVSS", () => {
 
   it("v4.0 yang hanya diganti skornya tetap mengirim vector supaya tidak terhapus", async () => {
     await openEdit({ ...base, cvss_score: `5.1 — ${V40}`, cvss_version: "4.0", cvss_vector: V40, cvss_base_score: 5.1 });
-    expect(screen.getByLabelText("Skor CVSS")).toHaveValue("5.1");
-    fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "9,3" } });
+    expect(screen.getByLabelText("CVSS score")).toHaveValue("5.1");
+    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "9,3" } });
     saveEdit();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sentUpdate()).toMatchObject({ cvss_vector: V40, cvss_base_score: 9.3 });
@@ -236,7 +236,7 @@ describe("form edit temuan: CVSS", () => {
   it("mengosongkan vector menghapus CVSS", async () => {
     await openEdit(structured);
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "" } });
     saveEdit();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sentUpdate()).toMatchObject({ cvss_vector: "" });
@@ -246,7 +246,7 @@ describe("form edit temuan: CVSS", () => {
   it("dari vector ke skor manual", async () => {
     await openEdit(structured);
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "7,5" } });
+    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "7,5" } });
     saveEdit();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sentUpdate()).toMatchObject({ cvss_vector: "", cvss_base_score: 7.5 });
@@ -256,13 +256,13 @@ describe("form edit temuan: CVSS", () => {
     await openEdit(structured);
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: "CVSS:3.1/AV:N" } });
     saveEdit();
-    expect(await screen.findByText(/Metrik dasar yang belum ada: AC/)).toBeInTheDocument();
+    expect(await screen.findByText(/Missing base metrics: AC/)).toBeInTheDocument();
     expect(updateFinding).not.toHaveBeenCalled();
   });
 
   it("form edit memakai kalkulator yang sama dan mengikuti vector tersimpan", async () => {
     await openEdit(structured);
-    await userEvent.click(screen.getByRole("button", { name: "Kalkulator" }));
-    expect(within(screen.getByRole("group", { name: "Kalkulator CVSS 3.1" })).getByLabelText("Attack Vector (AV)")).toHaveValue("N");
+    await userEvent.click(screen.getByRole("button", { name: "Calculator" }));
+    expect(within(screen.getByRole("group", { name: "CVSS 3.1 Calculator" })).getByLabelText("Attack Vector (AV)")).toHaveValue("N");
   });
 });

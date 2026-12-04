@@ -18,10 +18,10 @@ const SCORE_FORMAT = /^\d+(?:[.,]\d+)?$/;
 export function parseCvssScore(input: string): CvssScoreParse {
   const text = input.trim();
   if (!text) return { ok: true, value: null };
-  if (!SCORE_FORMAT.test(text)) return { ok: false, error: "Isi skor berupa angka 0 sampai 10, contoh 7.5." };
+  if (!SCORE_FORMAT.test(text)) return { ok: false, error: "Enter a score from 0 to 10, e.g. 7.5." };
   const n = Number(text.replace(",", "."));
-  if (n > 10) return { ok: false, error: "Skor harus antara 0 dan 10." };
-  if (Math.abs(n * 10 - Math.round(n * 10)) > 1e-9) return { ok: false, error: "Skor maksimal satu angka di belakang koma." };
+  if (n > 10) return { ok: false, error: "The score must be between 0 and 10." };
+  if (Math.abs(n * 10 - Math.round(n * 10)) > 1e-9) return { ok: false, error: "The score can have at most one decimal." };
   return { ok: true, value: Math.round(n * 10) / 10 };
 }
 
@@ -56,7 +56,7 @@ export function resolveCvss(vectorInput: string, scoreInput: string): CvssResolu
   if (parsed.value.version !== "4.0") return { kind: "v3", vector: parsed.value.vector };
   if (!score.ok) return { kind: "invalid", field: "score", error: score.error };
   if (score.value === null) {
-    return { kind: "invalid", field: "score", error: "Isi skor CVSS v4.0 dari sumbernya (misalnya NVD), skornya tidak dihitung otomatis." };
+    return { kind: "invalid", field: "score", error: "Enter the CVSS v4.0 score from its source (for example NVD); it is not computed automatically." };
   }
   return { kind: "v4", vector: parsed.value.vector, score: score.value };
 }

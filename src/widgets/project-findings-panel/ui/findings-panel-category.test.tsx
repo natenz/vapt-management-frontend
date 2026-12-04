@@ -35,7 +35,7 @@ afterEach(() => {
 async function openEdit(catalogId: number | null, extra: Record<string, unknown> = {}) {
   useSession.setState({ user: { sys_user_id: 2, username: "tl", email: "t@example.com", role_id: 2, role: { role_id: 2, role_name: "tech_lead" } } });
   const project: ProjectDetail = {
-    project_id: 5, project_name: "HRIS", client_name: "Klien", pm_id: 7, total_mandays: 0, projected_mandays: 0,
+    project_id: 5, project_name: "HRIS", client_name: "Client", pm_id: 7, total_mandays: 0, projected_mandays: 0,
     status: { status_process_id: 1, status_name: "Done" },
     assets: [{ assets_id: 8, asset_name: "Web", asset_type: "web", mandays: 1, project_id: 5 }],
     mandays: [], resources: [], stages: [],
@@ -62,13 +62,13 @@ async function loadCatalog(items: unknown[] = CATALOG) {
   await act(async () => releaseCatalog(items));
   await waitFor(() => expect(select()).toBeEnabled());
 }
-const save = () => fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
 const sent = () => vi.mocked(updateFinding).mock.calls.at(-1)![1] as Record<string, unknown>;
 
 describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => {
   it("tetap menampilkan category milik temuan setelah daftar katalog datang", async () => {
     await openEdit(4);
-    expect(shown()).toBe("Category saat ini (#4)");
+    expect(shown()).toBe("Current category (#4)");
     await loadCatalog();
     expect(select().value).toBe("4");
     expect(shown()).toBe("Weak Password Policy (Medium)");
@@ -86,7 +86,7 @@ describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => 
     await openEdit(7);
     await loadCatalog();
     expect(select().value).toBe("7");
-    expect(shown()).toBe("Category saat ini (#7)");
+    expect(shown()).toBe("Current category (#7)");
   });
 
   it("mengganti category mengirim id baru dan pilihan itu bertahan saat katalog dimuat ulang", async () => {
@@ -105,7 +105,7 @@ describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => 
     await openEdit(null);
     await loadCatalog();
     expect(select().value).toBe("");
-    expect(shown()).toBe("Tanpa category");
+    expect(shown()).toBe("No category");
     save();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sent().catalog_vulna_id).toBeUndefined();

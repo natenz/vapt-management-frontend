@@ -24,7 +24,7 @@ const make = (
 ): Project => ({
   project_id: id,
   project_name: name,
-  client_name: `Klien ${id}`,
+  client_name: `Client ${id}`,
   total_mandays: 0,
   projected_mandays: 0,
   pm_id: 1,
@@ -86,7 +86,7 @@ describe("filter & urutan", () => {
         YEAR_2026,
       ).map((i) => i.project.project_id);
     expect(f({ search: "alp" })).toEqual([2]);
-    expect(f({ search: "klien 1" })).toEqual([1]);
+    expect(f({ search: "client 1" })).toEqual([1]);
     expect(f({ statuses: ["Analysis"] })).toEqual([2]);
     expect(f({ pms: [NO_PM_LABEL] })).toEqual([4]);
   });

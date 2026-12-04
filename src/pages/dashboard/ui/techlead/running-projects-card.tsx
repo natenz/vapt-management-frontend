@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import type { RunningProject } from "../../model/techlead-metrics";
 import { CardEmpty, CardSkeleton, ColumnLabel } from "../superadmin/card-states";
+import { plural } from "@/shared/lib/plural";
 
 export function RunningProjectsCard({
   rows,
@@ -27,26 +28,26 @@ export function RunningProjectsCard({
       colSpan={colSpan}
       scrollable={scrollable}
       role="region"
-      aria-label="Proyek Berjalan & Progres"
-      title="Proyek Berjalan & Progres"
+      aria-label="Running Projects & Progress"
+      title="Running Projects & Progress"
       icon={<Layers />}
       action={
         <Button asChild variant="link" className="h-auto p-0 text-xs">
-          <Link to="/projects">Buka semua proyek</Link>
+          <Link to="/projects">Open all projects</Link>
         </Button>
       }
     >
       {isLoading ? (
         <CardSkeleton rows={5} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Tidak ada proyek berjalan.</CardEmpty>
+        <CardEmpty>No running projects.</CardEmpty>
       ) : (
         <div className="overflow-x-auto">
           <Table boxed>
             <TableHeader>
               <TableRow>
                 <TableHead>
-                  <ColumnLabel icon={<FolderKanban />}>Proyek</ColumnLabel>
+                  <ColumnLabel icon={<FolderKanban />}>Project</ColumnLabel>
                 </TableHead>
                 <TableHead>
                   <ColumnLabel icon={<GitBranch />}>Stage</ColumnLabel>
@@ -55,7 +56,7 @@ export function RunningProjectsCard({
                   <ColumnLabel icon={<TrendingUp />}>Progress</ColumnLabel>
                 </TableHead>
                 <TableHead>
-                  <ColumnLabel icon={<CalendarClock />}>Tenggat</ColumnLabel>
+                  <ColumnLabel icon={<CalendarClock />}>Deadline</ColumnLabel>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -82,7 +83,7 @@ export function RunningProjectsCard({
                         <span
                           className="relative h-1.5 overflow-hidden rounded-full bg-surface-subtle"
                           role="img"
-                          aria-label={`Stage ${stage}%, waktu terpakai ${time ?? 0}%`}
+                          aria-label={`Stage ${stage}%, time used ${time ?? 0}%`}
                         >
                           <span className="block h-full rounded-full bg-brand" style={{ width: `${stage}%` }} />
                           {time !== null ? (
@@ -94,7 +95,7 @@ export function RunningProjectsCard({
                           ) : null}
                         </span>
                         <span className="text-caption text-ink-muted tabular-nums">
-                          {stage}% stage · {time ?? "–"}% waktu
+                          {stage}% stage · {time ?? "–"}% time
                         </span>
                       </div>
                     </TableCell>
@@ -109,10 +110,10 @@ export function RunningProjectsCard({
                             )}
                           >
                             {daysLeft < 0
-                              ? `Lewat ${-daysLeft} hari`
+                              ? `Overdue by ${plural(-daysLeft, "day")}`
                               : daysLeft === 0
-                                ? "Hari ini"
-                                : `${daysLeft} hari lagi`}
+                                ? "Today"
+                                : `${plural(daysLeft, "day")} left`}
                           </span>
                         ) : null}
                       </span>

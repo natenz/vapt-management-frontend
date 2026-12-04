@@ -13,7 +13,7 @@ export type ResourceLoad = { mandays: number; projects: ResourceProject[] };
 export const currentMonth = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
 export const monthLabel = (ym: string) =>
-  new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date(`${ym}-01T00:00:00`));
+  new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(`${ym}-01T00:00:00`));
 
 const dayNo = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);

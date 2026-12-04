@@ -11,7 +11,7 @@ export function nvdSourceLabel(source: string): string {
   if (source === NVD_SOURCE) return "NVD";
   const at = source.indexOf("@");
   if (at >= 0) return source.slice(at + 1);
-  return `Sumber lain (${source.slice(0, 8)})`;
+  return `Other source (${source.slice(0, 8)})`;
 }
 
 /** Keterangan asal CVSS entri katalog: "NVD, 4 Des 2026", "Manual", atau `null` bila belum ada skor. */

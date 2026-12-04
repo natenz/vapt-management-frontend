@@ -9,10 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { normalizeScheduleRange, type ScheduleRangeValue } from "../model/use-schedule-range";
 
 export const GRANULARITY_OPTIONS: { id: Granularity; label: string }[] = [
-  { id: "day", label: "Hari" },
-  { id: "week", label: "Minggu" },
-  { id: "month", label: "Bulan" },
-  { id: "year", label: "Tahun" },
+  { id: "day", label: "Day" },
+  { id: "week", label: "Week" },
+  { id: "month", label: "Month" },
+  { id: "year", label: "Year" },
 ];
 
 const isGranularity = (value: string): value is Granularity =>
@@ -55,7 +55,7 @@ export function ScheduleRangeControls({ value, onChange, className }: ScheduleRa
           }}
         >
           <SelectTrigger
-            aria-label="Interval snapshot"
+            aria-label="Snapshot interval"
             className={cn(
               SEGMENT_CHIP,
               "w-auto gap-1.5 px-3 hover:border-transparent [&>svg]:text-ink-muted",
@@ -72,7 +72,7 @@ export function ScheduleRangeControls({ value, onChange, className }: ScheduleRa
                   key={option.id}
                   value={option.id}
                   disabled={!allowed}
-                  title={allowed ? undefined : "Rentang terlalu panjang untuk interval ini"}
+                  title={allowed ? undefined : "Range too long for this interval"}
                   className="h-8 text-xs"
                 >
                   {option.label}
@@ -88,7 +88,7 @@ export function ScheduleRangeControls({ value, onChange, className }: ScheduleRa
         <button
           type="button"
           onClick={() => change({ range: shiftDateRange(range, -1) })}
-          aria-label="Rentang sebelumnya"
+          aria-label="Previous range"
           className={SEGMENT_ICON_BUTTON}
         >
           <ChevronLeft className="size-4" aria-hidden />
@@ -98,7 +98,7 @@ export function ScheduleRangeControls({ value, onChange, className }: ScheduleRa
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label={`Rentang data: ${rangeLabel}`}
+              aria-label={`Data range: ${rangeLabel}`}
               className={cn(
                 SEGMENT_CHIP,
                 "flex min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:flex-none",
@@ -130,7 +130,7 @@ export function ScheduleRangeControls({ value, onChange, className }: ScheduleRa
         <button
           type="button"
           onClick={() => change({ range: shiftDateRange(range, 1) })}
-          aria-label="Rentang berikutnya"
+          aria-label="Next range"
           className={SEGMENT_ICON_BUTTON}
         >
           <ChevronRight className="size-4" aria-hidden />

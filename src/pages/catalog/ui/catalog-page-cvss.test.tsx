@@ -56,20 +56,20 @@ afterEach(cleanup);
 async function openDialog(role: "tech_lead" | "pentester" = "tech_lead") {
   await mount(role);
   await screen.findByText("Broken Access Control");
-  await userEvent.click(screen.getByRole("button", { name: role === "tech_lead" ? "Tambah ke catalog" : "Ajukan ke catalog" }));
+  await userEvent.click(screen.getByRole("button", { name: role === "tech_lead" ? "Add to catalog" : "Propose to catalog" }));
   const dialog = screen.getByRole("dialog");
-  fireEvent.change(within(dialog).getByLabelText("Judul"), { target: { value: "XSS tersimpan" } });
+  fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "XSS tersimpan" } });
   fireEvent.change(within(dialog).getByLabelText("Severity"), { target: { value: "High" } });
   return dialog;
 }
-const submit = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: /^(Simpan|Kirim pengajuan)$/ }));
+const submit = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: /^(Save|Send submission)$/ }));
 const sent = () => api.createCatalog.mock.calls.at(-1)![0] as Record<string, unknown>;
 
 describe("katalog: form tambah dengan CVSS", () => {
   it("vector v3.x dikirim kanonik tanpa skor (BE yang menghitung)", async () => {
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByLabelText("CVSS"), { target: { value: ` ${V31}\n` } });
-    expect(within(dialog).getByText(/Skor 8\.1 · High/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Score 8\.1 · High/)).toBeInTheDocument();
     submit(dialog);
     await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
     expect(sent()).toMatchObject({ title: "XSS tersimpan", severity: "High", cvss_vector: V31 });
@@ -79,7 +79,7 @@ describe("katalog: form tambah dengan CVSS", () => {
 
   it("skor manual dikirim sebagai cvss_score (angka), bukan cvss_base_score", async () => {
     const dialog = await openDialog();
-    fireEvent.change(within(dialog).getByLabelText("Skor CVSS"), { target: { value: "5,5" } });
+    fireEvent.change(within(dialog).getByLabelText("CVSS score"), { target: { value: "5,5" } });
     submit(dialog);
     await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
     expect(sent()).toMatchObject({ cvss_score: 5.5 });
@@ -98,9 +98,9 @@ describe("katalog: form tambah dengan CVSS", () => {
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByLabelText("CVSS"), { target: { value: V40 } });
     submit(dialog);
-    expect(await within(dialog).findByText(/Isi skor CVSS v4\.0 dari sumbernya/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Enter the CVSS v4\.0 score from its source/)).toBeInTheDocument();
     expect(api.createCatalog).not.toHaveBeenCalled();
-    fireEvent.change(within(dialog).getByLabelText("Skor CVSS"), { target: { value: "5.1" } });
+    fireEvent.change(within(dialog).getByLabelText("CVSS score"), { target: { value: "5.1" } });
     submit(dialog);
     await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
     expect(sent()).toMatchObject({ cvss_vector: V40, cvss_score: 5.1 });
@@ -110,7 +110,7 @@ describe("katalog: form tambah dengan CVSS", () => {
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByLabelText("CVSS"), { target: { value: "CVSS:3.1/AV:N" } });
     submit(dialog);
-    expect(await within(dialog).findByText(/Metrik dasar yang belum ada: AC/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Missing base metrics: AC/)).toBeInTheDocument();
     expect(api.createCatalog).not.toHaveBeenCalled();
   });
 
@@ -123,8 +123,8 @@ describe("katalog: form tambah dengan CVSS", () => {
 
   it("kalkulator tersedia di dialog katalog", async () => {
     const dialog = await openDialog();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Kalkulator" }));
-    expect(within(dialog).getByRole("group", { name: "Kalkulator CVSS 3.1" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Calculator" }));
+    expect(within(dialog).getByRole("group", { name: "CVSS 3.1 Calculator" })).toBeInTheDocument();
   });
 });
 

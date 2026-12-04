@@ -41,8 +41,8 @@ export function CatalogFilterBar({
       {/* Kiri: pencarian + total data */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SearchInput
-          aria-label="Cari vulnerability"
-          placeholder="Cari judul atau rekomendasi..."
+          aria-label="Search vulnerability"
+          placeholder="Search title or recommendation..."
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
           className="h-9 sm:w-80"
@@ -52,7 +52,7 @@ export function CatalogFilterBar({
           className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
         >
           {isFiltered || narrowed
-            ? `Menampilkan ${resultCount} dari ${totalCount} ${noun}`
+            ? `Showing ${resultCount} of ${totalCount} ${noun}`
             : `${totalCount} ${noun}`}
         </p>
       </div>
@@ -67,7 +67,7 @@ export function CatalogFilterBar({
             className="h-9 gap-1.5 px-2.5 text-xs"
           >
             <X aria-hidden />
-            Reset filter
+            Reset filters
           </Button>
         ) : null}
         <FacetFilter
@@ -75,7 +75,7 @@ export function CatalogFilterBar({
           options={severityOptions}
           selected={filters.severities}
           onChange={(severities) => update({ severities })}
-          emptyText="Belum ada data severity"
+          emptyText="No severity data yet"
         />
       </div>
     </div>

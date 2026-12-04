@@ -18,7 +18,7 @@ import {
   startOfWeek,
   startOfYear,
 } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import {
   doesProjectOverlapPeriod,
   isProjectEligibleForSchedule,
@@ -134,25 +134,25 @@ function formatBucketLabels(
 ): { label: string; dateStr: string } {
   if (granularity === "day") {
     return {
-      label: format(bucketStart, multiYear ? "d MMM yy" : "d MMM", { locale: idLocale }),
-      dateStr: format(bucketStart, "EEEE, d MMMM yyyy", { locale: idLocale }),
+      label: format(bucketStart, multiYear ? "d MMM yy" : "d MMM", { locale: dateLocale }),
+      dateStr: format(bucketStart, "EEEE, d MMMM yyyy", { locale: dateLocale }),
     };
   }
   if (granularity === "week") {
     return {
-      label: format(bucketStart, multiYear ? "d MMM yy" : "d MMM", { locale: idLocale }),
-      dateStr: `Minggu ${formatRangeLabel({ start: bucketStart, end: bucketEnd })}`,
+      label: format(bucketStart, multiYear ? "d MMM yy" : "d MMM", { locale: dateLocale }),
+      dateStr: `Week ${formatRangeLabel({ start: bucketStart, end: bucketEnd })}`,
     };
   }
   if (granularity === "month") {
     return {
-      label: format(bucketStart, multiYear ? "MMM yy" : "MMM", { locale: idLocale }),
-      dateStr: format(bucketStart, "MMMM yyyy", { locale: idLocale }),
+      label: format(bucketStart, multiYear ? "MMM yy" : "MMM", { locale: dateLocale }),
+      dateStr: format(bucketStart, "MMMM yyyy", { locale: dateLocale }),
     };
   }
   return {
     label: String(bucketStart.getFullYear()),
-    dateStr: `Tahun ${bucketStart.getFullYear()}`,
+    dateStr: `Year ${bucketStart.getFullYear()}`,
   };
 }
 

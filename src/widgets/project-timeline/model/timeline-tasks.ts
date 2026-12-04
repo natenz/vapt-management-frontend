@@ -33,19 +33,19 @@ export const TIMELINE_PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 export const DEFAULT_TIMELINE_PAGE_SIZE = 10;
 
 export const GROUP_BY_OPTIONS: { value: TimelineGroupBy; label: string }[] = [
-  { value: "none", label: "Tanpa grup" },
+  { value: "none", label: "No group" },
   { value: "status", label: "Status" },
   { value: "pm", label: "Project Manager" },
 ];
 
 export const SORT_OPTIONS: { value: TimelineSortKey; label: string }[] = [
-  { value: "start", label: "Tanggal mulai" },
-  { value: "end", label: "Tanggal selesai" },
-  { value: "name", label: "Nama proyek" },
+  { value: "start", label: "Start date" },
+  { value: "end", label: "End date" },
+  { value: "name", label: "Project name" },
 ];
 
-export const NO_PM_LABEL = "Tanpa PM";
-export const NO_STATUS_LABEL = "Tanpa status";
+export const NO_PM_LABEL = "No PM";
+export const NO_STATUS_LABEL = "No status";
 
 /** Proyek dengan jadwal valid. `end` inklusif (tanggal kalender terakhir). */
 export interface ScheduledProject {

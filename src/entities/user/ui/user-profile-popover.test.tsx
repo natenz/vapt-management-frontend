@@ -66,7 +66,7 @@ describe("TeamResourcesPopover", () => {
     const trigger = screen.getByRole("button", { name: "Lihat Tim" });
     fireEvent.click(trigger);
 
-    expect(screen.getByText("Anggota Tim Proyek")).toBeInTheDocument();
+    expect(screen.getByText("Project team members")).toBeInTheDocument();
     expect(screen.getByText("Budi Santoso")).toBeInTheDocument();
     expect(screen.getByText("@pentester.budi")).toBeInTheDocument();
     expect(screen.getByText("Eka Putri")).toBeInTheDocument();

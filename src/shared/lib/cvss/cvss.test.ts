@@ -33,7 +33,7 @@ describe("parseCvssVector: bentuk kanonik", () => {
 
 describe("parseCvssVector: menolak vektor yang rusak dengan pesan yang menyebut sumber masalahnya", () => {
   it.each([
-    ["kosong", "", "kosong"],
+    ["kosong", "", "Empty"],
     ["hanya skor", "8.1", "CVSS:"],
     ["tanpa awalan", "AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N", "CVSS:"],
     ["versi tidak didukung", "CVSS:2.0/AV:N/AC:L/Au:N/C:P/I:P/A:P", "2.0"],

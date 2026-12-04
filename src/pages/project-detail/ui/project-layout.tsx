@@ -12,6 +12,7 @@ import { notify } from "@/shared/ui/toast";
 import { advanceBlockReason, NEXT, projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
 import { ProjectTabs } from "./project-tabs";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 /** Kerangka halaman proyek: judul, tombol status, dan sub menu tetap tampil; isi tab di bawahnya. */
 export function ProjectLayout() {
@@ -25,14 +26,14 @@ export function ProjectLayout() {
     mutationFn: (statusId: number) => changeProjectStatus(id, statusId),
     onSuccess: (p) => {
       void queryClient.invalidateQueries({ queryKey: ["projects"] });
-      notify.success("Status diperbarui", { description: `Sekarang: ${p.status?.status_name ?? "-"}` });
+      notify.success("Status updated", { description: `Now: ${projectStatusLabel(p.status?.status_name ?? "-")}` });
       void queryClient.invalidateQueries({ queryKey: ["project", id] });
     },
   });
 
   if (project.isLoading) return <Skeleton className="h-96" />;
   if (project.error || !project.data) {
-    return <Alert tone="error" title="Proyek tidak ditemukan">{project.error?.message ?? "Anda tidak punya akses ke proyek ini."}</Alert>;
+    return <Alert tone="error" title="Project not found">{project.error?.message ?? "You do not have access to this project."}</Alert>;
   }
 
   const p = project.data;
@@ -69,7 +70,7 @@ export function ProjectLayout() {
               {blockReason ? (
                 <span className="text-caption text-ink-muted">{blockReason}</span>
               ) : next?.auto ? (
-                <span className="text-caption text-ink-muted">Maju otomatis setelah tanggal stage ini lewat.</span>
+                <span className="text-caption text-ink-muted">Advances automatically after this stage's date passes.</span>
               ) : null}
             </div>
           ) : (
@@ -79,7 +80,7 @@ export function ProjectLayout() {
       />
 
       {advance.error ? (
-        <Alert tone="error" title="Status belum bisa diubah">
+        <Alert tone="error" title="The status cannot be changed yet">
           {advance.error.message}
         </Alert>
       ) : null}

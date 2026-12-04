@@ -56,20 +56,20 @@ export function TechLeadDashboard({
     <div className="flex flex-col gap-5" data-slot="techlead-dashboard">
       <section
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-        aria-label="Ringkasan Operasional Tech Lead"
+        aria-label="Tech Lead Operations Summary"
       >
         <SummaryTile
-          label="Proyek Berjalan"
+          label="Running Projects"
           value={isLoading ? null : running.length}
-          unit="Proyek"
+          unit="Projects"
           icon={<FolderKanban />}
           fill="brand"
           loading={isLoading}
         />
         <SummaryTile
-          label="Usulan Catalog"
+          label="Catalog Proposals"
           value={isLoading ? null : catalogQueue.length}
-          unit="Usulan"
+          unit="Proposals"
           icon={<BookCheck />}
           loading={isLoading}
           action={
@@ -79,7 +79,7 @@ export function TechLeadDashboard({
               className="h-7 gap-1 border-ink-inverse/30 bg-transparent px-2.5 text-caption font-medium text-ink-inverse hover:border-ink-inverse hover:bg-ink-inverse/15 hover:text-ink-inverse"
             >
               <Link to="/catalog">
-                <span>Tinjau</span>
+                <span>Review</span>
                 <ArrowRight className="size-3" aria-hidden="true" />
               </Link>
             </Button>
@@ -87,7 +87,7 @@ export function TechLeadDashboard({
         />
       </section>
 
-      <BentoGrid aria-label="Bento dashboard Tech Lead">
+      <BentoGrid aria-label="Tech Lead dashboard grid">
         {/* Pemantauan */}
         <RunningProjectsCard rows={running} isLoading={isLoading} colSpan={12} />
 
@@ -103,8 +103,8 @@ export function TechLeadDashboard({
       </BentoGrid>
 
       {exposureError ? (
-        <Alert tone="error" title="Exposure vulnerability belum bisa dimuat">
-          {exposureError instanceof Error ? exposureError.message : "Coba muat ulang halaman."}
+        <Alert tone="error" title="Vulnerability exposure could not be loaded">
+          {exposureError instanceof Error ? exposureError.message : "Try reloading the page."}
         </Alert>
       ) : null}
     </div>

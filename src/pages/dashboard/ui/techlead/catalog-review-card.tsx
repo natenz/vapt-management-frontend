@@ -41,8 +41,8 @@ export function CatalogReviewCard({
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       notify.success(
         vars.status === "approved"
-          ? "Usulan vulnerability disetujui dan masuk ke catalog standar"
-          : "Usulan vulnerability telah ditolak",
+          ? "Proposed vulnerability approved and added to the standard catalog"
+          : "Proposed vulnerability rejected",
       );
       if (selected?.vulna_id === vars.id) setSelected(null);
     },
@@ -54,15 +54,15 @@ export function CatalogReviewCard({
     <BentoCard
       colSpan={12}
       role="region"
-      aria-label="Persetujuan Usulan Vulnerability Catalog"
-      title="Persetujuan Usulan Vulnerability Catalog"
-      description={`Validasi usulan pentester sebelum masuk standar catalog${
-        approvedCount !== null ? ` · ${approvedCount} vulnerabilities sudah baku` : ""
+      aria-label="Vulnerability Catalog Approvals"
+      title="Vulnerability Catalog Approvals"
+      description={`Validate pentester proposals before they enter the standard catalog${
+        approvedCount !== null ? ` · ${approvedCount} vulnerabilities standardized` : ""
       }.`}
       icon={<BookCheck />}
       action={
         <Button asChild variant="link" trailingIcon={<ArrowRight />} className="h-auto p-0 text-xs">
-          <Link to="/catalog">Kelola catalog</Link>
+          <Link to="/catalog">Manage catalog</Link>
         </Button>
       }
     >
@@ -71,17 +71,17 @@ export function CatalogReviewCard({
       ) : queue.length === 0 ? (
         <EmptyState
           icon={<BookCheck />}
-          title="Tidak ada usulan vulnerability pending"
-          description="Semua usulan dari tim pentester sudah ditinjau."
+          title="No pending vulnerability proposals"
+          description="All proposals from the pentest team have been reviewed."
           action={
             <Button asChild variant="outline">
-              <Link to="/catalog">Kelola Standar Catalog</Link>
+              <Link to="/catalog">Manage the standard catalog</Link>
             </Button>
           }
         />
       ) : (
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-wrap items-center gap-3" aria-label="Sebaran severity usulan">
+          <ul className="flex flex-wrap items-center gap-3" aria-label="Severity of proposals">
             {Object.entries(counts)
               .filter(([, n]) => n > 0)
               .map(([sev, n]) => (
@@ -102,12 +102,12 @@ export function CatalogReviewCard({
                     <ColumnLabel icon={<ShieldAlert />}>Severity</ColumnLabel>
                   </TableHead>
                   <TableHead>
-                    <ColumnLabel icon={<UserRound />}>Pengusul</ColumnLabel>
+                    <ColumnLabel icon={<UserRound />}>Proposer</ColumnLabel>
                   </TableHead>
                   <TableHead>
-                    <ColumnLabel icon={<Wrench />}>Rekomendasi</ColumnLabel>
+                    <ColumnLabel icon={<Wrench />}>Recommendation</ColumnLabel>
                   </TableHead>
-                  <TableHead numeric>Aksi</TableHead>
+                  <TableHead numeric>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,7 +154,7 @@ export function CatalogReviewCard({
                             onClick={() => setSelected(item)}
                             className="h-8 px-2.5 text-xs"
                           >
-                            Tinjau
+                            Review
                           </Button>
                           <Button
                             type="button"
@@ -164,7 +164,7 @@ export function CatalogReviewCard({
                             onClick={() => decide(item.vulna_id, "approved")}
                             className="h-8 px-2.5 text-xs text-success"
                           >
-                            Setujui
+                            Approve
                           </Button>
                           <Button
                             type="button"
@@ -174,7 +174,7 @@ export function CatalogReviewCard({
                             onClick={() => decide(item.vulna_id, "rejected")}
                             className="h-8 px-2.5 text-xs text-error hover:bg-error-bg"
                           >
-                            Tolak
+                            Reject
                           </Button>
                         </span>
                       </TableCell>
@@ -195,7 +195,7 @@ export function CatalogReviewCard({
               {selected?.severity ? <SeverityChip severity={toSeverityKey(selected.severity)} /> : null}
             </div>
             <DialogDescription>
-              Diajukan oleh{" "}
+              Submitted by{" "}
               <strong>
                 {selected?.creator?.profile?.full_name ?? selected?.creator?.username ?? "Pentester"}
               </strong>
@@ -205,7 +205,7 @@ export function CatalogReviewCard({
           <div className="flex flex-col gap-4 py-2 text-sm text-ink">
             {selected?.description ? (
               <div className="flex flex-col gap-1">
-                <span className="text-xs text-ink-muted">Deskripsi Vulnerability</span>
+                <span className="text-xs text-ink-muted">Vulnerability Description</span>
                 <p className="rounded-xs bg-surface-subtle p-3 text-xs leading-relaxed whitespace-pre-wrap">
                   {selected.description}
                 </p>
@@ -213,7 +213,7 @@ export function CatalogReviewCard({
             ) : null}
             {selected?.remediation_recommendation ? (
               <div className="flex flex-col gap-1">
-                <span className="text-xs text-ink-muted">Rekomendasi Remediasi</span>
+                <span className="text-xs text-ink-muted">Remediation Recommendation</span>
                 <p className="rounded-xs bg-surface-subtle p-3 text-xs leading-relaxed whitespace-pre-wrap">
                   {selected.remediation_recommendation}
                 </p>
@@ -223,7 +223,7 @@ export function CatalogReviewCard({
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="quiet">
-                Tutup
+                Close
               </Button>
             </DialogClose>
             {selected ? (
@@ -236,7 +236,7 @@ export function CatalogReviewCard({
                   onClick={() => decide(selected.vulna_id, "rejected")}
                   className="text-error hover:bg-error-bg"
                 >
-                  Tolak Usulan
+                  Reject Proposal
                 </Button>
                 <Button
                   type="button"
@@ -245,7 +245,7 @@ export function CatalogReviewCard({
                   disabled={review.isPending}
                   onClick={() => decide(selected.vulna_id, "approved")}
                 >
-                  Setujui Sekarang
+                  Approve Now
                 </Button>
               </>
             ) : null}

@@ -5,6 +5,8 @@ import { getProjectStatusStyle, type ResourceProject } from "@/entities/project"
 import type { User } from "@/entities/user";
 import { cn } from "@/shared/lib/cn";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { projectStatusLabel } from "@/shared/lib/status-label";
+import { plural } from "@/shared/lib/plural";
 
 interface ResourceProjectsCellProps {
   user: User;
@@ -21,7 +23,7 @@ export function ResourceProjectsCell({ user, projects }: ResourceProjectsCellPro
   const maxVisible = 2;
   const visibleProjects = projects.slice(0, maxVisible);
   const remainingCount = projects.length - maxVisible;
-  const userName = user.profile?.full_name || user.username || "Pengguna";
+  const userName = user.profile?.full_name || user.username || "User";
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -51,9 +53,9 @@ export function ResourceProjectsCell({ user, projects }: ResourceProjectsCellPro
                 "inline-flex items-center gap-1 rounded-xs border border-border bg-surface-subtle px-1.5 py-0.5 text-xs font-normal text-ink-secondary",
                 "transition-colors duration-150 hover:bg-surface-muted hover:text-ink focus-ring cursor-pointer",
               )}
-              aria-label={`Lihat semua ${projects.length} proyek aktif`}
+              aria-label={`View all ${projects.length} active projects`}
             >
-              <span>+{remainingCount} lainnya</span>
+              <span>+{remainingCount} more</span>
             </button>
           </PopoverTrigger>
 
@@ -76,10 +78,10 @@ export function ResourceProjectsCell({ user, projects }: ResourceProjectsCellPro
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="text-body-sm font-medium text-ink truncate">
-                      Proyek Aktif
+                      Active Projects
                     </span>
                     <span className="text-[11px] text-ink-muted truncate">
-                      {userName} · {projects.length} proyek
+                      {userName} · {plural(projects.length, "project")}
                     </span>
                   </div>
                 </div>
@@ -102,7 +104,7 @@ export function ResourceProjectsCell({ user, projects }: ResourceProjectsCellPro
                             "inline-flex size-6 shrink-0 items-center justify-center rounded-xs",
                             statusStyle.className,
                           )}
-                          title={p.status ?? "Status Proyek"}
+                          title={p.status ? projectStatusLabel(p.status) : "Project Status"}
                           aria-hidden="true"
                         >
                           <StatusIcon className="size-3.5" />
@@ -116,7 +118,7 @@ export function ResourceProjectsCell({ user, projects }: ResourceProjectsCellPro
                             {p.name}
                           </Link>
                           <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-                            <span>{p.status ?? "Aktif"}</span>
+                            <span>{projectStatusLabel(p.status ?? "Active")}</span>
                             {p.mandays != null && p.mandays > 0 ? (
                               <>
                                 <span>·</span>
@@ -132,8 +134,8 @@ export function ResourceProjectsCell({ user, projects }: ResourceProjectsCellPro
                       <Link
                         to={`/projects/${p.id}`}
                         className="inline-flex size-7 shrink-0 items-center justify-center rounded-xs text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors focus-ring"
-                        aria-label={`Buka detail ${p.name}`}
-                        title="Buka detail proyek"
+                        aria-label={`Open detail ${p.name}`}
+                        title="Open project detail"
                       >
                         <ArrowUpRight className="size-4" aria-hidden="true" />
                       </Link>

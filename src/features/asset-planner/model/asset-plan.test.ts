@@ -46,12 +46,12 @@ describe("identitas dan kategori asset", () => {
     const mobile = asset({ id: 1, attributes: {} });
     const web = asset({ id: 2, type: "web", name: "Web lama" });
     expect(validate([mobile, { ...web, name: "Web baru" }], range, [mobile, web])).toEqual({});
-    expect(validate([{ ...mobile, name: "Mobile baru" }], range, [mobile])[mobile.key]?.join(" ")).toContain("Pilih platform Android atau iOS.");
-    expect(validate([mobile], range, [mobile], 0, mobile.key)[mobile.key]?.join(" ")).toContain("Pilih platform Android atau iOS.");
+    expect(validate([{ ...mobile, name: "Mobile baru" }], range, [mobile])[mobile.key]?.join(" ")).toContain("Choose the Android or iOS platform.");
+    expect(validate([mobile], range, [mobile], 0, mobile.key)[mobile.key]?.join(" ")).toContain("Choose the Android or iOS platform.");
   });
   it("platform mobile wajib Android atau iOS", () => {
     const a = asset({ attributes: {} });
-    expect(validate([a], range)[a.key]?.join(" ")).toContain("Pilih platform Android atau iOS.");
+    expect(validate([a], range)[a.key]?.join(" ")).toContain("Choose the Android or iOS platform.");
     expect(validate([asset({ attributes: { platform: "ios" } })], range)).toEqual({});
   });
   it("perubahan atribut saja menghasilkan update dan atribut lain tetap tersimpan", () => {
@@ -176,7 +176,7 @@ describe("validate", () => {
       ],
     });
     expect((validate([lebih], range)[lebih.key] ?? []).join(" ")).toContain(
-      "Total mandays pentester (12 md) melebihi mandays asset (11 md)",
+      "Total pentester mandays (12 md) exceed the asset mandays (11 md)",
     );
     const pas = asset({
       mandays: "11",
@@ -204,14 +204,14 @@ describe("validate", () => {
       ],
     });
     const msg = (validate([a], range)[a.key] ?? []).join(" | ");
-    expect(msg).toContain("mandays harus lebih dari 0");
-    expect(msg).toContain("maksimal 2 angka di belakang koma");
+    expect(msg).toContain("mandays must be more than 0");
+    expect(msg).toContain("at most 2 decimals");
     const starved = asset({
       mandays: "10",
       pentesters: [row(5, undefined, "2026-11-16", "2026-11-20", "10"), row(6)],
     });
     expect((validate([starved], range)[starved.key] ?? []).join(" ")).toContain(
-      "Tidak ada sisa mandays",
+      "No mandays left",
     );
   });
   it("mandays 0, nama kosong, IP salah, pentester ganda, tanggal di luar rentang", () => {
@@ -229,13 +229,13 @@ describe("validate", () => {
     });
     const msg = (validate([a], range)[a.key] ?? []).join(" | ");
     for (const need of [
-      "Nama asset wajib diisi",
-      "Mandays asset harus lebih dari 0",
-      "IP address tidak valid",
-      "sudah ditugaskan di asset ini",
-      "di dalam rentang proyek",
-      "pilih pentester",
-      "sebelum tanggal mulai",
+      "Asset name is required",
+      "Asset mandays must be more than 0",
+      "Invalid IP address",
+      "already assigned to this asset",
+      "within the project range",
+      "choose a pentester",
+      "before the start date",
     ])
       expect(msg).toContain(need);
   });
@@ -445,7 +445,7 @@ describe("buildOps + runOps lawan aturan BE", () => {
     const s = [{ ...saved(1, 10, [5]), ip: "10.0.0.1" }];
     const d = structuredClone(s);
     d[0]!.ip = "";
-    expect((validate(d, range, s)[d[0]!.key] ?? []).join(" ")).toContain("tidak bisa dikosongkan");
+    expect((validate(d, range, s)[d[0]!.key] ?? []).join(" ")).toContain("cannot be emptied");
     expect(validate(d, range)).toEqual({});
   });
 
@@ -509,7 +509,7 @@ describe("mandays proyeksi Tech Lead", () => {
   });
   it("total asset tepat di batas lolos, lebih sedikit saja ditolak", () => {
     expect(budgetError([a("8"), a("12")], 20)).toBeNull();
-    expect(budgetError([a("8"), a("12.5")], 20)).toContain("melebihi mandays proyek (20 md)");
+    expect(budgetError([a("8"), a("12.5")], 20)).toContain("exceed project mandays (20 md)");
   });
   it("asset yang dihapus tidak dihitung; validate memasukkan pesannya", () => {
     expect(budgetError([a("8"), { ...a("50"), removed: true }], 20)).toBeNull();

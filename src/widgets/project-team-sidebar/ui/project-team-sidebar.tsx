@@ -25,8 +25,8 @@ export function ProjectTeamSidebar({ project }: { project: ProjectDetail }) {
   const rows = teamRows(project);
   return (
     <aside aria-labelledby="team" className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 lg:sticky lg:top-0">
-      <h2 id="team" className="text-title-md text-ink">Tim & mandays <span className="text-body-sm text-ink-muted">({rows.length})</span></h2>
-      {rows.length === 0 ? <p className="text-body-sm text-ink-muted">Belum ada anggota.</p> : (
+      <h2 id="team" className="text-title-md text-ink">Team & mandays <span className="text-body-sm text-ink-muted">({rows.length})</span></h2>
+      {rows.length === 0 ? <p className="text-body-sm text-ink-muted">No members yet.</p> : (
         <ul className="flex flex-col divide-y divide-border">
           {rows.map((r) => {
             const resource = project.resources.find((res) => res.resource_id === r.id);
@@ -44,7 +44,7 @@ export function ProjectTeamSidebar({ project }: { project: ProjectDetail }) {
                     <button
                       type="button"
                       className="group flex items-start gap-2.5 text-left rounded-xs p-1 -ml-1 hover:bg-surface-subtle focus-ring transition-colors"
-                      aria-label={`Lihat profil ${r.name}`}
+                      aria-label={`View profile ${r.name}`}
                     >
                       <Avatar size="sm" className="size-7 text-[10px] shrink-0 border border-border mt-0.5">
                         <AvatarFallback className="text-[10px] font-normal bg-surface-subtle text-ink">
@@ -56,7 +56,7 @@ export function ProjectTeamSidebar({ project }: { project: ProjectDetail }) {
                           {r.name}
                         </span>
                         <span className="text-caption text-ink-muted truncate">
-                          {r.role || "Anggota Tim"}
+                          {r.role || "Team Members"}
                         </span>
                       </span>
                     </button>

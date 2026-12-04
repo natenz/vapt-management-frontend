@@ -36,12 +36,12 @@ export function PmDashboard({ projects, isLoading }: PmDashboardProps) {
     <div className="flex flex-col gap-5" data-slot="pm-dashboard">
       <section
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-        aria-label="Ringkasan Proyek Project Manager"
+        aria-label="Project Manager Overview"
       >
         <SummaryTile
           label="Projects"
           value={isLoading ? null : data.active.length}
-          unit="Proyek"
+          unit="Projects"
           icon={<FolderKanban />}
           fill="brand"
           loading={isLoading}
@@ -59,7 +59,7 @@ export function PmDashboard({ projects, isLoading }: PmDashboardProps) {
         ref={fill.ref}
         style={fill.height ? { height: fill.height } : undefined}
         className="lg:grid-rows-[minmax(0,1fr)]"
-        aria-label="Bento dashboard Project Manager"
+        aria-label="Project Manager dashboard grid"
       >
         <RunningProjectsCard rows={running} isLoading={isLoading} colSpan={12} scrollable />
       </BentoGrid>

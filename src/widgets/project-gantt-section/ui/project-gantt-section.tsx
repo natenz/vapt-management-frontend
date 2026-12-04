@@ -11,6 +11,7 @@ import { Gantt, type GanttGranularity, type GanttItem } from "@/shared/ui/gantt"
 import { notify } from "@/shared/ui/toast";
 import { buildStageSchedule } from "../model/gantt-state";
 import { HolidayEditor } from "./holiday-editor";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 const STAGE_COLORS: Record<string, string> = {
   Scoping: "bg-cyan-600 text-on-brand border-cyan-300",
@@ -60,7 +61,7 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
-      notify.success("Jadwal 8 stages tersimpan");
+      notify.success("8-stage schedule saved");
     },
   });
 
@@ -73,7 +74,7 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
 
   const stageItems: GanttItem[] = drafts.map((s) => ({
     id: s.id,
-    label: s.label,
+    label: projectStatusLabel(s.label),
     ...chipFor(s.label),
     barClassName: STAGE_COLORS[s.label],
     startsAt: s.startsAt,
@@ -95,13 +96,13 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
       <div className="flex flex-col gap-1 text-body-sm">
         <span className="font-medium text-ink">{item.label}</span>
         <span className="text-caption text-ink-muted">{fmtRange(item.startsAt, item.endsAt)}</span>
-        <span className="text-caption text-ink-muted">{workingSegments(parseISO(item.startsAt), parseISO(item.endsAt), holidays).reduce((n, s) => n + s.days, 0)} hari kerja · {item.state === "done" ? "Selesai" : item.state === "current" ? "Stage aktif" : "Belum selesai"}</span>
+        <span className="text-caption text-ink-muted">{workingSegments(parseISO(item.startsAt), parseISO(item.endsAt), holidays).reduce((n, s) => n + s.days, 0)} working days · {item.state === "done" ? "End" : item.state === "current" ? "Active stage" : "Not finished"}</span>
         <span className="text-caption text-ink-muted">
           {detail?.source === "server"
-            ? "Tersimpan di backend"
+            ? "Saved in backend"
             : detail?.source === "mandays"
-              ? "Sumber: jadwal trx_mandays"
-              : "Estimasi dari periode proyek"}
+              ? "Source: trx_mandays schedule"
+              : "Estimated from the project period"}
         </span>
       </div>
     );
@@ -110,7 +111,7 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
   const stageGantt = (
     <div className="flex flex-col gap-3">
       {save.error ? (
-        <Alert tone="error" title="Gagal menyimpan jadwal stage" compact>
+        <Alert tone="error" title="Could not save the stage schedule" compact>
           {save.error.message}
         </Alert>
       ) : null}
@@ -133,11 +134,11 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
     <section aria-labelledby="timeline" className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="timeline" className="text-title-md text-ink">Timeline pengujian</h2>
+          <h2 id="timeline" className="text-title-md text-ink">Testing timeline</h2>
           <p className="mt-1 text-caption text-ink-muted">
             {editable
-              ? "Jadwal 8 stages pelaksanaan proyek. Geser atau ubah durasi batang lalu klik Simpan jadwal."
-              : "Jadwal 8 stages pelaksanaan proyek beserta penanggung jawab (Owner)."}
+              ? "Schedule of the 8 project stages. Move or resize the bars, then click Save schedule."
+              : "Schedule of the 8 project stages with their owners."}
           </p>
         </div>
         {editable ? (
@@ -152,7 +153,7 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
                 save.reset();
               }}
             >
-              Batalkan
+              Undo
             </Button>
             <Button
               type="button"
@@ -161,27 +162,27 @@ export function ProjectGanttSection({ project, canEdit = false }: { project: Pro
               disabled={!dirty}
               onClick={() => save.mutate()}
             >
-              Simpan jadwal
+              Save schedule
             </Button>
           </span>
         ) : null}
       </div>
 
-      <p className="text-caption text-ink-muted">Warna berbeda untuk setiap stage. Sabtu–Minggu dan libur tambahan dikosongkan; batang berlanjut pada hari kerja dalam rentang jadwal. Geser tanggal selesai bila perlu memperpanjang jadwal.</p>
+      <p className="text-caption text-ink-muted">A different color per stage. Weekends and extra holidays are left empty; bars continue on working days within the range. Move the end date if you need to extend it.</p>
 
       {editable ? <>
         <HolidayEditor value={holidays} onChange={setHolidays} min={rangeStart} max={rangeEnd} disabled={save.isPending} />
         <details className="rounded-sm border border-border p-4">
-          <summary className="cursor-pointer text-body-sm text-ink focus-ring">Atur tanggal stage</summary>
+          <summary className="cursor-pointer text-body-sm text-ink focus-ring">Set stage dates</summary>
           <div className="mt-3 flex flex-col gap-4">
             {drafts.map((stage) => <div key={stage.id} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_1fr]">
-              <span className="text-body-sm text-ink">{stage.label}</span>
-              <Field label={`Mulai ${stage.label}`}>{(f) => <Input {...f} type="date" min={rangeStart} max={stage.endsAt} value={stage.startsAt} disabled={save.isPending} onChange={(e) => { if (e.target.value && e.target.value <= stage.endsAt && (!rangeStart || e.target.value >= rangeStart)) handleStageChange(stage.id, e.target.value, stage.endsAt); }} />}</Field>
-              <Field label={`Selesai ${stage.label}`}>{(f) => <Input {...f} type="date" min={stage.startsAt} max={rangeEnd} value={stage.endsAt} disabled={save.isPending} onChange={(e) => { if (e.target.value && e.target.value >= stage.startsAt && (!rangeEnd || e.target.value <= rangeEnd)) handleStageChange(stage.id, stage.startsAt, e.target.value); }} />}</Field>
+              <span className="text-body-sm text-ink">{projectStatusLabel(stage.label)}</span>
+              <Field label={`Start ${projectStatusLabel(stage.label)}`}>{(f) => <Input {...f} type="date" min={rangeStart} max={stage.endsAt} value={stage.startsAt} disabled={save.isPending} onChange={(e) => { if (e.target.value && e.target.value <= stage.endsAt && (!rangeStart || e.target.value >= rangeStart)) handleStageChange(stage.id, e.target.value, stage.endsAt); }} />}</Field>
+              <Field label={`End ${projectStatusLabel(stage.label)}`}>{(f) => <Input {...f} type="date" min={stage.startsAt} max={rangeEnd} value={stage.endsAt} disabled={save.isPending} onChange={(e) => { if (e.target.value && e.target.value >= stage.startsAt && (!rangeEnd || e.target.value <= rangeEnd)) handleStageChange(stage.id, stage.startsAt, e.target.value); }} />}</Field>
             </div>)}
           </div>
         </details>
-      </> : holidays.length ? <p className="text-caption text-ink-muted">Libur tambahan: {holidays.join(", ")}</p> : null}
+      </> : holidays.length ? <p className="text-caption text-ink-muted">Extra holidays: {holidays.join(", ")}</p> : null}
 
       {stageGantt}
     </section>

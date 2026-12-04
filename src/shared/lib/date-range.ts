@@ -1,5 +1,5 @@
 import { format, isSameDay } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 
 /** Rentang tanggal inklusif (tanggal kalender lokal). */
 export interface DateRange {
@@ -15,11 +15,11 @@ export interface DateRange {
  */
 export function formatDateRangeLabel(range: DateRange): string {
   const { start, end } = range;
-  if (isSameDay(start, end)) return format(start, "d MMM yyyy", { locale: idLocale });
+  if (isSameDay(start, end)) return format(start, "d MMM yyyy", { locale: dateLocale });
   if (start.getFullYear() === end.getFullYear()) {
-    return `${format(start, "d MMM", { locale: idLocale })} – ${format(end, "d MMM yyyy", { locale: idLocale })}`;
+    return `${format(start, "d MMM", { locale: dateLocale })} – ${format(end, "d MMM yyyy", { locale: dateLocale })}`;
   }
-  return `${format(start, "d MMM yyyy", { locale: idLocale })} – ${format(end, "d MMM yyyy", { locale: idLocale })}`;
+  return `${format(start, "d MMM yyyy", { locale: dateLocale })} – ${format(end, "d MMM yyyy", { locale: dateLocale })}`;
 }
 
 /**

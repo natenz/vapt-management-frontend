@@ -5,20 +5,20 @@ import { ASSET_TYPES } from "@/shared/lib/asset-type";
 import { normalizeCvssInput, parseCvssVector, refineCvss } from "@/shared/lib/cvss";
 
 const CVE_FORMAT = /^CVE-\d{4}-\d{4,7}$/;
-export const CVE_FORMAT_MESSAGE = "Format CVE tidak valid (contoh: CVE-2021-44228).";
+export const CVE_FORMAT_MESSAGE = "Invalid CVE format (example: CVE-2021-44228).";
 
 export const normalizeCveId = (input: string) => input.trim().toUpperCase();
 export const isCveId = (input: string) => CVE_FORMAT.test(normalizeCveId(input));
 
 export const catalogFormSchema = z
   .object({
-    title: z.string().trim().min(1, "Judul wajib diisi").max(255),
-    severity: z.enum(SEVERITIES, { message: "Pilih severity" }),
+    title: z.string().trim().min(1, "Title is required").max(255),
+    severity: z.enum(SEVERITIES, { message: "Select severity" }),
     // Kosong berarti entri berlaku untuk semua tipe asset.
     asset_types: z.array(z.enum(ASSET_TYPES)),
     cve_id: z.string().refine((v) => !v.trim() || isCveId(v), CVE_FORMAT_MESSAGE),
     // Vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector); aturannya di refineCvss.
-    cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+    cvss_vector: z.string().max(2000, "CVSS vector can be at most 2000 characters"),
     cvss_base_score: z.string(),
     description: z.string().optional(),
     remediation_recommendation: z.string().optional(),

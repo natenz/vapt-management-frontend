@@ -189,45 +189,45 @@ describe("TechLeadDashboard", () => {
   it("merender 2 SummaryTile operasional eksekutif dengan kalkulasi yang akurat dan CTA catalog", () => {
     renderDashboard();
 
-    const summarySection = screen.getByRole("region", { name: "Ringkasan Operasional Tech Lead" });
+    const summarySection = screen.getByRole("region", { name: "Tech Lead Operations Summary" });
 
     // Proyek Aktif: 2 proyek (difmt menjadi "02") — Draft dan Done tidak masuk
-    expect(within(summarySection).getByText("Proyek Berjalan")).toBeInTheDocument();
+    expect(within(summarySection).getByText("Running Projects")).toBeInTheDocument();
     expect(within(summarySection).getByText("02")).toBeInTheDocument();
 
     // Pentester Ditugaskan dan Mandays Tim sudah dihapus dari SummaryTile
-    expect(within(summarySection).queryByText("Pentester Ditugaskan")).not.toBeInTheDocument();
-    expect(within(summarySection).queryByText("Ketersediaan Pentester")).not.toBeInTheDocument();
+    expect(within(summarySection).queryByText("Assigned Pentesters")).not.toBeInTheDocument();
+    expect(within(summarySection).queryByText("Pentester Availability")).not.toBeInTheDocument();
     expect(within(summarySection).queryByText("Mandays Tim")).not.toBeInTheDocument();
 
     // Usulan Katalog dengan Call To Action menuju /catalog
-    expect(within(summarySection).getByText("Usulan Catalog")).toBeInTheDocument();
+    expect(within(summarySection).getByText("Catalog Proposals")).toBeInTheDocument();
     expect(within(summarySection).getByText("01")).toBeInTheDocument();
-    const ctaLink = within(summarySection).getByRole("link", { name: /Tinjau/ });
+    const ctaLink = within(summarySection).getByRole("link", { name: /Review/ });
     expect(ctaLink).toHaveAttribute("href", "/catalog");
 
     // Sub KPI card (keterangan terlambat, sesuai jadwal, dan basis data mutakhir) sudah dihapus
-    expect(screen.queryByText(/terlambat/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/sesuai jadwal/i)).not.toBeInTheDocument();
-    expect(within(summarySection).queryByText(/basis data vulnerability mutakhir/i)).not.toBeInTheDocument();
-    expect(within(summarySection).queryByText(/total proyek/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/overdue/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/on schedule|on track/i)).not.toBeInTheDocument();
+    expect(within(summarySection).queryByText(/up-to-date vulnerability database/i)).not.toBeInTheDocument();
+    expect(within(summarySection).queryByText(/total projects/i)).not.toBeInTheDocument();
   });
 
   it("merender tabel proyek berjalan dengan kemajuan dan tenggat tanpa keterangan subjudul", () => {
     renderDashboard();
 
-    const projectSec = screen.getByRole("region", { name: "Proyek Berjalan & Progres" });
+    const projectSec = screen.getByRole("region", { name: "Running Projects & Progress" });
     // Keterangan di bawah Proyek Berjalan & Progres sudah dihapus
-    expect(within(projectSec).queryByText(/proyek aktif/i)).not.toBeInTheDocument();
+    expect(within(projectSec).queryByText(/active projects/i)).not.toBeInTheDocument();
     expect(within(projectSec).getByText("Web Portal SSO Telkom")).toBeInTheDocument();
     expect(within(projectSec).getByText(/Divisi IT · PM Andi Wijaya/)).toBeInTheDocument();
     expect(within(projectSec).getAllByText("Assessment").length).toBeGreaterThanOrEqual(1);
 
     expect(within(projectSec).getByText("Aplikasi Mobile MyTelkom")).toBeInTheDocument();
-    expect(within(projectSec).getAllByText("Remediasi").length).toBeGreaterThanOrEqual(1);
+    expect(within(projectSec).getAllByText("Remediation").length).toBeGreaterThanOrEqual(1);
 
     // Aksi Buka semua proyek tanpa panah tetap mengarah ke /projects
-    expect(within(projectSec).getByRole("link", { name: "Buka semua proyek" })).toHaveAttribute("href", "/projects");
+    expect(within(projectSec).getByRole("link", { name: "Open all projects" })).toHaveAttribute("href", "/projects");
 
     // Proyek dengan status Done dan Draft tidak ditampilkan di proyek aktif berjalan
     expect(within(projectSec).queryByText("Audit API Gateway Legacy")).not.toBeInTheDocument();
@@ -236,16 +236,16 @@ describe("TechLeadDashboard", () => {
 
   it("kartu penugasan pentester mingguan dan mandays pentester tidak lagi ada di bento dashboard Tech Lead", () => {
     renderDashboard();
-    expect(screen.queryByRole("region", { name: "Penugasan Pentester Mingguan" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Mandays Pentester" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Perencana Slot Proyek Baru" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Weekly Pentester Assignments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Pentester Mandays" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "New Project Slot Planner" })).not.toBeInTheDocument();
   });
 
   it("menampilkan exposure temuan terbuka dan proyek paling berisiko dari BE", () => {
     renderDashboard();
-    const severity = screen.getByRole("region", { name: "Severity Findings Terbuka" });
+    const severity = screen.getByRole("region", { name: "Open Findings by Severity" });
     expect(within(severity).getByText("5")).toBeInTheDocument();
-    const risky = screen.getByRole("region", { name: "Proyek Paling Berisiko" });
+    const risky = screen.getByRole("region", { name: "Riskiest Projects" });
     const links = within(risky).getAllByRole("link");
     expect(links[0]).toHaveTextContent("Web Portal SSO Telkom");
     expect(links[0]).toHaveAttribute("href", "/projects/101/report");
@@ -255,12 +255,12 @@ describe("TechLeadDashboard", () => {
 
   it("memberi tahu bila exposure gagal dimuat", () => {
     renderDashboard({ exposure: null, exposureError: new Error("boom") });
-    expect(screen.getByText("Exposure vulnerability belum bisa dimuat")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Severity Findings Terbuka" })).not.toBeInTheDocument();
+    expect(screen.getByText("Vulnerability exposure could not be loaded")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Open Findings by Severity" })).not.toBeInTheDocument();
   });
 
   it("kartu persetujuan usulan vulnerability catalog tidak lagi ada di bento dashboard Tech Lead", () => {
     renderDashboard();
-    expect(screen.queryByRole("region", { name: "Persetujuan Usulan Vulnerability Catalog" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Vulnerability Catalog Approvals" })).not.toBeInTheDocument();
   });
 });

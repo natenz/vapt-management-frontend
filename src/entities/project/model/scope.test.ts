@@ -3,7 +3,7 @@ import { canEditProjectScope, hasAuthorization, scopeWarning, testMethodLabel, T
 import type { ProjectDetail } from "./types";
 
 const project = (status: string, extra: Partial<ProjectDetail> = {}): ProjectDetail => ({
-  project_id: 1, project_name: "HRIS", client_name: "Klien", pm_id: 3, total_mandays: 0, projected_mandays: 0,
+  project_id: 1, project_name: "HRIS", client_name: "Client", pm_id: 3, total_mandays: 0, projected_mandays: 0,
   status: { status_process_id: 1, status_name: status }, resources: [], assets: [], mandays: [], stages: [], ...extra,
 });
 
@@ -46,16 +46,16 @@ describe("canEditProjectScope (cermin aturan BE)", () => {
 describe("scopeWarning", () => {
   it("tidak memperingatkan jika RoE sudah terisi, termasuk bila hanya spasi tidak dihitung", () => {
     expect(scopeWarning(project("Scoping", { rules_of_engagement: "Surat izin No. 12" }))).toBeNull();
-    expect(scopeWarning(project("Scoping", { rules_of_engagement: "   \n " }))).toMatch(/belum/i);
+    expect(scopeWarning(project("Scoping", { rules_of_engagement: "   \n " }))).toMatch(/authorization/i);
   });
 
   it("kata-katanya mengikuti tahap: sebelum Assessment, lalu sesudahnya", () => {
-    expect(scopeWarning(project("Draft"))).toMatch(/sebelum Assessment/);
-    expect(scopeWarning(project("Scoping"))).toMatch(/sebelum Assessment/);
+    expect(scopeWarning(project("Draft"))).toMatch(/before Assessment/);
+    expect(scopeWarning(project("Scoping"))).toMatch(/before Assessment/);
     const running = scopeWarning(project("Assessment"));
-    expect(running).toMatch(/belum diisi/i);
-    expect(running).not.toMatch(/sebelum Assessment/);
-    expect(scopeWarning(project("Remediasi"))).toMatch(/belum diisi/i);
+    expect(running).toMatch(/not filled in/i);
+    expect(running).not.toMatch(/before Assessment/);
+    expect(scopeWarning(project("Remediasi"))).toMatch(/not filled in/i);
   });
 
   it("tidak muncul di proyek Done", () => {

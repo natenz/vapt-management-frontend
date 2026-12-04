@@ -17,24 +17,24 @@ function Upload({ disabled = false }: { disabled?: boolean }) {
 it("menerima foto lewat drag-drop dan bisa menghapusnya dari antrean", () => {
   render(<Upload />);
   const photo = new File([new Uint8Array(2048)], "bukti-login.png", { type: "image/png" });
-  fireEvent.drop(screen.getByRole("group", { name: "Unggah foto evidence" }), { dataTransfer: { files: [photo] } });
-  expect(screen.getByAltText("Pratinjau bukti-login.png")).toBeInTheDocument();
+  fireEvent.drop(screen.getByRole("group", { name: "Upload evidence photos" }), { dataTransfer: { files: [photo] } });
+  expect(screen.getByAltText("Preview bukti-login.png")).toBeInTheDocument();
   expect(screen.getByText("2 KB")).toBeInTheDocument();
-  expect(screen.getByText("1 dari 5 foto")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Hapus foto bukti-login.png" }));
-  expect(screen.queryByAltText("Pratinjau bukti-login.png")).not.toBeInTheDocument();
+  expect(screen.getByText("1 of 5 photos")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remove photo bukti-login.png" }));
+  expect(screen.queryByAltText("Preview bukti-login.png")).not.toBeInTheDocument();
 });
 
 it("menolak berkas selain foto dan memberi petunjuk perbaikan", () => {
   render(<Upload />);
-  fireEvent.change(screen.getByLabelText("Foto evidence"), { target: { files: [new File(["pdf"], "dokumen.pdf", { type: "application/pdf" })] } });
-  expect(screen.getByText("Gunakan foto PNG/JPEG maksimal 5 MB per foto.")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Evidence photos"), { target: { files: [new File(["pdf"], "dokumen.pdf", { type: "application/pdf" })] } });
+  expect(screen.getByText("Use PNG/JPEG photos, at most 5 MB each.")).toBeInTheDocument();
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
 });
 
 it("mengunci pilihan dan drag-drop selama unggah berjalan", () => {
   render(<Upload disabled />);
-  expect(screen.getByRole("button", { name: "Pilih foto" })).toBeDisabled();
-  fireEvent.drop(screen.getByRole("group", { name: "Unggah foto evidence" }), { dataTransfer: { files: [new File(["png"], "foto.png", { type: "image/png" })] } });
+  expect(screen.getByRole("button", { name: "Choose photo" })).toBeDisabled();
+  fireEvent.drop(screen.getByRole("group", { name: "Upload evidence photos" }), { dataTransfer: { files: [new File(["png"], "foto.png", { type: "image/png" })] } });
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
 });

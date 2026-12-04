@@ -111,7 +111,7 @@ function Alert({
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Tutup pesan"
+          aria-label="Close message"
           className={cn(
             "shrink-0 rounded-xs p-1 text-ink-muted focus-ring transition-[color,transform] duration-150 ease-out hover:text-ink active:scale-90",
             compact ? "self-center" : "-mt-1 -mr-1 self-start",

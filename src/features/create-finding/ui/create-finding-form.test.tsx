@@ -35,9 +35,9 @@ function renderForm(type: string, attributes?: Record<string, unknown>, catalog:
 
 it.each([
   ["web", "Web App", "IP/DOMAIN"], ["api", "API", "IP/DOMAIN"],
-  ["mobile", "Mobile App", "Object Source"], ["network", "Network", "Skenario Pengujian"],
+  ["mobile", "Mobile App", "Object Source"], ["network", "Network", "Test Scenario"],
   ["Web App", "Web App", "IP/DOMAIN"], ["Android", "Mobile App", "Object Source"],
-  ["desktop", "Tipe tidak dikenal", "Judul finding"],
+  ["desktop", "Unknown type", "Finding title"],
 ])("menampilkan label dan form sesuai tipe %s", (type, label, field) => {
   renderForm(type);
   expect(screen.getByRole("option", { name: `Asset utama — ${label}` })).toBeInTheDocument();
@@ -56,7 +56,7 @@ it.each([["mobile", { platform: "android" }, "Android"], ["mobile", { platform: 
     fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "Android 16" } });
     fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Temuan mobile" } });
     fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "High" } });
-    fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
     await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ platform: "Android 16" })));
   },
 );
@@ -80,8 +80,8 @@ const categoryOptions = () => Array.from(category().options).map((o) => o.textCo
 
 it("Category hanya menawarkan entri untuk tipe asset yang dipilih", () => {
   renderForm("web", undefined, CATALOG);
-  expect(categoryOptions()).toEqual(["Tanpa category", "SQL Injection (Low)", "Pesan error (Low)"]);
-  expect(screen.getByText(/Yang tampil: entri untuk Web dan semua tipe\./)).toBeInTheDocument();
+  expect(categoryOptions()).toEqual(["No category", "SQL Injection (Low)", "Pesan error (Low)"]);
+  expect(screen.getByText(/Showing: entries for Web and all types\./)).toBeInTheDocument();
 });
 
 it("mengganti asset ke tipe lain melepas category yang tidak berlaku", () => {
@@ -89,7 +89,7 @@ it("mengganti asset ke tipe lain melepas category yang tidak berlaku", () => {
   fireEvent.change(category(), { target: { value: "1" } });
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
   expect(category().value).toBe("");
-  expect(categoryOptions()).toEqual(["Tanpa category", "Penyimpanan tidak aman (Low)", "Pesan error (Low)"]);
+  expect(categoryOptions()).toEqual(["No category", "Penyimpanan tidak aman (Low)", "Pesan error (Low)"]);
   fireEvent.change(category(), { target: { value: "3" } });
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "9" } });
   expect(category().value).toBe("3");

@@ -120,9 +120,9 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     mount();
     expect((gantt.props as GanttProps).tasks.map((t) => t.id)).toEqual(["user:5", "user:7"]);
     expect(within(row("user:5")).getByText("Budi Santoso")).toBeInTheDocument();
-    expect(within(row("user:5")).getByText("4–11 Des")).toBeInTheDocument();
-    expect(within(row("user:7")).getByText("Kosong")).toBeInTheDocument();
-    expect(screen.queryByText(/VAPT HRIS|Proyek lain/)).not.toBeInTheDocument();
+    expect(within(row("user:5")).getByText("4–11 Dec")).toBeInTheDocument();
+    expect(within(row("user:7")).getByText("Free")).toBeInTheDocument();
+    expect(screen.queryByText(/VAPT HRIS|Another project/)).not.toBeInTheDocument();
   });
 
   it("memutus batang di hari nonkerja, tanpa tanda bahaya", () => {
@@ -135,7 +135,7 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     // Satu warna untuk semua batang, tanpa ikon atau keterangan bentrok.
     expect(new Set(segments("user:5").map((s) => s.className)).size).toBe(1);
     expect(row("user:5").querySelector("svg")).toBeNull();
-    expect(screen.queryByText(/bentrok/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/conflict/i)).not.toBeInTheDocument();
     expect(segments("user:7")).toHaveLength(0);
   });
 
@@ -158,10 +158,10 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     fireEvent.click(nameButton("user:5"));
     const dialog = screen.getByRole("dialog", { name: "Budi Santoso" });
     expect(within(dialog).getByRole("link", { name: "VAPT HRIS" })).toHaveAttribute("href", "/projects/3");
-    expect(dialog).toHaveTextContent("Portal · 4 Des 2026 – 10 Des 2026 · 4 MD");
-    expect(dialog).not.toHaveTextContent(/bentrok/i);
+    expect(dialog).toHaveTextContent("Portal · 4 Dec 2026 – 10 Dec 2026 · 4 MD");
+    expect(dialog).not.toHaveTextContent(/conflict/i);
     // Proyek PM lain tampil tanpa tautan.
-    expect(within(dialog).getByText("Proyek lain")).toBeInTheDocument();
+    expect(within(dialog).getByText("Another project")).toBeInTheDocument();
     expect(within(dialog).getAllByRole("link")).toHaveLength(1);
   });
 
@@ -177,14 +177,14 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     fireEvent.click(chartOf("user:7"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(nameButton("user:5"));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Tutup" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("memberi tahu bila orangnya tidak punya penugasan", () => {
     mount();
     fireEvent.click(nameButton("user:7"));
-    expect(screen.getByRole("dialog", { name: "Dimas" })).toHaveTextContent("Tidak ada penugasan di rentang ini.");
+    expect(screen.getByRole("dialog", { name: "Dimas" })).toHaveTextContent("No assignments in this range.");
   });
 
   it("mengarsir akhir pekan dan hari libur, dan menandai hari ini, pada skala harian", () => {
@@ -199,7 +199,7 @@ describe("TeamCalendar (Gantt per pentester)", () => {
 
   it("menyebut nama hari libur yang diarsir", () => {
     mount();
-    expect(screen.getByRole("list", { name: "Hari libur di rentang ini" })).toHaveTextContent("9 Des 2026 · Libur kantor");
+    expect(screen.getByRole("list", { name: "Holidays in this range" })).toHaveTextContent("9 Dec 2026 · Libur kantor");
   });
 
   it("di layar lebar nama ada di kolom, bukan di chart", () => {
@@ -213,9 +213,9 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     mount();
     expect((gantt.props as GanttProps).displayMode).toBe("chart");
     const name = within(chartOf("user:5")).getByRole("button", { name: /Budi Santoso/ });
-    expect(name).toHaveTextContent("4–11 Des");
+    expect(name).toHaveTextContent("4–11 Dec");
     fireEvent.scroll(screen.getByTestId("calendar-gantt"), { target: { scrollLeft: 120 } });
-    expect(screen.getByRole("region", { name: "Jadwal tim" }).style.getPropertyValue("--calendar-scroll")).toBe("120px");
+    expect(screen.getByRole("region", { name: "Team schedule" }).style.getPropertyValue("--calendar-scroll")).toBe("120px");
     expect(name.style.transform).toBe("translateX(var(--calendar-scroll, 0px))");
     fireEvent.click(name);
     expect(screen.getByRole("dialog", { name: "Budi Santoso" })).toBeInTheDocument();
@@ -223,7 +223,7 @@ describe("TeamCalendar (Gantt per pentester)", () => {
 
   it("memberi tahu bila tidak ada pentester yang cocok", () => {
     mount({ ...data, people: [] });
-    expect(screen.getByText("Tidak ada jadwal yang cocok")).toBeInTheDocument();
+    expect(screen.getByText("No matching schedule")).toBeInTheDocument();
     expect(screen.queryByTestId("calendar-gantt")).not.toBeInTheDocument();
   });
 });

@@ -105,12 +105,12 @@ describe("ResourcesPage", () => {
     expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
     expect(screen.getByText("Citra Maharani")).toBeInTheDocument();
 
-    const searchInput = screen.getByRole("searchbox", { name: "Cari resource" });
+    const searchInput = screen.getByRole("searchbox", { name: "Search resources" });
     await user.type(searchInput, "citra");
 
     expect(screen.getByText("Citra Maharani")).toBeInTheDocument();
     expect(screen.queryByText("Budi Santoso")).toBeNull();
-    expect(screen.getByText("Menampilkan 1 dari 5 orang")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 5 people")).toBeInTheDocument();
   });
 
   it("dapat beralih ke tampilan Timeline Beban Kerja", async () => {
@@ -125,8 +125,8 @@ describe("ResourcesPage", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText("Daftar Tim")).toBeInTheDocument();
-    const timelineTab = screen.getByRole("tab", { name: "Timeline Beban Kerja" });
+    expect(await screen.findByText("Team List")).toBeInTheDocument();
+    const timelineTab = screen.getByRole("tab", { name: "Workload Timeline" });
     await user.click(timelineTab);
 
     expect(timelineTab).toHaveAttribute("aria-selected", "true");

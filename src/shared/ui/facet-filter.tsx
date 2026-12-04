@@ -77,7 +77,7 @@ export function FacetFilter({
   selected,
   onChange,
   icon = <ListFilter />,
-  emptyText = "Tidak ada opsi",
+  emptyText = "No options",
 }: {
   title: string;
   options: FacetOption[];
@@ -93,7 +93,7 @@ export function FacetFilter({
       ? undefined
       : selected.length <= 2
         ? selected.map(labelOf).join(", ")
-        : `${selected.length} dipilih`;
+        : `${selected.length} selected`;
 
   const toggle = (value: string, checked: boolean) => {
     // Pertahankan urutan sesuai daftar opsi agar URL & label konsisten
@@ -143,7 +143,7 @@ export function FacetFilter({
               onSelect={() => onChange([])}
               className="h-9 justify-center text-xs text-ink-secondary"
             >
-              Hapus pilihan
+              Clear selection
             </DropdownMenuItem>
           </>
         ) : null}

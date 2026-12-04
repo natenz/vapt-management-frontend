@@ -131,8 +131,8 @@ describe("Gantt (SVAR)", () => {
     expect(bar("step-3").querySelector('[data-slot="gantt-range"]')?.className).toContain(
       "bg-surface-inverse",
     );
-    expect(screen.getByText("Selesai")).toBeInTheDocument();
-    expect(screen.getByText("Belum selesai")).toBeInTheDocument();
+    expect(screen.getByText("Done")).toBeInTheDocument();
+    expect(screen.getByText("Not finished")).toBeInTheDocument();
   });
 
   it("menandai posisi progres hanya pada stage aktif", () => {
@@ -167,7 +167,7 @@ describe("Gantt (SVAR)", () => {
     render(<Gantt items={ITEMS} renderDetail={(item) => <p>Catatan untuk {item.label}</p>} />);
     fireEvent.click(bar("step-2").querySelector('[data-slot="gantt-range"]')!);
     expect(screen.getByRole("tooltip")).toHaveTextContent("Catatan untuk Langkah 2");
-    fireEvent.keyDown(screen.getByRole("region", { name: "Timeline proyek lintas bulan" }), {
+    fireEvent.keyDown(screen.getByRole("region", { name: "Cross-month project timeline" }), {
       key: "Escape",
     });
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -217,7 +217,7 @@ describe("Gantt (SVAR)", () => {
   it("panah keyboard pada batang terpilih menggeser per hari (Shift: selesai, Alt: mulai)", () => {
     const onItemChange = vi.fn();
     render(<Gantt items={ITEMS} editable onItemChange={onItemChange} />);
-    const region = screen.getByRole("region", { name: "Timeline proyek lintas bulan" });
+    const region = screen.getByRole("region", { name: "Cross-month project timeline" });
     fireEvent.click(bar("step-2").querySelector('[data-slot="gantt-range"]')!);
 
     fireEvent.keyDown(region, { key: "ArrowRight" });
@@ -235,14 +235,14 @@ describe("Gantt (SVAR)", () => {
   it("mengganti skala Hari/Minggu", () => {
     const onGranularityChange = vi.fn();
     render(<Gantt items={ITEMS} granularity="day" onGranularityChange={onGranularityChange} />);
-    expect(screen.getByRole("radio", { name: "Hari" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("radio", { name: "Minggu" }));
+    expect(screen.getByRole("radio", { name: "Day" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
     expect(onGranularityChange).toHaveBeenCalledWith("week");
   });
 
   it("menampilkan pesan bila tidak ada rentang tanggal valid", () => {
     render(<Gantt items={[]} />);
-    expect(screen.getByText("Timeline belum memiliki rentang tanggal yang valid.")).toBeInTheDocument();
+    expect(screen.getByText("The timeline does not have a valid date range yet.")).toBeInTheDocument();
   });
 });
 

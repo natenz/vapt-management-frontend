@@ -9,7 +9,7 @@ import {
   startOfYear,
   subDays,
 } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import type { Project, ProjectStatus } from "./types";
 
 export type Granularity = "day" | "week" | "month" | "year";
@@ -77,23 +77,23 @@ export interface CalculateProjectMetricsOptions {
  */
 export function formatPeriodLabel(date: Date, granularity: Granularity): string {
   if (granularity === "day") {
-    return format(date, "d MMMM yyyy", { locale: idLocale });
+    return format(date, "d MMMM yyyy", { locale: dateLocale });
   }
   if (granularity === "week") {
     const s = startOfWeek(date, { weekStartsOn: 1 });
     const e = endOfWeek(date, { weekStartsOn: 1 });
     if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
-      return `${format(s, "d")}–${format(e, "d MMMM yyyy", { locale: idLocale })}`;
+      return `${format(s, "d")}–${format(e, "d MMMM yyyy", { locale: dateLocale })}`;
     }
     if (s.getFullYear() === e.getFullYear()) {
-      return `${format(s, "d MMMM", { locale: idLocale })} – ${format(e, "d MMMM yyyy", { locale: idLocale })}`;
+      return `${format(s, "d MMMM", { locale: dateLocale })} – ${format(e, "d MMMM yyyy", { locale: dateLocale })}`;
     }
-    return `${format(s, "d MMMM yyyy", { locale: idLocale })} – ${format(e, "d MMMM yyyy", { locale: idLocale })}`;
+    return `${format(s, "d MMMM yyyy", { locale: dateLocale })} – ${format(e, "d MMMM yyyy", { locale: dateLocale })}`;
   }
   if (granularity === "month") {
-    return format(date, "MMMM yyyy", { locale: idLocale });
+    return format(date, "MMMM yyyy", { locale: dateLocale });
   }
-  return `Tahun ${date.getFullYear()}`;
+  return `Year ${date.getFullYear()}`;
 }
 
 /**
@@ -264,8 +264,8 @@ export function calculateProjectMetrics(
     const endM = format(endOfMonth(m), "yyyy-MM-dd");
     monthTrend.push(
       buildTrendPoint(
-        format(m, "MMM", { locale: idLocale }),
-        format(m, "MMMM yyyy", { locale: idLocale }),
+        format(m, "MMM", { locale: dateLocale }),
+        format(m, "MMMM yyyy", { locale: dateLocale }),
         startM,
         endM,
       ),
@@ -282,8 +282,8 @@ export function calculateProjectMetrics(
     const dayStr = format(d, "yyyy-MM-dd");
     dayTrend.push(
       buildTrendPoint(
-        format(d, "dd MMM", { locale: idLocale }),
-        format(d, "dd MMMM yyyy", { locale: idLocale }),
+        format(d, "dd MMM", { locale: dateLocale }),
+        format(d, "dd MMMM yyyy", { locale: dateLocale }),
         dayStr,
         dayStr,
       ),
@@ -306,8 +306,8 @@ export function calculateProjectMetrics(
 
     weekTrend.push(
       buildTrendPoint(
-        `Mgg ${weekIndex}`,
-        `${format(wStart, "dd MMM", { locale: idLocale })} - ${format(wEnd, "dd MMM yyyy", { locale: idLocale })}`,
+        `Wk ${weekIndex}`,
+        `${format(wStart, "dd MMM", { locale: dateLocale })} - ${format(wEnd, "dd MMM yyyy", { locale: dateLocale })}`,
         startWStr,
         endWStr,
       ),
@@ -326,7 +326,7 @@ export function calculateProjectMetrics(
     yearTrend.push(
       buildTrendPoint(
         String(y),
-        `Tahun ${y}`,
+        `Year ${y}`,
         startYStr,
         endYStr,
       ),
@@ -340,7 +340,7 @@ export function calculateProjectMetrics(
     startDate: format(startOfMonth(targetDate), "yyyy-MM-dd"),
     endDate: format(endOfMonth(targetDate), "yyyy-MM-dd"),
     displayTitle: formatPeriodLabel(targetDate, "month"),
-    subTitle: `Januari - Desember ${selectedYear}`,
+    subTitle: `January - December ${selectedYear}`,
   };
 
   if (granularity === "day") {
@@ -351,7 +351,7 @@ export function calculateProjectMetrics(
       startDate: dayStr,
       endDate: dayStr,
       displayTitle: formatPeriodLabel(targetDate, "day"),
-      subTitle: `${totalDaysInMonth} hari`,
+      subTitle: `${totalDaysInMonth} days`,
     };
   } else if (granularity === "week") {
     activeTrend = weekTrend;
@@ -362,7 +362,7 @@ export function calculateProjectMetrics(
       startDate: format(weekStart, "yyyy-MM-dd"),
       endDate: format(weekEnd, "yyyy-MM-dd"),
       displayTitle: formatPeriodLabel(targetDate, "week"),
-      subTitle: `${format(quarterStartDate, "MMM", { locale: idLocale })} - ${format(quarterEndDate, "MMM yyyy", { locale: idLocale })}`,
+      subTitle: `${format(quarterStartDate, "MMM", { locale: dateLocale })} - ${format(quarterEndDate, "MMM yyyy", { locale: dateLocale })}`,
     };
   } else if (granularity === "year") {
     activeTrend = yearTrend;

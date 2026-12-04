@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 
 function formatRoleLabel(roleName?: string | null): string {
-  if (!roleName) return "Anggota Tim";
+  if (!roleName) return "Team Members";
   const normalized = roleName.toLowerCase().replace(/\s+/g, "_") as RoleName;
   if (ROLE_LABEL[normalized]) return ROLE_LABEL[normalized];
   if (roleName.toLowerCase() === "tech_writer" || roleName.toLowerCase() === "tech writer") {
@@ -88,7 +88,7 @@ export function ProjectResourcesCell({
       r.user?.full_name ??
       r.user?.sys_user?.profile?.full_name ??
       r.user?.sys_user?.username ??
-      "Anggota";
+      "Members";
     const username =
       r.user?.sys_user?.username ??
       r.user?.full_name?.toLowerCase().replace(/\s+/g, ".") ??
@@ -144,7 +144,7 @@ export function ProjectResourcesCell({
             "group inline-flex items-center gap-2 rounded-xs px-1.5 py-1 text-left",
             "transition-colors duration-150 hover:bg-surface-subtle focus-ring",
           )}
-          aria-label="Lihat info resource proyek"
+          aria-label="View project resource info"
         >
           {/* Avatar stack */}
           <div className="flex items-center -space-x-1.5 overflow-hidden">
@@ -190,7 +190,7 @@ export function ProjectResourcesCell({
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-1.5">
               <Users className="size-4 text-ink-muted" aria-hidden />
-              <span className="text-body-sm font-medium text-ink">Resources Proyek</span>
+              <span className="text-body-sm font-medium text-ink">Project Resources</span>
               <span className="rounded-full bg-surface-subtle px-1.5 py-0.5 text-[10px] font-normal text-ink-muted">
                 {combinedResources.length}
               </span>
@@ -203,9 +203,9 @@ export function ProjectResourcesCell({
             <table className="w-full text-left border-collapse text-body-sm">
               <thead>
                 <tr className="border-b border-border text-[11px] font-normal text-ink-muted normal-case">
-                  <th className="py-1.5 pl-1 pr-2 font-normal">Profil</th>
-                  <th className="py-1.5 px-2 font-normal">Pengguna</th>
-                  <th className="py-1.5 pr-1 pl-2 font-normal">Peran</th>
+                  <th className="py-1.5 pl-1 pr-2 font-normal">Profile</th>
+                  <th className="py-1.5 px-2 font-normal">User</th>
+                  <th className="py-1.5 pr-1 pl-2 font-normal">Role</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">

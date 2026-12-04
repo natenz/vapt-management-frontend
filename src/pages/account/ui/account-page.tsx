@@ -21,36 +21,36 @@ const profileFormSchema = z.object({
   full_name: z
     .string()
     .trim()
-    .min(1, "Nama lengkap wajib diisi")
-    .max(255, "Nama lengkap maksimal 255 karakter"),
+    .min(1, "Full name is required")
+    .max(255, "Full name can be at most 255 characters"),
   username: z
     .string()
     .trim()
-    .min(3, "Username minimal 3 karakter")
-    .max(100, "Username maksimal 100 karakter")
-    .regex(/^[a-zA-Z0-9._-]+$/, "Username hanya boleh huruf, angka, titik, strip, atau garis bawah"),
+    .min(3, "Username must be at least 3 characters")
+    .max(100, "Username can be at most 100 characters")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Username may only contain letters, numbers, dots, hyphens, or underscores"),
   email: z
     .string()
     .trim()
-    .min(1, "Email wajib diisi")
-    .email("Format email tidak valid")
-    .max(255, "Email maksimal 255 karakter"),
-  department: z.string().trim().max(100, "Departemen maksimal 100 karakter").optional(),
-  phone_number: z.string().trim().max(30, "Nomor telepon maksimal 30 karakter").optional(),
+    .min(1, "Email is required")
+    .email("Invalid email format")
+    .max(255, "Email can be at most 255 characters"),
+  department: z.string().trim().max(100, "Department can be at most 100 characters").optional(),
+  phone_number: z.string().trim().max(30, "Phone number can be at most 30 characters").optional(),
 });
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 const passwordFormSchema = z
   .object({
-    old_password: z.string().min(1, "Password lama wajib diisi"),
+    old_password: z.string().min(1, "Current password is required"),
     new_password: z
       .string()
-      .min(8, "Password baru minimal 8 karakter")
-      .max(72, "Password baru maksimal 72 karakter"),
-    confirm_password: z.string().min(1, "Konfirmasi password baru wajib diisi"),
+      .min(8, "New password must be at least 8 characters")
+      .max(72, "New password can be at most 72 characters"),
+    confirm_password: z.string().min(1, "Confirm the new password"),
   })
   .refine((data) => data.new_password === data.confirm_password, {
-    message: "Konfirmasi password baru tidak cocok",
+    message: "The new password confirmation does not match",
     path: ["confirm_password"],
   });
 type PasswordFormValues = z.infer<typeof passwordFormSchema>;
@@ -74,9 +74,9 @@ export function AccountPage() {
   const isSuperAdmin = currentUser?.role?.role_name === "super_admin";
 
   const roleName = currentUser?.role?.role_name as RoleName | undefined;
-  const roleLabel = roleName && isRole(roleName) ? ROLE_LABEL[roleName] : (currentUser?.role?.role_name ?? "Pengguna");
+  const roleLabel = roleName && isRole(roleName) ? ROLE_LABEL[roleName] : (currentUser?.role?.role_name ?? "User");
 
-  const fullName = currentUser?.profile?.full_name ?? currentUser?.username ?? "Pengguna";
+  const fullName = currentUser?.profile?.full_name ?? currentUser?.username ?? "User";
   const initials = fullName
     .split(/\s+/)
     .slice(0, 2)
@@ -115,7 +115,7 @@ export function AccountPage() {
   const profileMutation = useMutation({
     mutationFn: (values: ProfileFormValues) => {
       if (!currentUser?.sys_user_id) {
-        throw new Error("User ID tidak ditemukan");
+        throw new Error("User ID not found");
       }
       return updateUser(currentUser.sys_user_id, {
         full_name: values.full_name,
@@ -129,7 +129,7 @@ export function AccountPage() {
       setUser(updatedUser);
       void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       void queryClient.invalidateQueries({ queryKey: ["users"] });
-      notify.success("Informasi akun berhasil diperbarui");
+      notify.success("Account information updated");
     },
   });
 
@@ -155,8 +155,8 @@ export function AccountPage() {
         new_password: values.new_password,
       }),
     onSuccess: () => {
-      notify.success("Password berhasil diperbarui", {
-        description: "Pakai password baru kamu saat login berikutnya.",
+      notify.success("Password updated", {
+        description: "Use your new password next time you sign in.",
       });
       resetPassword();
       setShowOldPassword(false);
@@ -168,7 +168,7 @@ export function AccountPage() {
   if (isMeLoading && !currentUser) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Akun Saya" description="Memuat informasi akun..." />
+        <PageHeader title="My Account" description="Loading account information..." />
         <Skeleton className="h-96" />
       </div>
     );
@@ -177,8 +177,8 @@ export function AccountPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Akun Saya"
-        description="Atur profil dan ganti password kamu sendiri."
+        title="My Account"
+        description="Manage your profile and change your password."
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -209,7 +209,7 @@ export function AccountPage() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <UserIcon className="size-4 text-ink-muted" aria-hidden />
-              <h3 className="text-title-sm text-ink">Informasi Pengguna</h3>
+              <h3 className="text-title-sm text-ink">User Information</h3>
             </div>
 
             {isSuperAdmin ? (
@@ -219,14 +219,14 @@ export function AccountPage() {
                 className="flex flex-col gap-4"
               >
                 {profileMutation.error ? (
-                  <Alert tone="error" title="Gagal memperbarui profil" compact>
+                  <Alert tone="error" title="Could not update the profile" compact>
                     {profileMutation.error.message}
                   </Alert>
                 ) : null}
 
                 <FieldGroup>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Nama Lengkap" error={profileErrors.full_name?.message}>
+                    <Field label="Full Name" error={profileErrors.full_name?.message}>
                       {(f) => <Input {...f} {...registerProfile("full_name")} />}
                     </Field>
                     <Field label="Username" error={profileErrors.username?.message}>
@@ -239,7 +239,7 @@ export function AccountPage() {
                   </Field>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Departemen / Divisi" error={profileErrors.department?.message}>
+                    <Field label="Department / Division" error={profileErrors.department?.message}>
                       {(f) => (
                         <Input
                           placeholder="Offensive Security"
@@ -248,7 +248,7 @@ export function AccountPage() {
                         />
                       )}
                     </Field>
-                    <Field label="Nomor Telepon" error={profileErrors.phone_number?.message}>
+                    <Field label="Phone Number" error={profileErrors.phone_number?.message}>
                       {(f) => (
                         <Input
                           placeholder="081234567890"
@@ -267,7 +267,7 @@ export function AccountPage() {
                     disabled={!isProfileDirty}
                     loading={profileMutation.isPending}
                   >
-                    Simpan Perubahan
+                    Save Changes
                   </Button>
                 </div>
               </form>
@@ -275,7 +275,7 @@ export function AccountPage() {
               <div className="flex flex-col gap-4">
                 <FieldGroup>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Nama Lengkap">
+                    <Field label="Full Name">
                       {(f) => <Input readOnly disabled value={fullName} {...f} />}
                     </Field>
                     <Field label="Username">
@@ -288,22 +288,22 @@ export function AccountPage() {
                   </Field>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Departemen / Divisi">
+                    <Field label="Department / Division">
                       {(f) => (
                         <Input
                           readOnly
                           disabled
-                          value={currentUser?.profile?.department || "Belum diisi"}
+                          value={currentUser?.profile?.department || "Not filled in"}
                           {...f}
                         />
                       )}
                     </Field>
-                    <Field label="Nomor Telepon">
+                    <Field label="Phone Number">
                       {(f) => (
                         <Input
                           readOnly
                           disabled
-                          value={currentUser?.profile?.phone_number || "Belum diisi"}
+                          value={currentUser?.profile?.phone_number || "Not filled in"}
                           {...f}
                         />
                       )}
@@ -312,8 +312,7 @@ export function AccountPage() {
                 </FieldGroup>
 
                 <div className="rounded-sm border border-border bg-surface-subtle p-3 text-caption text-ink-secondary">
-                  Perubahan data profil (nama, email, departemen, telepon) dikelola secara terpusat oleh
-                  Superadmin. Silakan hubungi Superadmin jika terdapat pembaruan data Anda.
+                  Profile changes (name, email, department, phone) are managed by the Superadmin. Contact the Superadmin if your data needs updating.
                 </div>
               </div>
             )}
@@ -328,8 +327,8 @@ export function AccountPage() {
                 <Lock className="size-4" aria-hidden />
               </div>
               <div>
-                <h3 className="text-title-sm text-ink">Perbarui Password</h3>
-                <p className="text-caption text-ink-muted">Verifikasi password lama untuk membuat password baru.</p>
+                <h3 className="text-title-sm text-ink">Update Password</h3>
+                <p className="text-caption text-ink-muted">Verify your current password to set a new one.</p>
               </div>
             </div>
           </div>
@@ -340,25 +339,25 @@ export function AccountPage() {
             className="flex flex-col gap-4"
           >
             {passwordMutation.error ? (
-              <Alert tone="error" title="Gagal memperbarui password" compact>
+              <Alert tone="error" title="Could not update the password" compact>
                 {passwordMutation.error.message}
               </Alert>
             ) : null}
 
             <FieldGroup>
-              <Field label="Password Lama" error={passwordErrors.old_password?.message}>
+              <Field label="Current Password" error={passwordErrors.old_password?.message}>
                 {(f) => (
                   <div className="relative">
                     <Input
                       type={showOldPassword ? "text" : "password"}
-                      placeholder="Masukkan password saat ini"
+                      placeholder="Enter your current password"
                       className="pr-10"
                       {...f}
                       {...registerPassword("old_password")}
                     />
                     <button
                       type="button"
-                      aria-label={showOldPassword ? "Sembunyikan password" : "Tampilkan password"}
+                      aria-label={showOldPassword ? "Hide password" : "Show password"}
                       onClick={() => setShowOldPassword((v) => !v)}
                       className="absolute top-1/2 right-3 -translate-y-1/2 rounded-sm p-1 text-ink-muted hover:text-ink focus-ring"
                     >
@@ -369,22 +368,22 @@ export function AccountPage() {
               </Field>
 
               <Field
-                label="Password Baru"
-                labelMeta={<span className="text-caption text-ink-muted">Min. 8 karakter</span>}
+                label="New Password"
+                labelMeta={<span className="text-caption text-ink-muted">Min. 8 characters</span>}
                 error={passwordErrors.new_password?.message}
               >
                 {(f) => (
                   <div className="relative">
                     <Input
                       type={showNewPassword ? "text" : "password"}
-                      placeholder="Masukkan password baru"
+                      placeholder="Enter the new password"
                       className="pr-10"
                       {...f}
                       {...registerPassword("new_password")}
                     />
                     <button
                       type="button"
-                      aria-label={showNewPassword ? "Sembunyikan password" : "Tampilkan password"}
+                      aria-label={showNewPassword ? "Hide password" : "Show password"}
                       onClick={() => setShowNewPassword((v) => !v)}
                       className="absolute top-1/2 right-3 -translate-y-1/2 rounded-sm p-1 text-ink-muted hover:text-ink focus-ring"
                     >
@@ -394,19 +393,19 @@ export function AccountPage() {
                 )}
               </Field>
 
-              <Field label="Konfirmasi Password Baru" error={passwordErrors.confirm_password?.message}>
+              <Field label="Confirm New Password" error={passwordErrors.confirm_password?.message}>
                 {(f) => (
                   <div className="relative">
                     <Input
                       type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Ulangi password baru"
+                      placeholder="Repeat the new password"
                       className="pr-10"
                       {...f}
                       {...registerPassword("confirm_password")}
                     />
                     <button
                       type="button"
-                      aria-label={showConfirmPassword ? "Sembunyikan password" : "Tampilkan password"}
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                       onClick={() => setShowConfirmPassword((v) => !v)}
                       className="absolute top-1/2 right-3 -translate-y-1/2 rounded-sm p-1 text-ink-muted hover:text-ink focus-ring"
                     >
@@ -419,7 +418,7 @@ export function AccountPage() {
 
             <div className="flex items-center gap-2 rounded-sm bg-surface-subtle p-3 text-caption text-ink-muted">
               <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
-              <span>Password minimal 8 karakter dan maksimal 72 karakter.</span>
+              <span>Password must be 8 to 72 characters.</span>
             </div>
 
             <Button
@@ -428,7 +427,7 @@ export function AccountPage() {
               loading={passwordMutation.isPending}
               className="mt-2"
             >
-              Perbarui Password
+              Update Password
             </Button>
           </form>
         </Card>

@@ -6,6 +6,7 @@ import { BentoCard } from "@/shared/ui/bento-grid";
 import { Button } from "@/shared/ui/button";
 import type { TeamMandays } from "../../model/superadmin-metrics";
 import { CardEmpty, CardError, CardSkeleton } from "./card-states";
+import { plural } from "@/shared/lib/plural";
 
 export function PentesterMandaysCard({
   data,
@@ -20,9 +21,9 @@ export function PentesterMandaysCard({
     <BentoCard
       colSpan={4}
       role="region"
-      aria-label="Mandays Pentester"
-      title="Mandays Pentester"
-      description={`Bulan ini · ${data.used} MD ditugaskan ke ${data.assigned} dari ${data.pentesters} pentester.`}
+      aria-label="Pentester Mandays"
+      title="Pentester Mandays"
+      description={`This month · ${data.used} MD assigned to ${data.assigned} of ${plural(data.pentesters, "pentester")}.`}
       icon={<Clock />}
       action={
         <Button asChild variant="link" trailingIcon={<ArrowRight />} className="h-auto p-0 text-xs">
@@ -31,11 +32,11 @@ export function PentesterMandaysCard({
       }
     >
       {error ? (
-        <CardError title="Mandays belum bisa dihitung" error={error} />
+        <CardError title="Mandays cannot be calculated yet" error={error} />
       ) : isLoading ? (
         <CardSkeleton rows={5} />
       ) : data.ranking.length === 0 ? (
-        <CardEmpty>Belum ada pentester terdaftar.</CardEmpty>
+        <CardEmpty>No pentesters registered yet.</CardEmpty>
       ) : (
         <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto">
           {data.ranking.map(({ user, mandays }) => {
@@ -78,22 +79,22 @@ export function RoleCompositionCard({
     <BentoCard
       colSpan={4}
       role="region"
-      aria-label="Komposisi Pengguna"
-      title="Komposisi Pengguna"
-      description={`${total} akun terdaftar di sistem.`}
+      aria-label="User Composition"
+      title="User Composition"
+      description={`${total} accounts registered in the system.`}
       icon={<UsersRound />}
       action={
         <Button asChild variant="link" trailingIcon={<ArrowRight />} className="h-auto p-0 text-xs">
-          <Link to="/users">Kelola</Link>
+          <Link to="/users">Manage</Link>
         </Button>
       }
     >
       {error ? (
-        <CardError title="Gagal memuat pengguna" error={error} />
+        <CardError title="Could not load users" error={error} />
       ) : isLoading ? (
         <CardSkeleton rows={5} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Belum ada pengguna.</CardEmpty>
+        <CardEmpty>No users yet.</CardEmpty>
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((r) => (

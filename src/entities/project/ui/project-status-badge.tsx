@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/shared/lib/cn";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 export interface StatusConfig {
   icon: LucideIcon;
@@ -106,7 +107,7 @@ export function ProjectStatusBadge({
       >
         <Icon className="size-3.5 shrink-0" />
       </span>
-      <span className="text-body-sm font-normal text-ink">{label}</span>
+      <span className="text-body-sm font-normal text-ink">{projectStatusLabel(label)}</span>
     </span>
   );
 }

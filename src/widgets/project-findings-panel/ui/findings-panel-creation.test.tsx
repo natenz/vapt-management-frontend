@@ -59,24 +59,24 @@ function renderPanel(status: string, role = "pentester", assetType = "web", extr
   return client;
 }
 
-describe("Tambah finding", () => {
+describe("Add finding", () => {
   it.each(["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation", "Done"])(
     "pentester bisa membuka form dari panel kosong saat %s",
     (status) => {
       renderPanel(status);
-      expect(screen.getByText("Belum ada findings tercatat.")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Tambah finding" })).toBeInTheDocument();
+      expect(screen.getByText("No findings recorded yet.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add finding" })).toBeInTheDocument();
     },
   );
 
   it.each(["project_manager", "technical_writer"])("%s tidak mendapat tombol pencatatan", (role) => {
     renderPanel("Assessment", role);
-    expect(screen.queryByRole("button", { name: "Tambah finding" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add finding" })).not.toBeInTheDocument();
   });
 
   it("super admin tetap bisa mencatat findings", () => {
     renderPanel("Final Report Drafting", "super_admin");
-    expect(screen.getByRole("button", { name: "Tambah finding" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add finding" })).toBeInTheDocument();
   });
 });
 
@@ -93,12 +93,12 @@ it("membuka modal, menyimpan, lalu menutup modal dan memperbarui daftar findings
   vi.mocked(createFinding).mockResolvedValue({} as Awaited<ReturnType<typeof createFinding>>);
   const client = renderPanel("Analysis");
   const invalidate = vi.spyOn(client, "invalidateQueries");
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
-  const modal = screen.getByRole("dialog", { name: "Tambah finding" });
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
+  const modal = screen.getByRole("dialog", { name: "Add finding" });
   fireEvent.change(within(modal).getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(within(modal).getByLabelText("Vulnerability Name"), { target: { value: "SQL injection" } });
   fireEvent.change(within(modal).getByLabelText("Severity"), { target: { value: "High" } });
-  fireEvent.click(within(modal).getByRole("button", { name: "Simpan finding" }));
+  fireEvent.click(within(modal).getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ asset_id: 8, custom_title: "SQL injection", severity: "High" })));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["findings", 42] });
@@ -106,10 +106,10 @@ it("membuka modal, menyimpan, lalu menutup modal dan memperbarui daftar findings
 
 it("Batal menutup modal tanpa menyimpan dan mengembalikan fokus", async () => {
   renderPanel("Analysis");
-  const trigger = screen.getByRole("button", { name: "Tambah finding" });
+  const trigger = screen.getByRole("button", { name: "Add finding" });
   trigger.focus();
   fireEvent.click(trigger);
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Batal" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   await waitFor(() => expect(trigger).toHaveFocus());
 });
@@ -119,12 +119,12 @@ it("memisahkan category dari judul finding dan mengirim severity serta skor CVSS
   vi.mocked(createFinding).mockResolvedValue({ vulna_id: 123 } as Awaited<ReturnType<typeof createFinding>>);
   const client = renderPanel("Analysis");
   client.setQueryData(["catalog", "approved"], [{ vulna_id: 9, title: "XSS catalog", severity: "High", cvss_score: 8.1, status: "approved" }]);
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
   expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("");
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
-  expect(await screen.findByText("Isi judul finding")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
+  expect(await screen.findByText("Enter the finding title")).toBeInTheDocument();
   expect(createFinding).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "XSS pada halaman profil" } });
   fireEvent.change(screen.getByLabelText("Category"), { target: { value: "" } });
@@ -132,10 +132,10 @@ it("memisahkan category dari judul finding dan mengirim severity serta skor CVSS
   expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("XSS pada halaman profil");
   expect(screen.getByLabelText("Severity")).toHaveValue("High");
   expect(screen.getByLabelText("CVSS")).toHaveValue(""); // entri katalog ini hanya punya skor, tanpa vector
-  expect(screen.getByLabelText("Skor CVSS")).toHaveValue("8.1");
+  expect(screen.getByLabelText("CVSS score")).toHaveValue("8.1");
   fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "Low" } });
-  fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "0" } });
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+  fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ catalog_vulna_id: 9, custom_title: "XSS pada halaman profil", severity: "Low", cvss_base_score: 0 })));
   expect(vi.mocked(createFinding).mock.calls[0]![1]).not.toHaveProperty("cvss_score");
 });
@@ -160,7 +160,7 @@ it.each([9, undefined])("menyimpan category saat edit dengan judul tetap terpisa
   fireEvent.change(screen.getByLabelText("Category"), { target: { value: "10" } });
   expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("Tentang SQL");
   expect(screen.getByLabelText("CVSS")).toHaveValue("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N");
-  fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(123, expect.objectContaining({
     catalog_vulna_id: 10, custom_title: "Tentang SQL", finding_code: undefined,
   })));
@@ -177,29 +177,29 @@ it("mencatat seluruh detail Network/Infra, status, dan screenshot dengan validas
   vi.mocked(createFinding).mockResolvedValue({ vulna_id: 123 } as Awaited<ReturnType<typeof createFinding>>);
   vi.mocked(uploadEvidence).mockResolvedValue({} as Awaited<ReturnType<typeof uploadEvidence>>);
   renderPanel("Analysis", "pentester", "network");
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
-  expect(screen.getByLabelText("Nama Perangkat")).toHaveValue("API pengujian");
+  expect(screen.getByLabelText("Device Name")).toHaveValue("API pengujian");
   expect(screen.getByLabelText("IP")).toHaveValue("192.0.2.10");
   expect(screen.getByLabelText("Findings Code")).toHaveAttribute("readonly");
   for (const [label, value] of [
     ["Vulnerability Name", "Layanan perangkat tidak aman"],
-    ["Nama Perangkat", "Router Cabang"], ["Skenario Pengujian", "Uji konfigurasi jaringan"],
+    ["Device Name", "Router Cabang"], ["Test Scenario", "Uji konfigurasi jaringan"],
     ["Description", "Layanan lama terbuka"], ["Impact", "Akses informasi perangkat"],
-    ["Recommendation", "Batasi layanan"], ["Referensi", "https://example.test/advisory"],
-    ["CWE", "CWE-200"], ["Note Pentester", "Dikonfirmasi saat pengujian"], ["CVSS", "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"], ["Severity", "High"],
+    ["Recommendation", "Batasi layanan"], ["References", "https://example.test/advisory"],
+    ["CWE", "CWE-200"], ["Pentester Note", "Dikonfirmasi saat pengujian"], ["CVSS", "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"], ["Severity", "High"],
   ]) fireEvent.change(screen.getByLabelText(label!), { target: { value } });
-  fireEvent.change(screen.getByLabelText("Status Pentest"), { target: { value: "closed_with_note" } });
+  fireEvent.change(screen.getByLabelText("Pentest Status"), { target: { value: "closed_with_note" } });
   fireEvent.change(screen.getByLabelText("IP"), { target: { value: "bukan-ip" } });
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
-  expect(await screen.findByText("Isi alamat IPv4 atau IPv6 yang valid")).toBeInTheDocument();
-  expect(screen.getByText("Isi alasan finding ditutup dengan catatan")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
+  expect(await screen.findByText("Enter a valid IPv4 or IPv6 address")).toBeInTheDocument();
+  expect(screen.getByText("Enter why the finding is closed with a note")).toBeInTheDocument();
   expect(createFinding).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("IP"), { target: { value: "2001:db8::1" } });
-  fireEvent.change(screen.getByLabelText("Alasan penutupan"), { target: { value: "Risiko diterima klien" } });
+  fireEvent.change(screen.getByLabelText("Reason for closing"), { target: { value: "Risiko diterima klien" } });
   const file = new File(["photo"], "bukti-network.png", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("Screenshot / Evidence"), { target: { files: [file] } });
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({
     finding_code: undefined, custom_title: "Layanan perangkat tidak aman", device_name: "Router Cabang",
     ip_address: "2001:db8::1", test_scenario: "Uji konfigurasi jaringan", description: "Layanan lama terbuka",
@@ -213,11 +213,11 @@ it("tetap bisa mencatat network di Draft dengan status awal Terbuka", async () =
   const { createFinding } = await import("@/entities/finding");
   vi.mocked(createFinding).mockResolvedValue({ vulna_id: 123 } as Awaited<ReturnType<typeof createFinding>>);
   renderPanel("Draft", "pentester", "network");
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Temuan awal" } });
   fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "Low" } });
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ status: "open", device_name: "API pengujian" })));
 });
 
@@ -235,8 +235,8 @@ it("menyunting detail network tanpa menimpa category atau alasan penutupan", asy
   expect(screen.getByLabelText("Description")).toHaveValue("Data lama");
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
   fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Dampak hasil uji ulang" } });
-  fireEvent.change(screen.getByLabelText("Status Pentest"), { target: { value: "closed" } });
-  fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+  fireEvent.change(screen.getByLabelText("Pentest Status"), { target: { value: "closed" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(123, expect.objectContaining({
     description: "", impact: "Dampak hasil uji ulang", status: "closed", catalog_vulna_id: undefined,
     device_name: "Router", ip_address: "192.0.2.10",
@@ -252,10 +252,10 @@ it.each(["pentester", "tech_lead", "super_admin"])("%s tidak dapat mengubah kode
     finding_code: "VLN-42-001", custom_title: "Temuan uji", severity: "High", status: "open",
   }]);
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-  expect(screen.getByLabelText("Kode finding")).toHaveAttribute("readonly");
-  fireEvent.change(screen.getByLabelText("Kode finding"), { target: { value: "MANUAL-001" } });
+  expect(screen.getByLabelText("Finding code")).toHaveAttribute("readonly");
+  fireEvent.change(screen.getByLabelText("Finding code"), { target: { value: "MANUAL-001" } });
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Judul diperbarui" } });
-  fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(123, expect.objectContaining({ finding_code: undefined, custom_title: "Judul diperbarui" })));
 });
 
@@ -270,7 +270,7 @@ it("Technical Writer dapat mengganti kode finding", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
   expect(screen.getByLabelText("Findings Code")).not.toHaveAttribute("readonly");
   fireEvent.change(screen.getByLabelText("Findings Code"), { target: { value: "NET-001" } });
-  fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(123, expect.objectContaining({ finding_code: "NET-001", custom_title: "Temuan jaringan" })));
 });
 
@@ -278,7 +278,7 @@ it.each(["mobile", "web", "api"])("menyimpan field lengkap untuk %s dan tidak me
   const { createFinding } = await import("@/entities/finding");
   vi.mocked(createFinding).mockResolvedValue({ vulna_id: 123 } as Awaited<ReturnType<typeof createFinding>>);
   renderPanel("Analysis", "pentester", type);
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   expect(screen.getByLabelText("APP Name")).toHaveValue("API pengujian");
   for (const [label, value] of [
@@ -299,7 +299,7 @@ it.each(["mobile", "web", "api"])("menyimpan field lengkap untuk %s dan tidak me
     expect(screen.queryByLabelText("Object Source")).not.toBeInTheDocument();
   }
   expect(screen.getByLabelText("Screenshot / Evidence")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({
     app_name: "Aplikasi Pelanggan", endpoint: "/api/session", platform: type === "mobile" ? "Android" : "REST API",
     custom_title: "Akses data tanpa otorisasi", description: "Deskripsi spesifik finding", status: "open",
@@ -316,7 +316,7 @@ it("mengganti asset mobile ke web tanpa membawa field khusus mobile", async () =
   const { createFinding } = await import("@/entities/finding");
   vi.mocked(createFinding).mockResolvedValue({ vulna_id: 123 } as Awaited<ReturnType<typeof createFinding>>);
   renderPanel("Analysis", "pentester", "mobile", "web");
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Object Source"), { target: { value: "lama.apk" } });
   fireEvent.change(screen.getByLabelText("OWASP Mobile Top 10 2024"), { target: { value: "M9" } });
@@ -326,7 +326,7 @@ it("mengganti asset mobile ke web tanpa membawa field khusus mobile", async () =
   expect(screen.getByLabelText("IP/DOMAIN")).toHaveValue("portal.example.test");
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Temuan web" } });
   fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "Low" } });
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalled());
   expect(vi.mocked(createFinding).mock.calls[0]![1]).not.toHaveProperty("owasp_mobile_2024");
 });
@@ -344,13 +344,13 @@ it.each(["mobile", "web", "api"])("mengedit metadata %s dan bisa mengosongkan fi
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
   expect(screen.getByLabelText("APP Name")).toHaveValue("Aplikasi tersimpan");
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
-  fireEvent.change(screen.getByLabelText("Skor CVSS"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "" } });
   fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "Platform baru" } });
   if (type === "mobile") {
     expect(screen.getByLabelText("OWASP Mobile Top 10 2024")).toHaveValue("M3");
     fireEvent.change(screen.getByLabelText("OWASP Mobile Top 10 2024"), { target: { value: "" } });
   }
-  fireEvent.click(screen.getByRole("button", { name: /^Simpan$/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(123, expect.objectContaining({
     app_name: "Aplikasi tersimpan", platform: "Platform baru", description: "", finding_code: undefined, cvss_vector: "",
     ...(type === "mobile" ? { owasp_mobile_2024: "" } : { ip_domain: "lama.example.test" }),
@@ -362,16 +362,16 @@ it("mengunggah foto dan retry kegagalan tanpa membuat findings ganda", async () 
   vi.mocked(createFinding).mockResolvedValue({ vulna_id: 123 } as Awaited<ReturnType<typeof createFinding>>);
   vi.mocked(uploadEvidence).mockRejectedValueOnce(new Error("Unggah gagal")).mockResolvedValueOnce({} as Awaited<ReturnType<typeof uploadEvidence>>);
   renderPanel("Analysis");
-  fireEvent.click(screen.getByRole("button", { name: "Tambah finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "SQL injection" } });
   fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "High" } });
   const file = new File(["photo"], "bukti.png", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("Screenshot / Evidence"), { target: { files: [file] } });
-  fireEvent.click(screen.getByRole("button", { name: "Simpan finding" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   expect(await screen.findByText("Unggah gagal")).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Coba unggah lagi" }));
+  fireEvent.click(screen.getByRole("button", { name: "Retry upload" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(createFinding).toHaveBeenCalledTimes(1);
   expect(uploadEvidence).toHaveBeenCalledTimes(2);

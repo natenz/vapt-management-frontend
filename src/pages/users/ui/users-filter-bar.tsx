@@ -7,6 +7,7 @@ import {
   hasAnyFilter,
   type UserFilters,
 } from "../model/user-filters";
+import { plural } from "@/shared/lib/plural";
 
 interface UsersFilterBarProps {
   filters: UserFilters;
@@ -29,14 +30,14 @@ export function UsersFilterBar({
   return (
     <div
       role="search"
-      aria-label="Filter pengguna"
+      aria-label="Filter users"
       className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
     >
       {/* Kiri: pencarian + total pengguna */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SearchInput
-          aria-label="Cari pengguna"
-          placeholder="Cari nama, username, email, atau departemen..."
+          aria-label="Search users"
+          placeholder="Search name, username, email, or department..."
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
           className="h-9 sm:w-80"
@@ -46,8 +47,8 @@ export function UsersFilterBar({
           className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
         >
           {isFiltered
-            ? `Menampilkan ${resultCount} dari ${totalCount} user`
-            : `${totalCount} user`}
+            ? `Showing ${resultCount} of ${totalCount} users`
+            : plural(totalCount, "user")}
         </p>
       </div>
 
@@ -61,7 +62,7 @@ export function UsersFilterBar({
             className="h-9 gap-1.5 px-2.5 text-xs"
           >
             <X aria-hidden />
-            Reset filter
+            Reset filters
           </Button>
         ) : null}
         <FacetFilter
@@ -69,7 +70,7 @@ export function UsersFilterBar({
           options={roleOptions}
           selected={filters.roles}
           onChange={(roles) => update({ roles })}
-          emptyText="Belum ada data role"
+          emptyText="No role data yet"
         />
       </div>
     </div>

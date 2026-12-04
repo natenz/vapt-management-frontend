@@ -2,8 +2,8 @@ import { fmtDate } from "@/shared/lib/format";
 import type { ScheduleWarning } from "@/shared/api/schemas";
 
 const SHORT: Record<string, string> = {
-  other_project: "Proyek lain",
-  exceeds_workdays: "MD > hari kerja",
+  other_project: "Another project",
+  exceeds_workdays: "MD > working days",
 };
 
 /** Label pendek untuk badge peringatan di kalender dan daftar asset. */
@@ -14,7 +14,7 @@ export function warningText(w: Pick<ScheduleWarning, "code" | "dates" | "project
   const dates = (w.dates ?? []).map(fmtDate).join(", ");
   switch (w.code) {
     case "other_project":
-      return `Bentrok dengan ${w.project_name || "proyek lain"} pada ${dates}`;
+      return `Conflicts with ${w.project_name || "another project"} on ${dates}`;
     default:
       return w.message ?? warningShort(w.code);
   }

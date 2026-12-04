@@ -111,10 +111,10 @@ export function AssetDialog({
     <Dialog open onOpenChange={(o) => (!o ? onClose() : undefined)}>
       <DialogContent size="lg" className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isNew ? "Tambah asset" : `Ubah asset ${a.name || ""}`.trim()}</DialogTitle>
+          <DialogTitle>{isNew ? "Add asset" : `Edit asset ${a.name || ""}`.trim()}</DialogTitle>
           <DialogDescription>
-            Isi data asset beserta mandays-nya.
-            {canAssign ? " Mandays pentester dibagi rata otomatis; isi manual bila perlu." : ""}
+            Fill in the asset and its mandays.
+            {canAssign ? " Pentester mandays are split evenly; enter them manually if needed." : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -126,7 +126,7 @@ export function AssetDialog({
           }}
         >
           {errors.length > 0 ? (
-            <Alert tone="error" title="Periksa isian berikut" compact>
+            <Alert tone="error" title="Check these fields" compact>
               <ul className="list-disc pl-5">
                 {errors.map((m) => (
                   <li key={m}>{m}</li>
@@ -137,9 +137,9 @@ export function AssetDialog({
 
           <div className="grid gap-3 sm:grid-cols-12">
             <label className="flex flex-col gap-1 sm:col-span-6">
-              <span className="text-caption text-ink-muted">Nama asset</span>
+              <span className="text-caption text-ink-muted">Asset name</span>
               <Input
-                aria-label="Nama asset"
+                aria-label="Asset name"
                 value={a.name}
                 placeholder="Mobile App"
                 onChange={(e) => patch({ name: e.target.value })}
@@ -147,15 +147,15 @@ export function AssetDialog({
               />
             </label>
             <label className="flex flex-col gap-1 sm:col-span-3">
-              <span className="text-caption text-ink-muted">Tipe</span>
+              <span className="text-caption text-ink-muted">Type</span>
               <select
-                aria-label="Tipe asset"
+                aria-label="Asset type"
                 className={sel}
                 value={a.type}
                 onChange={(e) => patch({ type: e.target.value })}
               >
                 {!ASSET_TYPES.some((type) => type === a.type) ? (
-                  <option value={a.type}>Tipe tidak dikenal — pilih ulang</option>
+                  <option value={a.type}>Unknown type — choose again</option>
                 ) : null}
                 {ASSET_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -167,7 +167,7 @@ export function AssetDialog({
             <label className="flex flex-col gap-1 sm:col-span-3">
               <span className="text-caption text-ink-muted">Mandays</span>
               <Input
-                aria-label="Mandays asset"
+                aria-label="Asset mandays"
                 type="number"
                 min={0.5}
                 step="0.5"
@@ -180,16 +180,16 @@ export function AssetDialog({
             {a.type === "mobile" ? (
               <>
                 <label className="flex flex-col gap-1 sm:col-span-4">
-                  <span className="text-caption text-ink-muted">Platform mobile</span>
+                  <span className="text-caption text-ink-muted">Mobile platform</span>
                   <select
-                    aria-label="Platform mobile"
+                    aria-label="Mobile platform"
                     className={sel}
                     value={attribute("platform")}
                     required
                     onChange={(e) => patchAttribute("platform", e.target.value)}
                   >
                     <option value="" disabled>
-                      Pilih platform
+                      Choose a platform
                     </option>
                     <option value="android">Android</option>
                     <option value="ios">iOS</option>
@@ -201,18 +201,18 @@ export function AssetDialog({
                     aria-label="Package / Bundle ID"
                     value={attribute("package")}
                     maxLength={255}
-                    placeholder="id.contoh.aplikasi"
+                    placeholder="com.example.app"
                     onChange={(e) => patchAttribute("package", e.target.value)}
                     className="h-9"
                   />
                 </label>
                 <label className="flex flex-col gap-1 sm:col-span-6">
-                  <span className="text-caption text-ink-muted">Versi aplikasi</span>
+                  <span className="text-caption text-ink-muted">App version</span>
                   <Input
-                    aria-label="Versi aplikasi"
+                    aria-label="App version"
                     value={attribute("app_version")}
                     maxLength={255}
-                    placeholder="Contoh: 1.2.0"
+                    placeholder="Example: 1.2.0"
                     onChange={(e) => patchAttribute("app_version", e.target.value)}
                     className="h-9"
                   />
@@ -223,7 +223,7 @@ export function AssetDialog({
                 <label className="flex flex-col gap-1 sm:col-span-7">
                   <span className="text-caption text-ink-muted">
                     {a.type === "api"
-                      ? "URL dasar API"
+                      ? "API base URL"
                       : a.type === "network"
                         ? "Hostname / domain"
                         : "Domain / URL"}
@@ -233,10 +233,10 @@ export function AssetDialog({
                     value={a.domain}
                     placeholder={
                       a.type === "api"
-                        ? "https://api.contoh.co.id/v1"
+                        ? "https://api.example.com/v1"
                         : a.type === "network"
-                          ? "router.contoh.co.id"
-                          : "portal.contoh.co.id"
+                          ? "router.example.com"
+                          : "portal.example.com"
                     }
                     onChange={(e) => patch({ domain: e.target.value })}
                     className="h-9"
@@ -262,16 +262,16 @@ export function AssetDialog({
                 <span className="text-overline uppercase text-ink-muted">Assign pentester</span>
                 <span className="flex flex-wrap items-center gap-3 text-caption text-ink-muted">
                   {a.pentesters.length === 0 ? (
-                    "Belum ada pentester"
+                    "No pentester yet"
                   ) : !(md > 0) ? (
-                    "Isi mandays asset untuk menghitung alokasi"
+                    "Fill in asset mandays to calculate the allocation"
                   ) : (
                     <span className={cn(alloc.remaining < 0 && "font-medium text-error")}>
-                      {`Dialokasikan ${fmt(md - alloc.remaining)} dari ${fmt(md)} md`}
+                      {`Allocated ${fmt(md - alloc.remaining)} of ${fmt(md)} md`}
                       {alloc.remaining > 0
-                        ? ` · sisa ${fmt(alloc.remaining)} md`
+                        ? ` · remaining ${fmt(alloc.remaining)} md`
                         : alloc.remaining < 0
-                          ? ` · lebih ${fmt(-alloc.remaining)} md`
+                          ? ` · over ${fmt(-alloc.remaining)} md`
                           : ""}
                     </span>
                   )}
@@ -281,7 +281,7 @@ export function AssetDialog({
               {/* Dropdown pemilih tambah pentester */}
               <div className="flex flex-col gap-1">
                 <select
-                  aria-label="Tambah pentester"
+                  aria-label="Add pentester"
                   className={sel}
                   value=""
                   disabled={availablePentesters.length === 0}
@@ -291,14 +291,14 @@ export function AssetDialog({
                   }}
                 >
                   <option value="" disabled hidden>
-                    + Tambah pentester
+                    + Add pentester
                   </option>
                   <option value="" disabled>
                     {availablePentesters.length === 0
                       ? people.length === 0
-                        ? "Tidak ada data pentester"
-                        : "Semua pentester sudah ditambahkan"
-                      : "+ Tambah pentester (Pilih dari daftar)"}
+                        ? "No pentester data"
+                        : "All pentesters have been added"
+                      : "+ Add pentester (choose from list)"}
                   </option>
                   {availablePentesters.map((u) => (
                     <option key={u.sys_user_id} value={u.sys_user_id}>
@@ -312,7 +312,7 @@ export function AssetDialog({
               {a.pentesters.map((r, i) => {
                 const person = people.find((u) => u.sys_user_id === r.pentesterId);
                 const pName =
-                  person?.name || (r.pentesterId ? `Pentester ${r.pentesterId}` : "Belum dipilih");
+                  person?.name || (r.pentesterId ? `Pentester ${r.pentesterId}` : "Not selected");
                 const share = r.md.trim() !== "" ? num(r.md) : (alloc.shares[i] ?? 0);
                 return (
                   <div
@@ -323,7 +323,7 @@ export function AssetDialog({
                       <label className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="text-caption font-medium text-ink">Pentester {i + 1}</span>
                         <select
-                          aria-label={`Pentester ${i + 1} untuk ${a.name || "asset baru"}`}
+                          aria-label={`Pentester ${i + 1} for ${a.name || "new asset"}`}
                           className={sel}
                           value={r.pentesterId ?? ""}
                           onChange={(e) =>
@@ -335,7 +335,7 @@ export function AssetDialog({
                           {r.pentesterId ? (
                             <option value={r.pentesterId}>{pName}</option>
                           ) : (
-                            <option value="">Pilih pentester</option>
+                            <option value="">Choose a pentester</option>
                           )}
                           {availablePentesters.map((u) => (
                             <option key={u.sys_user_id} value={u.sys_user_id}>
@@ -348,13 +348,13 @@ export function AssetDialog({
                       <label className="flex w-32 shrink-0 flex-col gap-1">
                         <span className="text-caption text-ink-muted">Mandays</span>
                         <Input
-                          aria-label={`Mandays pentester ${i + 1}`}
+                          aria-label={`Pentester mandays ${i + 1}`}
                           type="number"
                           min={0.5}
                           step="0.5"
                           value={r.md}
-                          placeholder={md > 0 ? fmt(alloc.shares[i]!) : "otomatis"}
-                          title="Kosongkan untuk dibagi otomatis"
+                          placeholder={md > 0 ? fmt(alloc.shares[i]!) : "auto"}
+                          title="Leave empty to split automatically"
                           onChange={(e) => patchRow(r.key, { md: e.target.value })}
                           className="h-9 text-right"
                         />
@@ -365,7 +365,7 @@ export function AssetDialog({
                           type="button"
                           variant="quiet"
                           className="size-9 shrink-0 text-ink-muted hover:text-error"
-                          aria-label={`Hapus pentester ${i + 1}`}
+                          aria-label={`Remove pentester ${i + 1}`}
                           onClick={() =>
                             patch({
                               pentesters: a.pentesters.filter((x) => x.key !== r.key),
@@ -380,9 +380,9 @@ export function AssetDialog({
                     {/* Jadwal penugasan: default seluruh rentang proyek, bisa dipersempit. */}
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       <label className="flex flex-col gap-1">
-                        <span className="text-caption text-ink-muted">Mulai</span>
+                        <span className="text-caption text-ink-muted">Start</span>
                         <Input
-                          aria-label={`Mulai pentester ${i + 1}`}
+                          aria-label={`Pentester start ${i + 1}`}
                           type="date"
                           value={r.start}
                           min={defaultRange.start || undefined}
@@ -392,9 +392,9 @@ export function AssetDialog({
                         />
                       </label>
                       <label className="flex flex-col gap-1">
-                        <span className="text-caption text-ink-muted">Selesai</span>
+                        <span className="text-caption text-ink-muted">End</span>
                         <Input
-                          aria-label={`Selesai pentester ${i + 1}`}
+                          aria-label={`Pentester end ${i + 1}`}
                           type="date"
                           value={r.end}
                           min={defaultRange.start || undefined}
@@ -422,10 +422,10 @@ export function AssetDialog({
 
           <DialogFooter>
             <Button type="button" variant="quiet" onClick={onClose}>
-              Batal
+              Cancel
             </Button>
             <Button type="submit" variant="solid">
-              {isNew ? "Tambahkan ke daftar" : "Terapkan perubahan"}
+              {isNew ? "Add to list" : "Apply changes"}
             </Button>
           </DialogFooter>
         </form>

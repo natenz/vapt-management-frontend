@@ -157,31 +157,31 @@ function mount(role: string, sysUserId: number, project: Partial<ProjectDetail> 
 }
 
 const status = (status_name: string) => ({ status: { status_process_id: 1, status_name } });
-const tabBar = () => screen.getByRole("navigation", { name: "Bagian proyek" });
+const tabBar = () => screen.getByRole("navigation", { name: "Project sections" });
 const tab = (name: string | RegExp) => within(tabBar()).getByRole("link", { name });
-const findTabBar = () => screen.findByRole("navigation", { name: "Bagian proyek" });
+const findTabBar = () => screen.findByRole("navigation", { name: "Project sections" });
 
 describe("Halaman proyek: alur 10 status (tanpa Planning)", () => {
   it.each(["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation", "Done"])("PM pemilik dapat menambah asset saat %s", async (name) => {
     const user = userEvent.setup();
     mount("project_manager", 3, status(name), "/projects/7/assets");
-    expect(await screen.findByRole("button", { name: "Tambah asset" })).toBeEnabled();
-    await user.click(tab("Ringkasan"));
-    expect(screen.getByRole("button", { name: "Edit mandays proyek" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Add asset" })).toBeEnabled();
+    await user.click(tab("Summary"));
+    expect(screen.getByRole("button", { name: "Edit project mandays" })).toBeEnabled();
   });
 
   it("PM tidak mendapat kontrol asset untuk proyek PM lain", async () => {
     const user = userEvent.setup();
     mount("project_manager", 4, status("Done"), "/projects/7/assets");
     expect(await screen.findByRole("region", { name: "Asset" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tambah asset" })).not.toBeInTheDocument();
-    await user.click(tab("Ringkasan"));
-    expect(screen.queryByRole("button", { name: "Edit mandays proyek" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add asset" })).not.toBeInTheDocument();
+    await user.click(tab("Summary"));
+    expect(screen.queryByRole("button", { name: "Edit project mandays" })).not.toBeInTheDocument();
   });
 
   it("Tech Lead: Draft langsung kickoff ke Scoping", async () => {
     mount("tech_lead", 1, status("Draft"));
-    const kickoff = await screen.findByRole("button", { name: /Kickoff proyek/ });
+    const kickoff = await screen.findByRole("button", { name: /Kick off project/ });
     expect(kickoff).toBeEnabled();
     expect(screen.queryByText(/Serahkan ke Project Manager/)).not.toBeInTheDocument();
   });
@@ -198,15 +198,15 @@ describe("Halaman proyek: alur 10 status (tanpa Planning)", () => {
       },
       "/projects/7/assets",
     );
-    const start = await screen.findByRole("button", { name: /Mulai Assessment/ });
+    const start = await screen.findByRole("button", { name: /Start Assessment/ });
     expect(start).toBeDisabled();
-    expect(screen.getByText(/Asset "API Mobile" belum di-assign pentester/)).toBeInTheDocument();
+    expect(screen.getByText(/Asset \"API Mobile\" has no pentester assigned/)).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Asset" })).getByText("API Mobile")).toBeInTheDocument();
   });
 
   it("PM: semua asset punya pentester, Mulai Assessment aktif", async () => {
     mount("project_manager", 3);
-    expect(await screen.findByRole("button", { name: /Mulai Assessment/ })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /Start Assessment/ })).toBeEnabled();
   });
 });
 
@@ -218,22 +218,22 @@ describe("Halaman proyek: sub menu", () => {
     mount("tech_lead", 1, status("Initial Report"));
     await findTabBar();
     expect(within(tabBar()).getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Ringkasan", "/projects/7"],
+      ["Summary", "/projects/7"],
       ["Asset", "/projects/7/assets"],
-      ["Jadwal", "/projects/7/schedule"],
-      ["Temuan", "/projects/7/findings"],
-      ["Laporan", "/projects/7/report"],
+      ["Schedule", "/projects/7/schedule"],
+      ["Findings", "/projects/7/findings"],
+      ["Report", "/projects/7/report"],
     ]);
-    expect(tab("Ringkasan")).toHaveAttribute("aria-current", "page");
+    expect(tab("Summary")).toHaveAttribute("aria-current", "page");
     await user.click(tab("Asset"));
     expect(tab("Asset")).toHaveAttribute("aria-current", "page");
-    expect(tab("Ringkasan")).not.toHaveAttribute("aria-current");
+    expect(tab("Summary")).not.toHaveAttribute("aria-current");
   });
 
   it("Ringkasan memuat ringkasan, stage, dan tim, tanpa asset, jadwal, atau temuan", async () => {
     mount("tech_lead", 1);
-    expect(await screen.findByRole("region", { name: "Stage proyek" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Tim & mandays/ })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Project stage" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Team & mandays/ })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Asset" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("gantt")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Findings/ })).not.toBeInTheDocument();
@@ -243,11 +243,11 @@ describe("Halaman proyek: sub menu", () => {
     const user = userEvent.setup();
     mount("project_manager", 3);
     await findTabBar();
-    await user.click(tab("Jadwal"));
+    await user.click(tab("Schedule"));
     expect(await screen.findByTestId("gantt")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Audit Keamanan Portal" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Mulai Assessment/ })).toBeEnabled();
-    expect(screen.queryByRole("region", { name: "Stage proyek" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start Assessment/ })).toBeEnabled();
+    expect(screen.queryByRole("region", { name: "Project stage" })).not.toBeInTheDocument();
   });
 
   it("tab yang aktif digulir ke dalam pandangan (bilah tab bisa lebih lebar dari layar)", async () => {
@@ -255,28 +255,28 @@ describe("Halaman proyek: sub menu", () => {
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     mount("technical_writer", 8, status("Done"), "/projects/7/report");
     await findTabBar();
-    await waitFor(() => expect(scroll.mock.contexts).toContain(tab("Laporan")));
-    await user.click(tab("Jadwal"));
-    await waitFor(() => expect(scroll.mock.contexts).toContain(tab("Jadwal")));
+    await waitFor(() => expect(scroll.mock.contexts).toContain(tab("Report")));
+    await user.click(tab("Schedule"));
+    await waitFor(() => expect(scroll.mock.contexts).toContain(tab("Schedule")));
     scroll.mockRestore();
   });
 
   it("membuka /findings langsung menampilkan tab Temuan", async () => {
     mount("tech_lead", 1, {}, "/projects/7/findings");
     expect(await screen.findByText("SQLi login")).toBeInTheDocument();
-    expect(tab(/^Temuan/)).toHaveAttribute("aria-current", "page");
+    expect(tab(/^Findings/)).toHaveAttribute("aria-current", "page");
   });
 
   it("jumlah temuan tampil di label tab setelah datanya ada, tanpa permintaan tambahan", async () => {
     const user = userEvent.setup();
     mount("tech_lead", 1);
     await findTabBar();
-    expect(tab("Temuan")).toBeInTheDocument();
+    expect(tab("Findings")).toBeInTheDocument();
     expect(findingApi.listFindings).not.toHaveBeenCalled();
-    await user.click(tab("Temuan"));
-    await waitFor(() => expect(tab(/^Temuan\s*1$/)).toBeInTheDocument());
-    await user.click(tab("Ringkasan"));
-    expect(tab(/^Temuan\s*1$/)).toBeInTheDocument();
+    await user.click(tab("Findings"));
+    await waitFor(() => expect(tab(/^Findings\s*1$/)).toBeInTheDocument());
+    await user.click(tab("Summary"));
+    expect(tab(/^Findings\s*1$/)).toBeInTheDocument();
   });
 
   it.each([
@@ -287,7 +287,7 @@ describe("Halaman proyek: sub menu", () => {
   ])("tab Laporan untuk %s saat %s tampil: %s", async (role, name, visible) => {
     mount(role, 3, status(name));
     await findTabBar();
-    expect(within(tabBar()).queryByRole("link", { name: "Laporan" }) !== null).toBe(visible);
+    expect(within(tabBar()).queryByRole("link", { name: "Report" }) !== null).toBe(visible);
   });
 
   it("URL laporan tetap bisa dibuka langsung meski tabnya disembunyikan (akses dijaga BE)", async () => {
@@ -297,7 +297,7 @@ describe("Halaman proyek: sub menu", () => {
 });
 
 describe("Halaman proyek: ruang lingkup dan otorisasi", () => {
-  const card = () => screen.findByRole("region", { name: "Ruang lingkup & otorisasi" });
+  const card = () => screen.findByRole("region", { name: "Scope & authorization" });
   const filled = { test_method: "white_box", scope_notes: "Hanya staging", rules_of_engagement: "Surat izin No. 12/2026\nJam kerja saja" };
 
   it.each(["pentester", "technical_writer", "tech_lead"])("%s melihat metode, batasan, dan RoE yang tersimpan", async (role) => {
@@ -307,36 +307,36 @@ describe("Halaman proyek: ruang lingkup dan otorisasi", () => {
     expect(region).toHaveTextContent("Hanya staging");
     expect(region).toHaveTextContent("Surat izin No. 12/2026");
     expect(region).toHaveTextContent("Jam kerja saja");
-    expect(within(region).queryByText(/belum/i)).not.toBeInTheDocument();
+    expect(within(region).queryByText(/not filled in|authorization yet/i)).not.toBeInTheDocument();
   });
 
   it("proyek lama tanpa isian: Black Box, dan isian kosong ditandai belum diisi", async () => {
     mount("pentester", 5, status("Assessment"));
     const region = await card();
     expect(within(region).getByText("Black Box")).toBeInTheDocument();
-    expect(within(region).getAllByText("Belum diisi")).toHaveLength(2);
+    expect(within(region).getAllByText("Not filled in")).toHaveLength(2);
   });
 
   it("RoE kosong sebelum Assessment: peringatan lunak, dan Mulai Assessment tetap aktif", async () => {
     mount("project_manager", 3, status("Scoping"));
     const region = await card();
-    expect(within(region).getByText(/sebelum Assessment dimulai/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Mulai Assessment/ })).toBeEnabled();
+    expect(within(region).getByText(/before Assessment starts/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Start Assessment/ })).toBeEnabled();
   });
 
   it("RoE kosong sesudah Assessment berjalan: peringatan berganti kata, hilang di Done", async () => {
     mount("project_manager", 3, status("Analysis"));
-    expect(await within(await card()).findByText(/Rules of engagement belum diisi/)).toBeInTheDocument();
+    expect(await within(await card()).findByText(/Rules of engagement are not filled in/)).toBeInTheDocument();
   });
 
   it("tidak ada peringatan di proyek Done", async () => {
     mount("project_manager", 3, status("Done"));
-    expect(within(await card()).queryByText(/Rules of engagement belum diisi|Belum ada otorisasi/)).not.toBeInTheDocument();
+    expect(within(await card()).queryByText(/Rules of engagement are not filled in|No client authorization yet/)).not.toBeInTheDocument();
   });
 
   it("tidak ada peringatan bila RoE sudah terisi", async () => {
     mount("project_manager", 3, { ...status("Scoping"), ...filled });
-    expect(within(await card()).queryByText(/Belum ada otorisasi/)).not.toBeInTheDocument();
+    expect(within(await card()).queryByText(/No client authorization yet/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -350,12 +350,12 @@ describe("Halaman proyek: ruang lingkup dan otorisasi", () => {
   ])("%s di %s dapat mengubah: %s", async (role, name, canEdit) => {
     mount(role, role === "tech_lead" ? 1 : role === "project_manager" ? 3 : 5, status(name));
     const region = await card();
-    expect(within(region).queryByRole("button", { name: "Ubah ruang lingkup" }) !== null).toBe(canEdit);
+    expect(within(region).queryByRole("button", { name: "Edit scope" }) !== null).toBe(canEdit);
   });
 
   it("PM proyek lain tidak dapat mengubah", async () => {
     mount("project_manager", 4, status("Assessment"));
-    expect(within(await card()).queryByRole("button", { name: "Ubah ruang lingkup" })).not.toBeInTheDocument();
+    expect(within(await card()).queryByRole("button", { name: "Edit scope" })).not.toBeInTheDocument();
   });
 });
 
@@ -370,15 +370,15 @@ describe("Halaman proyek: isi", () => {
 
     expect(await screen.findByText("Andi Saputra")).toBeInTheDocument();
     expect(screen.getByText("20 md")).toBeInTheDocument();
-    expect(screen.getByText(/1 asset · 1 orang/)).toBeInTheDocument();
+    expect(screen.getByText(/1 asset · 1 person/)).toBeInTheDocument();
   });
 
   it("tech lead melihat badge Bentrok pada penugasan yang punya peringatan jadwal", async () => {
     calendarApi.getCalendar.mockClear();
     mount("tech_lead", 2, {}, "/projects/7/assets");
     const asset = await screen.findByRole("region", { name: "Asset" });
-    const badge = await within(asset).findByText("Bentrok");
-    expect(badge.closest("[title]")).toHaveAttribute("title", "Proyek lain, MD > hari kerja");
+    const badge = await within(asset).findByText("Conflict");
+    expect(badge.closest("[title]")).toHaveAttribute("title", "Another project, MD > working days");
     expect(calendarApi.getCalendar).toHaveBeenCalledWith({ from: "2026-11-01", to: "2026-11-30", project_id: 7 });
   });
 

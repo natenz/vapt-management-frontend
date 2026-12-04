@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { PROJECT_STATUSES } from "@/shared/api/schemas";
 import { ProjectStatusBadge } from "./project-status-badge";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 describe("ProjectStatusBadge", () => {
   it("merender setiap status dengan ikon semantik dan teks", () => {
@@ -10,7 +11,7 @@ describe("ProjectStatusBadge", () => {
       const badge = container.querySelector('[data-slot="project-status-badge"]');
 
       expect(badge, `Status ${status} harus merender elemen badge`).not.toBeNull();
-      expect(badge?.textContent?.trim()).toBe(status);
+      expect(badge?.textContent?.trim()).toBe(projectStatusLabel(status));
       expect(
         badge?.querySelector("svg"),
         `Status ${status} harus memiliki ikon SVG`,

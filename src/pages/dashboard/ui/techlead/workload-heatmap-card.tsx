@@ -18,7 +18,7 @@ const intensity = (booked: number, max: number) =>
   booked <= 0 || max <= 0 ? 0 : Math.min(3, Math.ceil((booked / max) * 3));
 
 const weekLabel = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`));
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`));
 
 export function WorkloadHeatmapCard({
   pentesters,
@@ -38,27 +38,27 @@ export function WorkloadHeatmapCard({
     <BentoCard
       colSpan={8}
       role="region"
-      aria-label="Penugasan Pentester Mingguan"
-      title="Penugasan Pentester 8 Minggu ke Depan"
-      description="MD terjadwal per minggu kerja (Senin–Jumat) dari penugasan proyek."
+      aria-label="Weekly Pentester Assignments"
+      title="Pentester Assignments for the Next 8 Weeks"
+      description="MD scheduled per working week (Monday–Friday) from project assignments."
       icon={<CalendarRange />}
       action={
         <Button asChild variant="link" trailingIcon={<ArrowRight />} className="h-auto p-0 text-xs">
-          <Link to="/resources?tampilan=timeline">Cek Benturan Jadwal di Timeline</Link>
+          <Link to="/resources?tampilan=timeline">Check schedule clashes in the Timeline</Link>
         </Button>
       }
     >
       {error ? (
-        <CardError title="Jadwal penugasan belum bisa dimuat" error={error} />
+        <CardError title="The assignment schedule could not be loaded" error={error} />
       ) : isLoading ? (
         <CardSkeleton rows={6} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Belum ada pentester terdaftar.</CardEmpty>
+        <CardEmpty>No pentesters registered yet.</CardEmpty>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-separate border-spacing-1 text-xs">
-              <caption className="sr-only">MD terjadwal mingguan pentester</caption>
+              <caption className="sr-only">Weekly scheduled MD per pentester</caption>
               <thead>
                 <tr>
                   <th scope="col" className="w-40 text-left font-normal text-ink-muted">
@@ -67,7 +67,7 @@ export function WorkloadHeatmapCard({
                   {weeks.map((w, i) => (
                     <th key={w.start} scope="col" className="font-normal text-ink-muted">
                       <span className={cn("tabular-nums", i === 0 && "text-brand")}>
-                        {i === 0 ? "Minggu ini" : weekLabel(w.start)}
+                        {i === 0 ? "This week" : weekLabel(w.start)}
                       </span>
                     </th>
                   ))}
@@ -97,8 +97,7 @@ export function WorkloadHeatmapCard({
             </table>
           </div>
           <p className="text-caption text-ink-muted">
-            Angka = MD terjadwal pada minggu itu. Warna lebih pekat = lebih banyak MD dibanding minggu & orang lain di
-            tabel ini, bukan penilaian beban.
+            Number = MD scheduled that week. Darker means more MD compared with other weeks and people in this table, not a workload rating.
           </p>
         </div>
       )}

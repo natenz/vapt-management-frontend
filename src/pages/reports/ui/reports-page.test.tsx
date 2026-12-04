@@ -104,11 +104,11 @@ describe("ReportPage", () => {
     expect(screen.getAllByText(/Weak JWT|Verbose errors|SQLi login/)).toHaveLength(3);
 
     await user.click(screen.getByRole("tab", { name: /Report per Asset/ }));
-    const checkout = await screen.findByRole("region", { name: "Report asset Checkout API" });
+    const checkout = await screen.findByRole("region", { name: "Asset report Checkout API" });
     expect(within(checkout).getAllByText(/Weak JWT|Verbose errors/)).toHaveLength(2);
     expect(within(checkout).queryByText("SQLi login")).toBeNull();
-    const kosong = screen.getByRole("region", { name: "Report asset Asset Kosong" });
-    expect(within(kosong).getByText("Tidak ada findings pada asset ini.")).toBeInTheDocument();
+    const kosong = screen.getByRole("region", { name: "Asset report Asset Kosong" });
+    expect(within(kosong).getByText("No findings on this asset.")).toBeInTheDocument();
   });
 
   it("membuka pratinjau DOCX proyek dan asset yang dipilih", async () => {
@@ -122,21 +122,21 @@ describe("ReportPage", () => {
       </QueryClientProvider>,
     );
 
-    const trigger = await screen.findByRole("button", { name: "Pratinjau report" });
+    const trigger = await screen.findByRole("button", { name: "Report preview" });
     await user.click(trigger);
-    const projectPreview = screen.getByRole("dialog", { name: "Pratinjau report" });
+    const projectPreview = screen.getByRole("dialog", { name: "Report preview" });
     expect(within(projectPreview).getByText("VAPT E-Commerce")).toBeInTheDocument();
-    expect(await within(projectPreview).findByTitle("Dokumen report")).toHaveAttribute("sandbox", "");
+    expect(await within(projectPreview).findByTitle("Report document")).toHaveAttribute("sandbox", "");
     expect(downloadReportDocx).toHaveBeenLastCalledWith(4, undefined, expect.any(AbortSignal));
 
     await user.keyboard("{Escape}");
     expect(trigger).toHaveFocus();
     await user.click(screen.getByRole("tab", { name: /Report per Asset/ }));
-    const asset = screen.getByRole("region", { name: "Report asset Checkout API" });
-    await user.click(within(asset).getByRole("button", { name: "Pratinjau report asset" }));
-    const assetPreview = screen.getByRole("dialog", { name: "Pratinjau report" });
+    const asset = screen.getByRole("region", { name: "Asset report Checkout API" });
+    await user.click(within(asset).getByRole("button", { name: "Asset report preview" }));
+    const assetPreview = screen.getByRole("dialog", { name: "Report preview" });
     expect(within(assetPreview).getByText("Checkout API")).toBeInTheDocument();
-    expect(await within(assetPreview).findByTitle("Dokumen report")).toHaveAttribute("srcdoc", expect.stringContaining("Isi DOCX"));
+    expect(await within(assetPreview).findByTitle("Report document")).toHaveAttribute("srcdoc", expect.stringContaining("Isi DOCX"));
     expect(downloadReportDocx).toHaveBeenLastCalledWith(4, 7, expect.any(AbortSignal));
   });
 });
@@ -161,7 +161,7 @@ describe("ReportsIndexPage", () => {
     );
 
     expect(await screen.findByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
-    expect(screen.queryByText("Projects yang bisa kamu buka.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Projects you can open.")).not.toBeInTheDocument();
   });
 
   it("merender tabel proyek siap report beserta toolbar dan aksinya", async () => {
@@ -186,8 +186,8 @@ describe("ReportsIndexPage", () => {
 
     expect(await screen.findByText("VAPT E-Commerce")).toBeInTheDocument();
     expect(screen.getByText("Klien Telkom")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Buka Report" })).toHaveLength(4);
-    expect(screen.getAllByRole("link", { name: "Buka Report" }).find((link) => link.getAttribute("href") === "/projects/4/report")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Open Report" })).toHaveLength(4);
+    expect(screen.getAllByRole("link", { name: "Open Report" }).find((link) => link.getAttribute("href") === "/projects/4/report")).toBeInTheDocument();
     expect(screen.getByText("4 reports")).toBeInTheDocument();
     expect(screen.getByText("Project Draft")).toBeInTheDocument();
     expect(screen.getByText("Project Scoping")).toBeInTheDocument();

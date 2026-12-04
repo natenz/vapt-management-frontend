@@ -1,4 +1,4 @@
-const fmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Tanggal BE (YYYY-MM-DD atau ISO) -> "3 Nov 2026". */
 export function fmtDate(value?: string | null) {

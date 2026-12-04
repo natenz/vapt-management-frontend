@@ -1,5 +1,6 @@
 import type { Project } from "@/entities/project";
 import type { FacetOption } from "@/shared/ui/facet-filter";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 export interface ReportFilters {
   search: string;
@@ -91,6 +92,7 @@ export function getReportStatusOptions(projects: Project[]): FacetOption[] {
   }
   return [...counts.entries()].map(([value, count]) => ({
     value,
+    ...(projectStatusLabel(value) !== value ? { label: projectStatusLabel(value) } : {}),
     count,
   }));
 }

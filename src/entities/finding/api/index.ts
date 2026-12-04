@@ -45,7 +45,7 @@ export const downloadReportDocx = (projectId: number, assetId?: number, signal?:
   apiBlobRequest(`/projects/${projectId}/report.docx`, {
     query: { asset_id: assetId },
     accept: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    errorMessage: "Report DOCX tidak dapat diunduh",
+    errorMessage: "The DOCX report could not be downloaded",
     signal,
   });
 

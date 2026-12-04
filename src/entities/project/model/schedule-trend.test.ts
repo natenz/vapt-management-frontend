@@ -12,8 +12,8 @@ import type { Project } from "./types";
 
 const makeProject = (id: number, status: string, start: string, end: string): Project => ({
   project_id: id,
-  project_name: `Proyek ${id}`,
-  client_name: "Klien",
+  project_name: `Project ${id}`,
+  client_name: "Client",
   total_mandays: 1,
   projected_mandays: 1,
   pm_id: 1,
@@ -34,13 +34,13 @@ const year2026 = { start: new Date(2026, 0, 1), end: new Date(2026, 11, 31) };
 describe("schedule-trend: rentang default dan label", () => {
   it("rentang default adalah seluruh tahun berjalan", () => {
     const range = getDefaultScheduleRange(new Date(2026, 10, 17));
-    expect(formatRangeLabel(range)).toBe("1 Jan – 31 Des 2026");
+    expect(formatRangeLabel(range)).toBe("1 Jan – 31 Dec 2026");
   });
 
   it("label rentang lintas tahun dan satu hari", () => {
     expect(
       formatRangeLabel({ start: new Date(2025, 11, 1), end: new Date(2026, 0, 31) }),
-    ).toBe("1 Des 2025 – 31 Jan 2026");
+    ).toBe("1 Dec 2025 – 31 Jan 2026");
     expect(
       formatRangeLabel({ start: new Date(2026, 10, 17), end: new Date(2026, 10, 17) }),
     ).toBe("17 Nov 2026");
@@ -110,7 +110,7 @@ describe("schedule-trend: batas interval dan pergeseran rentang", () => {
 
   it("menggeser rentang selaras bulan per bulan kalender", () => {
     const prev = shiftDateRange(year2026, -1);
-    expect(formatRangeLabel(prev)).toBe("1 Jan – 31 Des 2025");
+    expect(formatRangeLabel(prev)).toBe("1 Jan – 31 Dec 2025");
 
     const feb = { start: new Date(2026, 1, 1), end: new Date(2026, 1, 28) };
     expect(formatRangeLabel(shiftDateRange(feb, 1))).toBe("1 Mar – 31 Mar 2026");

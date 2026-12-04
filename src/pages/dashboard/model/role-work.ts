@@ -4,6 +4,7 @@
  */
 import type { Project, ProjectDetail } from "@/entities/project";
 import { addDaysIso, mondayOf, timeProgress, toDayNo, todayIso } from "./techlead-metrics";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 export const statusOf = (p: Project) => p.status?.status_name ?? "";
 export const daysBetween = (from: string, to: string) => toDayNo(to) - toDayNo(from);
@@ -72,14 +73,14 @@ export function stageSchedule(
   if (myTurn) {
     const stage = stageOf(detail, status);
     date = turnEnd ?? stage?.end_date ?? project.end_date ?? null;
-    dateLabel = `Tenggat ${status}`;
+    dateLabel = `Deadline ${projectStatusLabel(status)}`;
     progress = timeProgress(turnStart ?? stage?.start_date, date, today);
   } else {
     date = nextStart ?? (nextStage ? stageOf(detail, nextStage)?.start_date : null) ?? null;
-    dateLabel = nextStage ? `Mulai ${nextStage}` : "Jadwal";
+    dateLabel = nextStage ? `Start ${projectStatusLabel(nextStage)}` : "Schedule";
     if (!date) {
       date = project.end_date ?? null;
-      dateLabel = "Tenggat proyek";
+      dateLabel = "Project deadline";
     }
   }
   return { project, status, myTurn, date, dateLabel, days: date ? daysBetween(today, date) : null, progress };

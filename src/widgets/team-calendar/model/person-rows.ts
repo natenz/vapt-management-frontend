@@ -13,7 +13,7 @@ import {
   startOfDay,
   startOfMonth,
 } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import type { TeamCalendar } from "@/entities/calendar";
 import type { ScheduleRangeValue } from "@/features/schedule-range";
 import { parseDateOnly, type DateRange } from "@/shared/lib/date-range";
@@ -56,7 +56,7 @@ export interface PersonRow {
   segments: CalendarSegment[];
 }
 
-const MASKED_LABEL = "Proyek lain";
+const MASKED_LABEL = "Another project";
 
 /** Tampilan awal: bulan berjalan per hari, seperti membuka kalender. */
 export function currentMonthSchedule(today: Date = new Date()): ScheduleRangeValue {
@@ -70,7 +70,7 @@ interface Booked {
   end: Date;
 }
 
-const shortDate = (date: Date) => format(date, "d MMM", { locale: idLocale });
+const shortDate = (date: Date) => format(date, "d MMM", { locale: dateLocale });
 
 function periodLabel(start: Date, end: Date): string {
   if (isSameDay(start, end)) return shortDate(start);

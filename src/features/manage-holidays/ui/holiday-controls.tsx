@@ -6,6 +6,7 @@ import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
 import { notify } from "@/shared/ui/toast";
+import { plural } from "@/shared/lib/plural";
 
 const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
   void qc.invalidateQueries({ queryKey: ["holidays"] });
@@ -25,8 +26,8 @@ export function AddHolidayForm() {
       setDate("");
       setName("");
       notify.success(
-        "Hari libur ditambahkan",
-        h.conflicts.length > 0 ? { description: `Ada ${h.conflicts.length} penugasan di tanggal ini. Kabari PM proyeknya.` } : undefined,
+        "Holiday added",
+        h.conflicts.length > 0 ? { description: `This date has ${plural(h.conflicts.length, "assignment")}. Tell the project's PM.` } : undefined,
       );
     },
   });
@@ -38,7 +39,7 @@ export function AddHolidayForm() {
       onSubmit={(e) => {
         e.preventDefault();
         if (!date || !name.trim()) {
-          setError("Isi tanggal dan nama hari libur");
+          setError("Enter the holiday date and name");
           return;
         }
         setError(null);
@@ -46,19 +47,19 @@ export function AddHolidayForm() {
       }}
     >
       {add.error ? (
-        <Alert tone="error" title="Gagal menambah hari libur" compact>
+        <Alert tone="error" title="Could not add the holiday" compact>
           {add.error.message}
         </Alert>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:items-end">
-        <Field label="Tanggal libur" error={error ?? undefined}>
+        <Field label="Holiday date" error={error ?? undefined}>
           {(f) => <Input type="date" {...f} value={date} onChange={(e) => setDate(e.target.value)} />}
         </Field>
-        <Field label="Nama hari libur">
-          {(f) => <Input {...f} value={name} maxLength={255} placeholder="Contoh: Libur kantor" onChange={(e) => setName(e.target.value)} />}
+        <Field label="Holiday name">
+          {(f) => <Input {...f} value={name} maxLength={255} placeholder="Example: Office closure" onChange={(e) => setName(e.target.value)} />}
         </Field>
         <Button type="submit" variant="solid" leadingIcon={<Plus />} loading={add.isPending}>
-          Tambah hari libur
+          Add holiday
         </Button>
       </div>
     </form>
@@ -71,9 +72,9 @@ export function DeleteHolidayButton({ holiday }: { holiday: Holiday }) {
     mutationFn: () => deleteHoliday(holiday.holiday_id),
     onSuccess: () => {
       invalidate(queryClient);
-      notify.success("Hari libur dihapus");
+      notify.success("Holiday removed");
     },
-    onError: (e) => notify.info("Hari libur belum bisa dihapus", { description: e.message }),
+    onError: (e) => notify.info("The holiday could not be removed", { description: e.message }),
   });
   return (
     <Button
@@ -81,10 +82,10 @@ export function DeleteHolidayButton({ holiday }: { holiday: Holiday }) {
       variant="quiet"
       leadingIcon={<Trash2 />}
       loading={remove.isPending}
-      aria-label={`Hapus ${holiday.name}`}
+      aria-label={`Remove ${holiday.name}`}
       onClick={() => remove.mutate()}
     >
-      Hapus
+      Remove
     </Button>
   );
 }

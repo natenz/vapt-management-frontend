@@ -68,7 +68,7 @@ export function SummaryTile({
         ) : (
           String(value).padStart(2, "0")
         )}
-        {loading ? <span className="sr-only">Memuat</span> : null}
+        {loading ? <span className="sr-only">Loading</span> : null}
       </p>
       <p className="mt-2 text-overline text-ink-inverse-muted uppercase">{unit}</p>
 

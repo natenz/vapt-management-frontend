@@ -19,7 +19,7 @@ describe("tautan dashboard ke bagian proyek", () => {
         <RetestQueueCard groups={groups} isLoading={false} failed={0} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Buka" })).toHaveAttribute("href", "/projects/7/findings");
+    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", "/projects/7/findings");
   });
 
   it.each([
@@ -27,7 +27,7 @@ describe("tautan dashboard ke bagian proyek", () => {
     ["Remediasi", "/projects/7"],
   ])("kartu tindakan PM saat %s menuju %s", (status, href) => {
     const rows = [
-      { project, status, myTurn: true, dateLabel: "Selesai", date: "2026-12-10", days: 9 },
+      { project, status, myTurn: true, dateLabel: "End", date: "2026-12-10", days: 9 },
     ] as unknown as PmItem[];
     render(
       <MemoryRouter>

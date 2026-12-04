@@ -81,7 +81,7 @@ function Stepper({
     return (
       <ol
         data-slot="stepper"
-        aria-label={`Langkah ${done} dari ${steps.length} selesai`}
+        aria-label={`${done} of ${steps.length} steps completed`}
         className={cn("flex flex-col", className)}
       >
         {steps.map((step, i) => {
@@ -109,7 +109,7 @@ function Stepper({
     <div className={cn("overflow-x-auto", className)}>
       <ol
         data-slot="stepper"
-        aria-label={`Langkah ${done} dari ${steps.length} selesai`}
+        aria-label={`${done} of ${steps.length} steps completed`}
         className="flex w-full items-start"
       >
         {steps.map((step, i) => {

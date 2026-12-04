@@ -8,7 +8,7 @@ export function getApiBaseUrl() {
   const result = apiBaseUrlSchema.safeParse(resolvedUrl);
 
   if (!result.success) {
-    throw new Error("VITE_API_BASE_URL belum dikonfigurasi dengan URL yang valid");
+    throw new Error("VITE_API_BASE_URL is not set to a valid URL");
   }
 
   return result.data;

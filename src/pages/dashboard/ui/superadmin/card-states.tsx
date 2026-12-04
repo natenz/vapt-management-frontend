@@ -7,7 +7,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 export function CardSkeleton({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
     <div className={cn("flex flex-col gap-2.5", className)} aria-busy="true">
-      <span className="sr-only">Memuat data</span>
+      <span className="sr-only">Loading data</span>
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-8 w-full" />
       ))}
@@ -19,7 +19,7 @@ export function CardSkeleton({ rows = 4, className }: { rows?: number; className
 export function CardError({ title, error }: { title: string; error: unknown }) {
   return (
     <Alert tone="error" title={title} compact>
-      {error instanceof Error ? error.message : "Terjadi kesalahan saat memuat data."}
+      {error instanceof Error ? error.message : "Something went wrong while loading data."}
     </Alert>
   );
 }

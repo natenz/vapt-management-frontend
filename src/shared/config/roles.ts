@@ -43,14 +43,14 @@ const ALL: readonly RoleName[] = ROLES;
 // Menu per role. Mengikuti mockup Figma "VAPT Command Center" dan aturan akses di BE.
 export const NAV: readonly NavItem[] = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, roles: ALL, section: "operasi" },
-  { label: "Proyek", to: "/projects", icon: FolderKanban, roles: ALL, section: "operasi" },
+  { label: "Project", to: "/projects", icon: FolderKanban, roles: ALL, section: "operasi" },
   { label: "Resource", to: "/resources", icon: Users, roles: ["super_admin", "tech_lead"], section: "operasi" },
-  { label: "Kalender", to: "/calendar", icon: CalendarDays, roles: ["super_admin", "tech_lead", "project_manager", "pentester"], section: "operasi" },
+  { label: "Calendar", to: "/calendar", icon: CalendarDays, roles: ["super_admin", "tech_lead", "project_manager", "pentester"], section: "operasi" },
   { label: "Reports", to: "/reports", icon: ClipboardCheck, roles: ["technical_writer", "project_manager"], section: "operasi" },
   { label: "Catalog", to: "/catalog", icon: FileText, roles: ALL, section: "operasi" },
-  { label: "Kelola User", to: "/users", icon: UsersRound, roles: ["super_admin"], section: "akun" },
-  { label: "Akun Saya", to: "/account", icon: UserCog, roles: ALL, section: "akun" },
-  { label: "Hak Akses Role", to: "/roles", icon: Lock, roles: ["super_admin"], section: "akun" },
+  { label: "Manage Users", to: "/users", icon: UsersRound, roles: ["super_admin"], section: "akun" },
+  { label: "My Account", to: "/account", icon: UserCog, roles: ALL, section: "akun" },
+  { label: "Role Permissions", to: "/roles", icon: Lock, roles: ["super_admin"], section: "akun" },
 ];
 
 export function isRole(name: string | undefined | null): name is RoleName {

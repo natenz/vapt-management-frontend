@@ -166,7 +166,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
         <Legend />
         <Button type="button" variant="quiet" onClick={handleToday} className="h-9 gap-1.5 px-3 text-xs">
           <CalendarCheck aria-hidden />
-          Hari ini
+          Today
         </Button>
       </div>
 
@@ -174,8 +174,8 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
         <div className="rounded-md border border-border bg-surface">
           <EmptyState
             icon={<CalendarOff />}
-            title="Tidak ada jadwal yang cocok"
-            description="Ubah filter atau pilih rentang tanggal lain."
+            title="No matching schedule"
+            description="Change the filter or pick another date range."
           />
         </div>
       ) : (
@@ -183,7 +183,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
           <div
             data-slot="team-calendar-chart"
             role="region"
-            aria-label="Jadwal tim"
+            aria-label="Team schedule"
             className="vapt-gantt min-w-0 overflow-hidden rounded-md border border-border bg-surface [&_.wx-willow-theme]:h-full"
             data-theme={colorScheme}
             style={{ height: `min(${chartHeight}px, max(480px, calc(100vh - 320px)))` }}
@@ -221,7 +221,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
       )}
 
       {holidays.length > 0 ? (
-        <ul aria-label="Hari libur di rentang ini" className="flex flex-wrap gap-2 text-caption text-ink-muted">
+        <ul aria-label="Holidays in this range" className="flex flex-wrap gap-2 text-caption text-ink-muted">
           {holidays.map((h) => (
             <li key={h.holiday_id} className="rounded-xs bg-info-bg px-2 py-0.5">
               {fmtDate(h.date)} · {h.name}
@@ -257,7 +257,7 @@ function PersonCell(props: { row: unknown }) {
         {row.periods ? (
           <span className="max-w-full truncate text-[11px] text-ink-muted tabular-nums">{row.periods}</span>
         ) : (
-          <span className="rounded-xs bg-success-bg px-1.5 text-[10px] text-success">Kosong</span>
+          <span className="rounded-xs bg-success-bg px-1.5 text-[10px] text-success">Free</span>
         )}
       </span>
     </button>
@@ -286,7 +286,7 @@ function CalendarBar({ data }: { data: ITask }) {
         >
           <ColorDot row={row} />
           <span className="font-medium">{row.name}</span>
-          <span className="text-ink-muted"> · {row.periods || "Kosong"}</span>
+          <span className="text-ink-muted"> · {row.periods || "Free"}</span>
         </button>
       ) : null}
       {row.segments.map((segment) => (
@@ -310,7 +310,7 @@ function Legend() {
   return (
     <p className="flex items-center gap-1.5 text-caption text-ink-muted">
       <span className="inline-block size-3 rounded-xs border border-border bg-info-bg" aria-hidden />
-      Libur / akhir pekan
+      Holiday / weekend
     </p>
   );
 }
@@ -320,10 +320,10 @@ function PersonProjects({ row, rangeLabel }: { row: PersonRow; rangeLabel: strin
     <DialogContent>
       <DialogHeader>
         <DialogTitle>{row.name}</DialogTitle>
-        <DialogDescription>Penugasan {rangeLabel}</DialogDescription>
+        <DialogDescription>Assignments {rangeLabel}</DialogDescription>
       </DialogHeader>
       {row.entries.length === 0 ? (
-        <p className="mt-4 text-body-sm text-ink-muted">Tidak ada penugasan di rentang ini.</p>
+        <p className="mt-4 text-body-sm text-ink-muted">No assignments in this range.</p>
       ) : (
         <ul className="mt-4 flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto">
           {row.entries.map((entry) => (

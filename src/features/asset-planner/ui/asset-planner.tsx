@@ -39,7 +39,7 @@ const sel = "h-9 w-full rounded-sm border border-border-control bg-surface px-2 
 const fmt = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "-");
 
 const shortDate = (iso: string) =>
-  iso ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`)) : "?";
+  iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`)) : "?";
 
 /**
  * Perencanaan aset + assign pentester. Aset diisi/diubah lewat modal (`AssetDialog`); hasilnya tampil
@@ -258,7 +258,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
       void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
       void qc.invalidateQueries({ queryKey: ["projects"] });
       void qc.invalidateQueries({ queryKey: ["workload"] });
-      notify.success("Perencanaan tersimpan", { description: `${n} perubahan disimpan.` });
+      notify.success("Plan saved", { description: `${n} changes saved.` });
     },
     onError: (e) => {
       if (e.message === "__validasi__") {
@@ -269,7 +269,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
       void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
       setFailure(
         e instanceof CommitError
-          ? `${e.message} Berhenti di langkah ${e.done + 1} dari ${e.total}; ${e.done} perubahan sebelumnya sudah tersimpan dan kini tampil di tabel. Isi ulang bagian yang belum tersimpan, lalu simpan lagi.`
+          ? `${e.message} Stopped at step ${e.done + 1} of ${e.total}; ${e.done} earlier changes are already saved and now show in the table. Fill in the unsaved part again, then save.`
           : e.message,
       );
     },
@@ -289,20 +289,19 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="planner" className="text-title-md text-ink">
-            Asset dan penugasan pentester
+            Assets and pentester assignments
           </h2>
           <p className="text-body-sm text-ink-muted">
-            Isi asset beserta mandays-nya.{" "}
+            Fill in assets and their mandays.{" "}
             {canAssign
-              ? "Tambahkan pentester di bawah tiap asset; mandays mereka otomatis dibagi rata dari mandays asset. "
+              ? "Add pentesters under each asset; their mandays are split evenly from the asset mandays. "
               : ""}
-            Mandays pentester bisa diubah manual (total tidak boleh melebihi mandays asset); kosongkan untuk otomatis.
-            Perubahan baru disimpan saat Anda menekan Simpan.
+            Pentester mandays can be changed manually (the total cannot exceed the asset mandays); leave empty for automatic. Changes are only saved when you press Save.
           </p>
         </div>
         <span className="flex gap-2">
           <Button type="button" leadingIcon={<Plus />} onClick={addAsset}>
-            Tambah asset
+            Add asset
           </Button>
           <Button
             type="button"
@@ -315,7 +314,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
               setFailure(null);
             }}
           >
-            Batalkan perubahan
+            Discard changes
           </Button>
           <Button
             type="button"
@@ -324,23 +323,23 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
             disabled={!dirty || stale}
             onClick={() => save.mutate()}
           >
-            Simpan
+            Save
           </Button>
         </span>
       </div>
 
       {projected > 0 ? (
         <p className={cn("rounded-sm border px-3 py-2 text-body-sm tabular", overBudget ? "border-error text-error" : "border-border text-ink-secondary")} role={overBudget ? "alert" : undefined}>
-          Mandays proyeksi: <strong>{fmt(projected)} md</strong> · terpakai asset: <strong>{fmt(used)} md</strong> ·{" "}
-          {overBudget ? `lebih ${fmt(used - projected)} md, kurangi mandays asset` : `sisa ${fmt(projected - used)} md`}
+          Projected mandays: <strong>{fmt(projected)} md</strong> · used by assets: <strong>{fmt(used)} md</strong> ·{" "}
+          {overBudget ? `over by ${fmt(used - projected)} md, reduce asset mandays` : `${fmt(projected - used)} md left`}
         </p>
       ) : (
-        <p className="text-caption text-ink-muted">Mandays proyeksi belum ditetapkan, jadi total mandays asset belum dibatasi.</p>
+        <p className="text-caption text-ink-muted">Projected mandays are not set, so total asset mandays are not limited yet.</p>
       )}
 
       {stale ? (
-        <Alert tone="warning" title="Data proyek di server berubah saat Anda mengedit" compact>
-          Draf Anda belum ditimpa, tapi Simpan dinonaktifkan agar tidak menimpa perubahan itu.
+        <Alert tone="warning" title="The project data on the server changed while you were editing" compact>
+          Your draft has not been overwritten, but Save is disabled so those changes are not lost.
           <Button
             type="button"
             variant="outline"
@@ -354,25 +353,25 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
               setErrors({});
             }}
           >
-            Buang draf dan muat ulang
+            Discard draft and reload
           </Button>
         </Alert>
       ) : null}
 
       {dirty ? (
-        <Alert tone="info" title="Ada perubahan yang belum disimpan" compact>
-          Daftar di bawah masih draf. Server belum berubah.
+        <Alert tone="info" title="There are unsaved changes" compact>
+          The list below is still a draft. The server has not changed.
         </Alert>
       ) : null}
 
       {failure ? (
-        <Alert tone="error" title="Penyimpanan terhenti" compact>
+        <Alert tone="error" title="Saving stopped" compact>
           {failure}
         </Alert>
       ) : null}
 
       {allErrors.length > 0 ? (
-        <Alert tone="error" title="Periksa isian berikut" compact>
+        <Alert tone="error" title="Check these fields" compact>
           <ul className="list-disc pl-5">
             {allErrors.map((m) => (
               <li key={m}>{m}</li>
@@ -382,9 +381,9 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
       ) : null}
 
       {shown.length === 0 ? (
-        <p className="text-body-sm text-ink-muted">Belum ada asset. Tekan "Tambah asset".</p>
+        <p className="text-body-sm text-ink-muted">No assets yet. Press "Add asset".</p>
       ) : (
-        <ul className="flex flex-col gap-3" aria-label="Asset yang diuji">
+        <ul className="flex flex-col gap-3" aria-label="Assets under test">
           {shown.map((a, idx) => {
             const md = num(a.mandays);
             const alloc = allocate(md > 0 ? md : 0, a.pentesters);
@@ -401,7 +400,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
                   <span className="flex min-w-0 flex-col">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-title-sm text-ink">{label}</span>
-                      {a.id == null ? <Badge variant="tag">draf</Badge> : null}
+                      {a.id == null ? <Badge variant="tag">draft</Badge> : null}
                     </span>
                     <span className="text-body-sm text-ink-muted">
                       {assetTypeLabel(a.type)} · {assetIdentity({ asset_type: a.type, attributes: a.attributes, domain: a.domain, ip_address: a.ip })}
@@ -409,13 +408,13 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
                   </span>
                   <span className="flex items-center gap-1">
                     <span className="mr-2 text-body-sm text-ink-secondary tabular">{fmt(md)} md</span>
-                    <Button type="button" variant="quiet" aria-label={`Ubah asset ${label}`} onClick={() => editAsset(a)}>
+                    <Button type="button" variant="quiet" aria-label={`Edit asset ${label}`} onClick={() => editAsset(a)}>
                       <Pencil />
                     </Button>
                     {a.id == null || canDeleteSavedAssets ? <Button
                       type="button"
                       variant="quiet"
-                      aria-label={`Hapus asset ${a.name || "baru"}`}
+                      aria-label={a.name ? `Delete asset ${a.name}` : "Delete new asset"}
                       onClick={() => removeAsset(a)}
                     >
                       <Trash2 />
@@ -424,12 +423,12 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
                 </div>
                 {canAssign ? (
                   a.pentesters.length === 0 ? (
-                    <p className="text-caption text-warning">Belum ada pentester.</p>
+                    <p className="text-caption text-warning">No pentester yet.</p>
                   ) : (
                     <ul className="flex flex-col gap-1.5 border-t border-border pt-3" aria-label={`Pentester ${label}`}>
                       {a.pentesters.map((r, i) => (
                         <li key={r.key} className="flex flex-wrap items-center justify-between gap-2 text-body-sm">
-                          <span className="text-ink">{nameOf(r.pentesterId) || "Pentester belum dipilih"}</span>
+                          <span className="text-ink">{nameOf(r.pentesterId) || "No pentester selected"}</span>
                           <span className="flex items-center gap-3 text-caption text-ink-muted tabular">
                             <span className="inline-flex items-center gap-1">
                               <CalendarRange className="size-3.5" aria-hidden />
@@ -463,17 +462,17 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
       />
 
       {removed.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-body-sm text-ink-muted" aria-label="Asset yang akan dihapus">
+        <ul className="flex flex-col gap-1 text-body-sm text-ink-muted" aria-label="Asset to be deleted">
           {removed.map((a) => (
             <li key={a.key} className="flex items-center gap-2">
-              <span className="line-through">{a.name}</span> akan dihapus saat disimpan.
+              <span className="line-through">{a.name}</span> will be deleted on save.
               <Button
                 type="button"
                 variant="quiet"
                 leadingIcon={<Undo2 />}
                 onClick={() => patch(a.key, { removed: false })}
               >
-                Batalkan
+                Undo
               </Button>
             </li>
           ))}
@@ -485,8 +484,8 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
             <span className="text-overline text-ink-muted uppercase">Assign Technical Writer</span>
             <span className="text-caption text-ink-muted">
               {twDraftIds.length === 0
-                ? "Belum ada Technical Writer"
-                : `${twDraftIds.length} Technical Writer dipilih`}
+                ? "No Technical Writer yet"
+                : `${twDraftIds.length} Technical Writer selected`}
             </span>
           </div>
           {twDraftIds.length > 0 ? (
@@ -499,7 +498,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
                   <span>{twNameOf(uid)}</span>
                   <button
                     type="button"
-                    aria-label={`Hapus Technical Writer ${twNameOf(uid)}`}
+                    aria-label={`Remove Technical Writer ${twNameOf(uid)}`}
                     className="rounded-sm p-0.5 text-ink-muted hover:text-ink focus-ring"
                     onClick={() => setTwDraftIds((ids) => ids.filter((x) => x !== uid))}
                   >
@@ -510,7 +509,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
             </div>
           ) : null}
           <select
-            aria-label="Tambah Technical Writer"
+            aria-label="Add Technical Writer"
             className={sel}
             value=""
             disabled={availableTws.length === 0}
@@ -522,9 +521,9 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
             <option value="">
               {availableTws.length === 0
                 ? twCatalog.length === 0
-                  ? "Tidak ada data Technical Writer"
-                  : "Semua Technical Writer sudah ditambahkan"
-                : "+ Tambah Technical Writer"}
+                  ? "No Technical Writer data"
+                  : "All Technical Writers have been added"
+                : "+ Add Technical Writer"}
             </option>
             {availableTws.map((u) => (
               <option key={u.sys_user_id} value={u.profile!.user_id}>
@@ -537,7 +536,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
 
       {canAssign && shown.length > 0 && hasMissing ? (
         <p className="text-caption text-ink-muted">
-          Setiap asset perlu minimal 1 pentester sebelum proyek bisa masuk stage Pentest.
+          Every asset needs at least 1 pentester before the project can enter the Pentest stage.
         </p>
       ) : null}
     </section>

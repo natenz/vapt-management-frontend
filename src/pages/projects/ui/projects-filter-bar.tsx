@@ -28,7 +28,7 @@ export function ProjectsFilterBar({
   clientOptions,
   resultCount,
   totalCount,
-  projectNoun = "proyek",
+  projectNoun = "projects",
 }: ProjectsFilterBarProps) {
   const update = (patch: Partial<ProjectFilters>) => onChange({ ...filters, ...patch });
   const isFiltered = hasAnyFilter(filters);
@@ -42,8 +42,8 @@ export function ProjectsFilterBar({
       {/* Kiri: pencarian + total proyek */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SearchInput
-          aria-label={`Cari ${projectNoun}`}
-          placeholder={`Cari nama ${projectNoun} atau klien`}
+          aria-label={`Search ${projectNoun}`}
+          placeholder="Search project or client name"
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
           className="h-9 sm:w-72"
@@ -53,7 +53,7 @@ export function ProjectsFilterBar({
           className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
         >
           {isFiltered
-            ? `Menampilkan ${resultCount} dari ${totalCount} ${projectNoun}`
+            ? `Showing ${resultCount} of ${totalCount} ${projectNoun}`
             : `${totalCount} ${projectNoun}`}
         </p>
       </div>
@@ -68,7 +68,7 @@ export function ProjectsFilterBar({
             className="h-9 gap-1.5 px-2.5 text-xs"
           >
             <X aria-hidden />
-            Reset filter
+            Reset filters
           </Button>
         ) : null}
         <FacetFilter
@@ -78,14 +78,14 @@ export function ProjectsFilterBar({
           onChange={(statuses) => update({ statuses })}
         />
         <FacetFilter
-          title="Klien"
+          title="Client"
           options={clientOptions}
           selected={filters.clients}
           onChange={(clients) => update({ clients })}
-          emptyText="Belum ada data klien"
+          emptyText="No client data yet"
         />
         <SingleSelectFilter
-          title="Jadwal"
+          title="Schedule"
           icon={<CalendarClock />}
           options={SCHEDULE_OPTIONS}
           value={filters.schedule}

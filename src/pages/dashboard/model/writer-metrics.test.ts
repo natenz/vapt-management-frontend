@@ -7,8 +7,8 @@ const TODAY = "2026-11-19";
 
 const proj = (id: number, status: string): Project => ({
   project_id: id,
-  project_name: `Proyek ${id}`,
-  client_name: "Klien",
+  project_name: `Project ${id}`,
+  client_name: "Client",
   total_mandays: 0,
   projected_mandays: 0,
   pm_id: 1,
@@ -63,10 +63,10 @@ describe("antrean report", () => {
   it("stage writer lebih dulu (terlambat paling atas), lalu mulai stage writer berikutnya", () => {
     const rows = reportQueue(projects, details, reports, TODAY);
     expect(rows.map((r) => [r.project.project_id, r.myTurn, r.dateLabel, r.days])).toEqual([
-      [3, true, "Tenggat Final Report Drafting", -1],
-      [1, true, "Tenggat Initial Report", 5],
-      [2, false, "Mulai Initial Report", 7],
-      [4, false, "Mulai Final Report Drafting", 21],
+      [3, true, "Deadline Final Report Drafting", -1],
+      [1, true, "Deadline Initial Report", 5],
+      [2, false, "Start Initial Report", 7],
+      [4, false, "Start Final Report Drafting", 21],
     ]);
     const first = rows.find((r) => r.project.project_id === 1)!;
     expect([first.findings, first.severe, first.incomplete, first.loaded]).toEqual([3, 2, 2, true]);
@@ -117,7 +117,7 @@ describe("linimasa & volume", () => {
     const t = writerTimeline(projects, details, 6, TODAY);
     expect(t.bars.map((b) => b.key)).toEqual(["3-Final Report Drafting", "1-Initial Report", "2-Initial Report", "4-Final Report Drafting"]);
     expect(t.bars[0]!.overdue).toBe(true);
-    expect(t.bars[1]!.tag).toBe("7 hari kerja");
+    expect(t.bars[1]!.tag).toBe("7 working days");
   });
 
   it("volume findings per severity, terbanyak dulu", () => {

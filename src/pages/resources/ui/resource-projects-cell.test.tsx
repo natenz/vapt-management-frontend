@@ -43,7 +43,7 @@ describe("ResourceProjectsCell", () => {
     expect(link1).toHaveAttribute("href", "/projects/10");
     expect(link2).toHaveAttribute("href", "/projects/11");
     expect(link1).toHaveClass("bg-project-chip-bg", "text-project-chip-fg", "rounded-xs");
-    expect(screen.queryByRole("button", { name: /lainnya/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /more/i })).toBeNull();
   });
 
   it("menampilkan 2 proyek pertama dan badge '+N lainnya' jika proyek lebih dari 2", async () => {
@@ -69,14 +69,14 @@ describe("ResourceProjectsCell", () => {
     expect(screen.queryByRole("link", { name: "Proyek Gamma" })).toBeNull();
 
     // Ada tombol counter +2 lainnya
-    const trigger = screen.getByRole("button", { name: "Lihat semua 4 proyek aktif" });
-    expect(trigger).toHaveTextContent("+2 lainnya");
+    const trigger = screen.getByRole("button", { name: "View all 4 active projects" });
+    expect(trigger).toHaveTextContent("+2 more");
 
     // Klik tombol untuk membuka Popover
     await user.click(trigger);
 
     // Popover terbuka dan menampilkan seluruh 4 proyek
-    expect(await screen.findByText("Budi Santoso · 4 proyek")).toBeInTheDocument();
+    expect(await screen.findByText("Budi Santoso · 4 projects")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Proyek Gamma" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Proyek Delta" })).toBeInTheDocument();
 

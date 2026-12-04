@@ -1,5 +1,6 @@
 import type { Project } from "@/entities/project";
 import { PROJECT_STATUSES } from "@/shared/api/schemas";
+import { projectStatusLabel } from "@/shared/lib/status-label";
 
 /** Kondisi jadwal proyek relatif terhadap hari ini. */
 export type ScheduleFilter = "all" | "ongoing" | "upcoming" | "past" | "unscheduled";
@@ -23,11 +24,11 @@ export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export const DEFAULT_PAGE_SIZE = 20;
 
 export const SCHEDULE_OPTIONS: { value: ScheduleFilter; label: string }[] = [
-  { value: "all", label: "Semua jadwal" },
-  { value: "ongoing", label: "Sedang berjalan" },
-  { value: "upcoming", label: "Akan datang" },
-  { value: "past", label: "Sudah berakhir" },
-  { value: "unscheduled", label: "Belum dijadwalkan" },
+  { value: "all", label: "All schedules" },
+  { value: "ongoing", label: "In progress" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "past", label: "Ended" },
+  { value: "unscheduled", label: "Not scheduled yet" },
 ];
 
 const SCHEDULE_VALUES = new Set<string>(SCHEDULE_OPTIONS.map((o) => o.value));
@@ -177,7 +178,11 @@ export function getStatusOptions(projects: Project[]): FacetOption[] {
 
   const known: string[] = [...PROJECT_STATUSES];
   const unknown = [...counts.keys()].filter((s) => !known.includes(s)).sort();
-  return [...known, ...unknown].map((value) => ({ value, count: counts.get(value) ?? 0 }));
+  return [...known, ...unknown].map((value) => ({
+    value,
+    ...(projectStatusLabel(value) !== value ? { label: projectStatusLabel(value) } : {}),
+    count: counts.get(value) ?? 0,
+  }));
 }
 
 /** Opsi klien diurutkan alfabetis, hanya klien yang muncul di data. */

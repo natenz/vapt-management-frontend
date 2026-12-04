@@ -184,7 +184,7 @@ export function TeamResourcesPopover({
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-1.5">
               <Users className="size-4 text-ink-muted" aria-hidden="true" />
-              <span className="text-body-sm font-medium text-ink">Anggota Tim Proyek</span>
+              <span className="text-body-sm font-medium text-ink">Project team members</span>
               <span className="rounded-full bg-surface-subtle px-1.5 py-0.5 text-[10px] font-normal text-ink-muted">
                 {members.length}
               </span>
@@ -195,7 +195,7 @@ export function TeamResourcesPopover({
           {/* Daftar Anggota */}
           <div className="max-h-64 overflow-y-auto divide-y divide-border/60">
             {members.length === 0 ? (
-              <p className="py-3 text-center text-caption text-ink-muted">Belum ada anggota tim.</p>
+              <p className="py-3 text-center text-caption text-ink-muted">No team members yet.</p>
             ) : (
               members.map((m, idx) => (
                 <div

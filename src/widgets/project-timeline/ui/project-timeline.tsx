@@ -1,7 +1,7 @@
 import { Gantt, Willow, locateTask } from "@svar-ui/react-gantt";
 import type { IApi, IColumnConfig, ITask } from "@svar-ui/react-gantt";
 import { format } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import {
   ArrowUpDown,
   CalendarCheck,
@@ -52,13 +52,15 @@ import {
   type TimelineFilters,
   type TimelineTask,
 } from "../model/timeline-tasks";
+import { projectStatusLabel } from "@/shared/lib/status-label";
+import { plural } from "@/shared/lib/plural";
 
 const CELL_HEIGHT = 48;
 const SCALE_HEIGHT = 32;
 const MIN_CHART_HEIGHT = 560;
 const DEFAULT_CHART_HEIGHT = "calc(100vh - 380px)";
 
-const fmtDate = (date: Date) => format(date, "d MMM yyyy", { locale: idLocale });
+const fmtDate = (date: Date) => format(date, "d MMM yyyy", { locale: dateLocale });
 
 interface ProjectTimelineProps {
   /** Data proyek dari kueri halaman (GET /projects) — widget tidak membuat request sendiri. */
@@ -191,11 +193,11 @@ export function ProjectTimeline({
     () =>
       isWide
         ? [
-            { id: "text", header: "Proyek", flexgrow: 1, width: 200, cell: NameCell },
-            { id: "client", header: "Klien", width: 130, cell: ClientCell },
+            { id: "text", header: "Project", flexgrow: 1, width: 200, cell: NameCell },
+            { id: "client", header: "Client", width: 130, cell: ClientCell },
             { id: "statusName", header: "Status", width: 140, cell: StatusCell },
           ]
-        : [{ id: "text", header: "Proyek", width: 150, cell: NameCell }],
+        : [{ id: "text", header: "Project", width: 150, cell: NameCell }],
     [isWide],
   );
 
@@ -215,13 +217,13 @@ export function ProjectTimeline({
       {/* Toolbar: pencarian kiri, filter & pengaturan kanan */}
       <div
         role="search"
-        aria-label="Filter timeline proyek"
+        aria-label="Filter project timeline"
         className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <SearchInput
-            aria-label="Cari proyek di timeline"
-            placeholder="Cari nama proyek atau klien"
+            aria-label="Search projects in the timeline"
+            placeholder="Search project or client name"
             value={filters.search}
             onChange={(e) => update({ search: e.target.value })}
             className="h-9 sm:w-72"
@@ -230,7 +232,7 @@ export function ProjectTimeline({
             aria-live="polite"
             className="shrink-0 text-xs whitespace-nowrap text-ink-muted tabular-nums"
           >
-            {visible.length} proyek pada rentang ini
+            {plural(visible.length, "project")} in this range
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
@@ -242,7 +244,7 @@ export function ProjectTimeline({
               className="h-9 gap-1.5 px-2.5 text-xs"
             >
               <X aria-hidden />
-              Reset filter
+              Reset filters
             </Button>
           ) : null}
           <FacetFilter
@@ -257,10 +259,10 @@ export function ProjectTimeline({
             options={pmOptions}
             selected={filters.pms}
             onChange={(pms) => update({ pms })}
-            emptyText="Belum ada data PM"
+            emptyText="No PM data yet"
           />
           <SingleSelectFilter
-            title="Grup"
+            title="Group"
             icon={<Layers />}
             options={GROUP_BY_OPTIONS}
             value={filters.groupBy}
@@ -271,7 +273,7 @@ export function ProjectTimeline({
             }}
           />
           <SingleSelectFilter
-            title="Urutkan"
+            title="Sort"
             icon={<ArrowUpDown />}
             options={SORT_OPTIONS}
             value={filters.sort}
@@ -285,7 +287,7 @@ export function ProjectTimeline({
             className="h-9 gap-1.5 px-3 text-xs"
           >
             <CalendarCheck aria-hidden />
-            Hari ini
+            Today
           </Button>
         </div>
       </div>
@@ -293,11 +295,11 @@ export function ProjectTimeline({
       {error ? (
         <Alert
           tone="error"
-          title="Gagal memuat timeline proyek"
+          title="Could not load the project timeline"
           action={
             onRetry ? (
               <Button type="button" variant="quiet" onClick={onRetry} className="h-8 text-xs">
-                Coba lagi
+                Try again
               </Button>
             ) : undefined
           }
@@ -314,7 +316,7 @@ export function ProjectTimeline({
             style={{ height: chartHeight, minHeight: MIN_CHART_HEIGHT }}
             aria-busy="true"
           >
-            <span className="sr-only">Memuat timeline proyek</span>
+            <span className="sr-only">Loading project timeline</span>
             {Array.from({ length: 10 }, (_, i) => (
               <Skeleton key={i} className="h-6 w-full" />
             ))}
@@ -322,21 +324,21 @@ export function ProjectTimeline({
         ) : error ? (
           <EmptyState
             icon={<CalendarX2 />}
-            title="Timeline belum dapat ditampilkan"
-            description="Muat ulang data proyek untuk mencoba lagi."
+            title="The timeline cannot be shown yet"
+            description="Reload the project data to try again."
           />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={<FolderKanban />}
             title={
               isFiltered
-                ? "Tidak ada proyek yang cocok"
-                : "Tidak ada proyek terjadwal pada rentang ini"
+                ? "No matching projects"
+                : "No projects scheduled in this range"
             }
             description={
               isFiltered
-                ? "Coba ubah kata kunci atau kurangi filter yang aktif."
-                : "Geser rentang data atau pilih rentang lain di atas."
+                ? "Try another keyword or fewer filters."
+                : "Move the data range or pick another range above."
             }
             action={
               isFiltered ? (
@@ -344,14 +346,14 @@ export function ProjectTimeline({
                   variant="quiet"
                   onClick={() => update({ search: "", statuses: [], pms: [] })}
                 >
-                  Reset filter
+                  Reset filters
                 </Button>
               ) : (
                 <Button
                   variant="quiet"
                   onClick={() => onScheduleChange({ ...schedule, range: shiftDateRange(range, 1) })}
                 >
-                  Rentang berikutnya
+                  Next range
                 </Button>
               )
             }
@@ -401,7 +403,7 @@ export function ProjectTimeline({
           pageCount={paged.pageCount}
           total={visible.length}
           pageSize={pageSize}
-          noun="proyek"
+          noun="projects"
           onPageChange={setPage}
           pageSizeOptions={[...TIMELINE_PAGE_SIZE_OPTIONS]}
           onPageSizeChange={(size) => {
@@ -414,8 +416,7 @@ export function ProjectTimeline({
 
       {!isLoading && unscheduledCount > 0 ? (
         <p className="text-xs text-ink-muted">
-          {unscheduledCount} proyek belum memiliki jadwal valid (tanggal mulai/selesai kosong) dan
-          tidak ditampilkan di timeline.
+          {plural(unscheduledCount, "project has", "projects have")} no valid schedule (empty start or end date) and cannot be shown in the timeline.
         </p>
       ) : null}
     </div>
@@ -487,19 +488,19 @@ function TimelineTooltip({ task, x, y }: { task: TimelineTask; x: number; y: num
     <GanttTooltip x={x} y={y} data-slot="project-timeline-tooltip">
       <p className="truncate text-sm text-ink">{task.text}</p>
       {task.kind === "group" ? (
-        <p className="mt-1 text-ink-muted">{task.childCount} proyek</p>
+        <p className="mt-1 text-ink-muted">{plural(task.childCount ?? 0, "project")}</p>
       ) : (
         <p className="mt-0.5 truncate text-ink-muted">{task.client || "-"}</p>
       )}
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-        <dt className="text-ink-muted">Mulai</dt>
+        <dt className="text-ink-muted">Start</dt>
         <dd className="text-right tabular-nums">{fmtDate(task.start)}</dd>
-        <dt className="text-ink-muted">Selesai</dt>
+        <dt className="text-ink-muted">End</dt>
         <dd className="text-right tabular-nums">{fmtDate(task.endInclusive)}</dd>
         {task.kind === "project" ? (
           <>
             <dt className="text-ink-muted">Status</dt>
-            <dd className="text-right">{task.statusName}</dd>
+            <dd className="text-right">{task.statusName ? projectStatusLabel(task.statusName) : null}</dd>
             <dt className="text-ink-muted">PM</dt>
             <dd className="truncate text-right">{task.pmName}</dd>
           </>

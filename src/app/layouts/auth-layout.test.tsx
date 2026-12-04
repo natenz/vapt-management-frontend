@@ -25,6 +25,6 @@ describe("AuthLayout", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Login" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Hubungi admin" })).toHaveAttribute("href", "#");
+    expect(screen.getByRole("link", { name: "Contact an admin" })).toHaveAttribute("href", "#");
   });
 });

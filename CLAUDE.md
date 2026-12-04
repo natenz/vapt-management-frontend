@@ -69,7 +69,7 @@ src/
 
 ## 4. Konvensi Kode & Standar Implementasi
 
-- **Bahasa Copywriting & Komentar:** Seluruh teks UI, label form, placeholder, pesan error, alert, modal, dan komentar kode wajib menggunakan **Bahasa Indonesia**.
+- **Bahasa Copywriting & Komentar:** Seluruh teks UI, label form, placeholder, pesan error, alert, dan modal wajib **Bahasa Inggris** (permintaan manajer, Des 2026). Komentar kode tetap **Bahasa Indonesia**. Status proyek `Remediasi` adalah nilai tersimpan di BE; tampilkan lewat `projectStatusLabel()`. Untuk angka + kata benda pakai `plural()` dari `@/shared/lib/plural`.
 - **Warna & Token Sistem:** Dilarang menggunakan warna hex manual (misal `#E60012`). Wajib menggunakan semantic tokens Tailwind/Vermilion (`bg-surface`, `bg-bg`, `text-ink`, `text-ink-secondary`, `text-brand`, `border-border`, dll.).
 - **Komposisi Class:** Gunakan helper `cn()` dari `@/shared/lib/cn`.
 - **Penamaan File & Komponen:** File menggunakan `kebab-case.tsx` (`login-page.tsx`), komponen React menggunakan `PascalCase` (`LoginPage`).

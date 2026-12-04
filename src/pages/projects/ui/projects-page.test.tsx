@@ -158,12 +158,12 @@ describe("ProjectsPage - filter tabel", () => {
     renderPage();
     await screen.findByText("VAPT Mobile Banking");
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Cari proyek" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search projects" }), {
       target: { value: "mobile" },
     });
 
     expect(rowNames()).toEqual(["VAPT Mobile Banking"]);
-    expect(screen.getByText("Menampilkan 1 dari 2 proyek")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 2 projects")).toBeInTheDocument();
   });
 
   it("filter status multi-pilih dan tombol reset", async () => {
@@ -177,21 +177,21 @@ describe("ProjectsPage - filter tabel", () => {
     expect(rowNames()).toEqual(["VAPT Internet Banking"]);
     expect(screen.getByRole("button", { name: "Filter Status: Done" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset filter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(rowNames()).toHaveLength(2);
-    expect(screen.getByText("2 proyek")).toBeInTheDocument();
+    expect(screen.getByText("2 projects")).toBeInTheDocument();
   });
 
   it("menampilkan empty state dengan aksi reset saat tidak ada hasil", async () => {
     renderPage();
     await screen.findByText("VAPT Mobile Banking");
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Cari proyek" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search projects" }), {
       target: { value: "tidak-ada" },
     });
 
-    expect(screen.getByText("Tidak ada proyek yang cocok")).toBeInTheDocument();
-    const resetButtons = screen.getAllByRole("button", { name: "Reset filter" });
+    expect(screen.getByText("No matching projects")).toBeInTheDocument();
+    const resetButtons = screen.getAllByRole("button", { name: "Reset filters" });
     fireEvent.click(resetButtons[resetButtons.length - 1]!);
     expect(rowNames()).toHaveLength(2);
   });
@@ -204,7 +204,7 @@ describe("ProjectsPage - filter tabel", () => {
 
     expect(container.querySelector('[data-slot="project-timeline"]')).toBeInTheDocument();
     expect(container.querySelector("table")).toBeNull();
-    expect(screen.queryByRole("searchbox", { name: "Cari proyek" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Search projects" })).toBeNull();
     expect(container.querySelector('[data-slot="project-schedule-chart"]')).toBeNull();
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }), { button: 0 });
@@ -216,13 +216,13 @@ describe("ProjectsPage - filter tabel", () => {
     renderPage();
     await screen.findByText("VAPT Mobile Banking");
 
-    const pageSize = screen.getByRole("combobox", { name: "Jumlah baris per halaman" });
+    const pageSize = screen.getByRole("combobox", { name: "Rows per page" });
     expect(pageSize).toHaveTextContent("20");
 
     fireEvent.keyDown(pageSize, { key: "Enter" });
     expect(await screen.findByRole("option", { name: "10" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("option", { name: "50" }));
-    expect(screen.getByRole("combobox", { name: "Jumlah baris per halaman" })).toHaveTextContent(
+    expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveTextContent(
       "50",
     );
   });
@@ -234,9 +234,9 @@ describe("ProjectsPage", () => {
     await screen.findByText("VAPT Mobile Banking");
 
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Cari projects" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search projects" })).toBeInTheDocument();
     expect(screen.getByText("2 projects")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Buat Template Projects" })).toHaveAttribute("href", "/projects/new");
+    expect(screen.getByRole("link", { name: "Create Project Template" })).toHaveAttribute("href", "/projects/new");
   });
 
   it("menggunakan label Projects untuk Project Manager", async () => {
@@ -244,7 +244,7 @@ describe("ProjectsPage", () => {
     await screen.findByText("VAPT Mobile Banking");
 
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Cari projects" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search projects" })).toBeInTheDocument();
     expect(screen.getByText("2 projects")).toBeInTheDocument();
   });
 
@@ -253,7 +253,7 @@ describe("ProjectsPage", () => {
     await screen.findByText("VAPT Mobile Banking");
 
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
-    expect(screen.queryByText("Projects yang bisa kamu buka.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Projects you can open.")).not.toBeInTheDocument();
   });
 
   it("menggunakan label Projects tanpa deskripsi untuk Technical Writer", async () => {
@@ -261,13 +261,13 @@ describe("ProjectsPage", () => {
     await screen.findByText("VAPT Mobile Banking");
 
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
-    expect(screen.queryByText("Projects yang bisa kamu buka.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Projects you can open.")).not.toBeInTheDocument();
   });
 
   it("merender judul halaman Proyek tanpa logo", () => {
     renderPage();
     const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading).toHaveTextContent("Proyek");
+    expect(heading).toHaveTextContent("Project");
     expect(heading.querySelector("svg")).toBeNull();
   });
 
@@ -280,9 +280,9 @@ describe("ProjectsPage", () => {
     expect(ths.length).toBe(6);
 
     const theadScope = within(thead!);
-    expect(theadScope.getByText("Proyek")).toBeInTheDocument();
-    expect(theadScope.getByText("Klien")).toBeInTheDocument();
-    expect(theadScope.getByText("Rentang tanggal")).toBeInTheDocument();
+    expect(theadScope.getByText("Project")).toBeInTheDocument();
+    expect(theadScope.getByText("Client")).toBeInTheDocument();
+    expect(theadScope.getByText("Date range")).toBeInTheDocument();
     expect(theadScope.getByText("Mandays")).toBeInTheDocument();
     expect(theadScope.getByText("Resources")).toBeInTheDocument();
     expect(theadScope.getByText("Status")).toBeInTheDocument();
@@ -313,7 +313,7 @@ describe("ProjectsPage", () => {
   it("pada role super_admin, kolom Resources mengikutsertakan PM dalam tim", async () => {
     renderPage();
     const resourceButtons = await screen.findAllByRole("button", {
-      name: /Lihat (info|detail) resource proyek/i,
+      name: /View project resource info/i,
     });
     expect(resourceButtons.length).toBeGreaterThan(0);
 
@@ -352,7 +352,7 @@ describe("ProjectsPage", () => {
 
     // Di baris tabel, tampil avatar stack (hanya memuat profil Budi dan Aldi, tidak memuat PM Sari)
     const resourceButtons = await screen.findAllByRole("button", {
-      name: /Lihat (info|detail) resource proyek/i,
+      name: /View project resource info/i,
     });
     expect(resourceButtons.length).toBeGreaterThan(0);
 

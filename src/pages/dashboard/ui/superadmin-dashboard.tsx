@@ -64,40 +64,40 @@ export function SuperAdminDashboard({ projects, isLoading }: SuperAdminDashboard
       {/* Baris KPI */}
       <section
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-        aria-label="Ringkasan Eksekutif Sistem"
+        aria-label="System Executive Summary"
       >
         <SummaryTile
-          label="Proyek Aktif"
+          label="Active Projects"
           value={isLoading ? null : kpis.active}
-          unit="Proyek"
+          unit="Projects"
           icon={<FolderKanban />}
           fill="brand"
           loading={isLoading}
         />
         <SummaryTile
-          label="Findings Terbuka"
+          label="Open Findings"
           value={reportsLoading ? null : totals.open}
           unit="Findings"
           icon={<ShieldAlert />}
           loading={reportsLoading}
         />
         <SummaryTile
-          label="Personil Tim"
+          label="Team Members"
           value={usersLoading ? null : cap.team}
-          unit="Orang"
+          unit="People"
           icon={<Users />}
           loading={usersLoading}
         />
         <SummaryTile
-          label="Antrean Catalog"
+          label="Catalog Queue"
           value={data.catalog.isLoading ? null : catalog.pending}
-          unit="Pengajuan"
+          unit="Submissions"
           icon={<BookCheck />}
           loading={data.catalog.isLoading}
         />
       </section>
 
-      <BentoGrid aria-label="Bento dashboard Superadmin">
+      <BentoGrid aria-label="Superadmin dashboard grid">
         {/* Proyek & temuan */}
         <ProjectTrendCard data={trend} isLoading={isLoading} />
         <SeverityCard totals={totals} isLoading={reportsLoading} failed={data.reports.failed} />

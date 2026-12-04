@@ -15,8 +15,8 @@ export function RequireAuth({ children, roles }: { children: ReactNode; roles?: 
   if (roles && !(isRole(role) && roles.includes(role))) {
     return (
       <div className="p-6">
-        <Alert tone="warning" title="Kamu tidak punya akses ke halaman ini">
-          Akun Anda tidak memiliki akses ke halaman ini.
+        <Alert tone="warning" title="You do not have access to this page">
+          Your account does not have access to this page.
         </Alert>
       </div>
     );

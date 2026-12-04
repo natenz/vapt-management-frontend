@@ -43,7 +43,7 @@ export interface ResourceTimelineTask {
 }
 
 const roleOf = (u: User) => u.role?.role_name ?? "";
-const nameOf = (u: User) => u.profile?.full_name?.trim() || u.username?.trim() || "Pengguna";
+const nameOf = (u: User) => u.profile?.full_name?.trim() || u.username?.trim() || "User";
 
 const getInitials = (name: string) =>
   name

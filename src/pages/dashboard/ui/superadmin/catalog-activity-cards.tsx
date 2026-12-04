@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enGB as dateLocale } from "date-fns/locale";
 import {
   Activity,
   ArrowRight,
@@ -22,6 +22,7 @@ import { BentoCard } from "@/shared/ui/bento-grid";
 import { Button } from "@/shared/ui/button";
 import type { ActivityItem, catalogStats } from "../../model/superadmin-metrics";
 import { CardEmpty, CardError, CardSkeleton } from "./card-states";
+import { plural } from "@/shared/lib/plural";
 
 export function CatalogCard({
   stats,
@@ -42,8 +43,8 @@ export function CatalogCard({
       title="Vulnerability Catalog"
       description={
         stats.approvalRate === null
-          ? "Belum ada pengajuan yang ditinjau."
-          : `${stats.approvalRate}% pengajuan yang ditinjau disetujui.`
+          ? "No reviewed submissions yet."
+          : `${stats.approvalRate}% of reviewed submissions approved.`
       }
       icon={<BookCheck />}
       action={
@@ -53,16 +54,16 @@ export function CatalogCard({
       }
     >
       {error ? (
-        <CardError title="Gagal memuat catalog" error={error} />
+        <CardError title="Could not load the catalog" error={error} />
       ) : isLoading ? (
         <CardSkeleton rows={4} />
       ) : (
         <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-3 gap-2">
             {[
-              { label: "Disetujui", value: stats.approved, chip: <StatusChip tone="success" icon={<CheckCircle2 />}>Disetujui</StatusChip> },
-              { label: "Menunggu", value: stats.pending, chip: <StatusChip tone="warning" icon={<Clock />}>Menunggu</StatusChip> },
-              { label: "Ditolak", value: stats.rejected, chip: <StatusChip tone="error" icon={<XCircle />}>Ditolak</StatusChip> },
+              { label: "Approved", value: stats.approved, chip: <StatusChip tone="success" icon={<CheckCircle2 />}>Approved</StatusChip> },
+              { label: "Pending", value: stats.pending, chip: <StatusChip tone="warning" icon={<Clock />}>Pending</StatusChip> },
+              { label: "Rejected", value: stats.rejected, chip: <StatusChip tone="error" icon={<XCircle />}>Rejected</StatusChip> },
             ].map((s) => (
               <div key={s.label} className="flex flex-col gap-1.5 rounded-md bg-surface-subtle p-2.5">
                 <dt>{s.chip}</dt>
@@ -71,9 +72,9 @@ export function CatalogCard({
             ))}
           </dl>
           <div className="flex flex-col gap-2">
-            <span className="text-xs text-ink-muted">Antrean ACC terbaru</span>
+            <span className="text-xs text-ink-muted">Latest approval queue</span>
             {queue.length === 0 ? (
-              <CardEmpty>Tidak ada pengajuan menunggu ACC.</CardEmpty>
+              <CardEmpty>No submissions pending approval.</CardEmpty>
             ) : (
               <ul className="flex flex-col divide-y divide-border">
                 {queue.slice(0, 3).map((c) => (
@@ -109,15 +110,15 @@ export function ActivityCard({
     <BentoCard
       colSpan={5}
       role="region"
-      aria-label="Aktivitas Terbaru"
-      title="Aktivitas Terbaru"
-      description="Perpindahan stage proyek paling baru."
+      aria-label="Recent Activity"
+      title="Recent Activity"
+      description="Latest project stage moves."
       icon={<Activity />}
     >
       {isLoading ? (
         <CardSkeleton rows={6} />
       ) : items.length === 0 ? (
-        <CardEmpty>Belum ada perubahan status yang tercatat.</CardEmpty>
+        <CardEmpty>No status changes recorded yet.</CardEmpty>
       ) : (
         <ol className="relative flex flex-col gap-3 border-l border-border pl-4">
           {items.map((a) => (
@@ -133,18 +134,18 @@ export function ActivityCard({
                 >
                   {a.project.project_name}
                 </Link>
-                <span className="text-caption text-ink-muted">masuk stage</span>
+                <span className="text-caption text-ink-muted">entered stage</span>
                 <ProjectStatusBadge name={a.status} />
               </span>
               <time dateTime={a.at} className="text-caption text-ink-muted">
-                {formatDistanceToNow(new Date(a.at), { addSuffix: true, locale: idLocale })}
+                {formatDistanceToNow(new Date(a.at), { addSuffix: true, locale: dateLocale })}
               </time>
             </li>
           ))}
         </ol>
       )}
       {failed > 0 ? (
-        <p className="mt-3 text-caption text-warning">Riwayat {failed} proyek belum termuat.</p>
+        <p className="mt-3 text-caption text-warning">History of {plural(failed, "project")} not loaded yet.</p>
       ) : null}
     </BentoCard>
   );
@@ -153,29 +154,29 @@ export function ActivityCard({
 const SHORTCUTS: { to: string; title: string; text: string; icon: ReactNode; tone: string }[] = [
   {
     to: "/users",
-    title: "Manajemen Pengguna",
-    text: "Kelola akun, role, dan departemen.",
+    title: "User Management",
+    text: "Manage accounts, roles, and departments.",
     icon: <Users />,
     tone: "bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300",
   },
   {
     to: "/projects/new",
-    title: "Buat Proyek",
-    text: "Bikin template proyek VAPT baru.",
+    title: "Create Project",
+    text: "Create a new VAPT project template.",
     icon: <FolderPlus />,
     tone: "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
   },
   {
     to: "/catalog",
     title: "Vulnerability Catalog",
-    text: "Kelola daftar vulnerability dan ACC pengajuan.",
+    text: "Manage the vulnerability list and approve submissions.",
     icon: <BookCheck />,
     tone: "bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
   },
   {
     to: "/reports",
-    title: "Koreksi & Report",
-    text: "Pantau report proyek yang berjalan.",
+    title: "Proofreading & Reports",
+    text: "Watch the reports of running projects.",
     icon: <ClipboardCheck />,
     tone: "bg-indigo-50 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300",
   },
@@ -186,9 +187,9 @@ export function ShortcutsCard() {
     <BentoCard
       colSpan={8}
       role="region"
-      aria-label="Pintasan Administrasi"
-      title="Pintasan Tata Kelola"
-      description="Jalan pintas ke menu admin."
+      aria-label="Administration Shortcuts"
+      title="Governance Shortcuts"
+      description="Quick links to admin menus."
       icon={<ArrowRight />}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -20,7 +20,7 @@ describe("form katalog: ID CVE", () => {
     expect(catalogFormSchema.safeParse(values).success).toBe(true);
     expect(catalogFormSchema.safeParse({ ...values, cve_id: "cve-2025-5628" }).success).toBe(true);
     const bad = catalogFormSchema.safeParse({ ...values, cve_id: "CVE-12" });
-    expect(bad.error?.issues[0]?.message).toBe("Format CVE tidak valid (contoh: CVE-2021-44228).");
+    expect(bad.error?.issues[0]?.message).toBe("Invalid CVE format (example: CVE-2021-44228).");
   });
 });
 

@@ -7,6 +7,7 @@ import { BentoCard } from "@/shared/ui/bento-grid";
 import { PM_NEXT_STEP, type PmItem } from "../../model/pm-metrics";
 import { dueText } from "../pentester/priority-card";
 import { CardEmpty, CardSkeleton } from "../superadmin/card-states";
+import { plural } from "@/shared/lib/plural";
 
 /**
  * Proyek yang menunggu keputusan PM (Scoping, Remediasi, Retesting), tenggat
@@ -19,19 +20,19 @@ export function PmActionCard({ rows, isLoading }: { rows: PmItem[]; isLoading: b
       colSpan={5}
       scrollable
       role="region"
-      aria-label="Perlu Tindakan Anda"
-      title="Perlu Tindakan Anda"
+      aria-label="Needs your action"
+      title="Needs your action"
       description={
         mine.length
-          ? `${mine.length} proyek menunggu keputusan Anda, tenggat terdekat dulu.`
-          : "Tidak ada proyek yang menunggu keputusan Anda."
+          ? `${plural(mine.length, "project")} waiting for your decision, nearest deadline first.`
+          : "No projects waiting for your decision."
       }
       icon={<ListChecks />}
     >
       {isLoading ? (
         <CardSkeleton rows={4} />
       ) : mine.length === 0 ? (
-        <CardEmpty>Semua proyek sedang dikerjakan role lain.</CardEmpty>
+        <CardEmpty>All projects are being worked on by other roles.</CardEmpty>
       ) : (
         <ol className="flex flex-col gap-2.5">
           {mine.map((r, i) => {
@@ -60,7 +61,7 @@ export function PmActionCard({ rows, isLoading }: { rows: PmItem[]; isLoading: b
                     </span>
                     {r.findings ? (
                       <span className="text-caption text-ink-muted tabular-nums">
-                        {r.findings.total} findings · {r.findings.open} terbuka · {r.findings.closed} ditutup
+                        {plural(r.findings.total, "finding")} · {r.findings.open} open · {r.findings.closed} closed
                       </span>
                     ) : null}
                   </span>

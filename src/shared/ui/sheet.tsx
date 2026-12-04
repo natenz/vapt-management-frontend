@@ -57,7 +57,7 @@ function SheetContent({
       >
         {children}
         <DialogPrimitive.Close
-          aria-label="Tutup"
+          aria-label="Close"
           className="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-ink focus-ring"
         >
           <X className="size-4" aria-hidden />

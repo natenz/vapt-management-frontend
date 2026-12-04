@@ -7,8 +7,8 @@ const TODAY = "2026-11-19";
 
 const proj = (id: number, status: string, extra: Partial<Project> = {}): Project => ({
   project_id: id,
-  project_name: `Proyek ${id}`,
-  client_name: "Klien",
+  project_name: `Project ${id}`,
+  client_name: "Client",
   total_mandays: 0,
   projected_mandays: 10,
   pm_id: 1,
@@ -63,10 +63,10 @@ describe("perlu tindakan PM", () => {
   it("Scoping/Remediasi/Retesting dulu; tanggal = akhir stage berjalan", () => {
     const rows = pmQueue(projects, details, reports, TODAY);
     expect(rows.map((r) => [r.project.project_id, r.myTurn, r.dateLabel, r.days])).toEqual([
-      [4, true, "Tenggat Retesting", -1],
-      [1, true, "Tenggat Scoping", 4],
-      [2, true, "Tenggat Remediasi", 9],
-      [3, false, "Tenggat Assessment", 1],
+      [4, true, "Deadline Retesting", -1],
+      [1, true, "Deadline Scoping", 4],
+      [2, true, "Deadline Remediation", 9],
+      [3, false, "Deadline Assessment", 1],
     ]);
     expect(rows[0]!.findings).toEqual({ total: 2, open: 1, closed: 1 });
     expect(rows[1]!.progress).toBe(43); // 3 dari 7 hari Scoping

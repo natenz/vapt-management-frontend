@@ -17,19 +17,19 @@ export function CompletedProjectsCard({ projects, isLoading }: CompletedProjects
     <BentoCard
       colSpan={12}
       role="region"
-      aria-label="Projects Selesai"
-      title="Projects Selesai"
+      aria-label="Completed Projects"
+      title="Completed Projects"
       icon={<CheckCircle2 />}
       action={
         <Button asChild variant="link" className="h-auto p-0 text-xs">
-          <Link to="/projects">Buka semua projects</Link>
+          <Link to="/projects">Open all projects</Link>
         </Button>
       }
     >
       {isLoading ? (
         <CardSkeleton rows={3} />
       ) : projects.length === 0 ? (
-        <CardEmpty>Belum ada projects yang selesai.</CardEmpty>
+        <CardEmpty>No completed projects yet.</CardEmpty>
       ) : (
         <div className="overflow-x-auto">
           <Table boxed>
@@ -39,9 +39,9 @@ export function CompletedProjectsCard({ projects, isLoading }: CompletedProjects
                   <ColumnLabel icon={<FolderKanban />}>Projects</ColumnLabel>
                 </TableHead>
                 <TableHead>
-                  <ColumnLabel icon={<Building2 />}>Klien</ColumnLabel>
+                  <ColumnLabel icon={<Building2 />}>Client</ColumnLabel>
                 </TableHead>
-                <TableHead>Selesai</TableHead>
+                <TableHead>Completed</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>

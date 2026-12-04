@@ -13,7 +13,7 @@ describe("Alert", () => {
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent("Email atau password tidak valid");
-    await user.click(screen.getByRole("button", { name: "Tutup pesan" }));
+    await user.click(screen.getByRole("button", { name: "Close message" }));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 });

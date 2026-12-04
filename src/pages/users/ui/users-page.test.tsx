@@ -92,42 +92,42 @@ describe("UsersPage", () => {
     const user = userEvent.setup();
     mockCreateUser.mockResolvedValueOnce({
       sys_user_id: 9,
-      username: "pentester.baru",
-      email: "pentester.baru@vapt.local",
+      username: "new.pentester",
+      email: "new.pentester@vapt.local",
       role_id: 4,
       role: { role_id: 4, role_name: "pentester" },
-      profile: { user_id: 9, full_name: "Pentester Baru" },
+      profile: { user_id: 9, full_name: "New Pentester" },
     });
 
     renderComponent();
     await screen.findByText("Super Admin");
 
     // Klik tombol Tambah User
-    const addButton = screen.getByRole("button", { name: /tambah user/i });
+    const addButton = screen.getByRole("button", { name: /add user/i });
     await user.click(addButton);
 
-    expect(screen.getByRole("heading", { name: /tambah pengguna baru/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /add new user/i })).toBeInTheDocument();
 
     // Isi field form
-    const nameInput = screen.getByPlaceholderText("Pentester Baru");
-    const usernameInput = screen.getByPlaceholderText("pentester.baru");
-    const emailInput = screen.getByPlaceholderText("pentester.baru@vapt.local");
-    const passwordInput = screen.getByPlaceholderText("Minimal 8 karakter");
+    const nameInput = screen.getByPlaceholderText("New Pentester");
+    const usernameInput = screen.getByPlaceholderText("new.pentester");
+    const emailInput = screen.getByPlaceholderText("new.pentester@vapt.local");
+    const passwordInput = screen.getByPlaceholderText("At least 8 characters");
 
-    await user.type(nameInput, "Pentester Baru");
-    await user.type(usernameInput, "pentester.baru");
-    await user.type(emailInput, "pentester.baru@vapt.local");
+    await user.type(nameInput, "New Pentester");
+    await user.type(usernameInput, "new.pentester");
+    await user.type(emailInput, "new.pentester@vapt.local");
     await user.type(passwordInput, "Password123!");
 
     // Submit form
-    const submitBtn = screen.getByRole("button", { name: /simpan user/i });
+    const submitBtn = screen.getByRole("button", { name: /save user/i });
     await user.click(submitBtn);
 
     await waitFor(() => {
       expect(mockCreateUser).toHaveBeenCalledWith({
-        full_name: "Pentester Baru",
-        username: "pentester.baru",
-        email: "pentester.baru@vapt.local",
+        full_name: "New Pentester",
+        username: "new.pentester",
+        email: "new.pentester@vapt.local",
         password: "Password123!",
         role_id: 4,
         phone_number: undefined,
@@ -140,10 +140,10 @@ describe("UsersPage", () => {
     renderComponent();
     await screen.findByText("Super Admin");
 
-    const deleteSelfBtn = screen.getByRole("button", { name: "Hapus superadmin" });
+    const deleteSelfBtn = screen.getByRole("button", { name: "Delete superadmin" });
     expect(deleteSelfBtn).toBeDisabled();
 
-    const deleteOtherBtn = screen.getByRole("button", { name: "Hapus pentester.budi" });
+    const deleteOtherBtn = screen.getByRole("button", { name: "Delete pentester.budi" });
     expect(deleteOtherBtn).not.toBeDisabled();
   });
 
@@ -154,13 +154,13 @@ describe("UsersPage", () => {
     renderComponent();
     await screen.findByText("Budi Santoso");
 
-    const deleteBtn = screen.getByRole("button", { name: "Hapus pentester.budi" });
+    const deleteBtn = screen.getByRole("button", { name: "Delete pentester.budi" });
     await user.click(deleteBtn);
 
-    expect(screen.getByRole("heading", { name: /hapus pengguna/i })).toBeInTheDocument();
-    expect(screen.getByText(/apakah anda yakin ingin menghapus akun/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /delete user/i })).toBeInTheDocument();
+    expect(screen.getByText(/are you sure you want to delete the account/i)).toBeInTheDocument();
 
-    const confirmBtn = screen.getByRole("button", { name: /ya, hapus pengguna/i });
+    const confirmBtn = screen.getByRole("button", { name: /yes, delete user/i });
     await user.click(confirmBtn);
 
     await waitFor(() => {
@@ -180,16 +180,16 @@ describe("UsersPage", () => {
     renderComponent();
     await screen.findByText("Budi Santoso");
 
-    const editBtn = screen.getByRole("button", { name: "Ubah pentester.budi" });
+    const editBtn = screen.getByRole("button", { name: "Edit pentester.budi" });
     await user.click(editBtn);
 
-    expect(screen.getByRole("heading", { name: /ubah data pengguna/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /edit user/i })).toBeInTheDocument();
 
     const emailInput = screen.getByDisplayValue("budi@vapt.local");
     await user.clear(emailInput);
     await user.type(emailInput, "budi.updated@vapt.local");
 
-    const saveBtn = screen.getByRole("button", { name: /simpan perubahan/i });
+    const saveBtn = screen.getByRole("button", { name: /save changes/i });
     await user.click(saveBtn);
 
     await waitFor(() => {
@@ -205,11 +205,11 @@ describe("UsersPage", () => {
     expect(await screen.findByText("Super Admin")).toBeInTheDocument();
     expect(screen.getByText("Budi Santoso")).toBeInTheDocument();
 
-    const searchInput = screen.getByRole("searchbox", { name: "Cari pengguna" });
+    const searchInput = screen.getByRole("searchbox", { name: "Search users" });
     await user.type(searchInput, "budi");
 
     expect(screen.getByText("Budi Santoso")).toBeInTheDocument();
     expect(screen.queryByText("Super Admin")).not.toBeInTheDocument();
-    expect(screen.getByText("Menampilkan 1 dari 2 user")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 2 users")).toBeInTheDocument();
   });
 });

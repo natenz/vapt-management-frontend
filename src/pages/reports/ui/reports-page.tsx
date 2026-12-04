@@ -36,6 +36,7 @@ import {
 } from "../model/report-filters";
 import { ReportsFilterBar } from "./reports-filter-bar";
 import { ReportPreview } from "./report-preview";
+import { plural } from "@/shared/lib/plural";
 
 /** Daftar seluruh projects yang laporannya bisa dibuka oleh pengguna. */
 export function ReportsIndexPage() {
@@ -77,7 +78,7 @@ export function ReportsIndexPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <FolderKanban className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Proyek</span>
+            <span>Project</span>
           </span>
         ),
         cell: ({ row }) => (
@@ -94,7 +95,7 @@ export function ReportsIndexPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <Building2 className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Klien</span>
+            <span>Client</span>
           </span>
         ),
         cell: ({ row }) => (
@@ -106,7 +107,7 @@ export function ReportsIndexPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <CalendarRange className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Rentang tanggal</span>
+            <span>Date range</span>
           </span>
         ),
         enableSorting: false,
@@ -127,13 +128,13 @@ export function ReportsIndexPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <FileText className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Aksi</span>
+            <span>Actions</span>
           </span>
         ),
         enableSorting: false,
         cell: ({ row }) => (
           <Button asChild variant="quiet" className="h-8 px-2.5 text-xs text-brand hover:text-brand">
-            <Link to={`/projects/${row.original.project_id}/report`}>Buka Report</Link>
+            <Link to={`/projects/${row.original.project_id}/report`}>Open Report</Link>
           </Button>
         ),
       },
@@ -144,10 +145,10 @@ export function ReportsIndexPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={isProjectManager ? "Reports" : "Koreksi & Report"}
-        description={isProjectManager ? undefined : isTechnicalWriter ? "Projects yang bisa kamu buka." : "Proyek yang sudah masuk stage Initial Report atau sesudahnya."}
+        title={isProjectManager ? "Reports" : "Proofreading & Reports"}
+        description={isProjectManager ? undefined : isTechnicalWriter ? "Projects you can open." : "Projects that reached the Initial Report stage or later."}
       />
-      {error ? <Alert tone="error" title="Gagal memuat">{error.message}</Alert> : null}
+      {error ? <Alert tone="error" title="Could not load">{error.message}</Alert> : null}
 
       <div className="flex flex-col gap-4">
         <ReportsFilterBar
@@ -162,31 +163,31 @@ export function ReportsIndexPage() {
           columns={columns}
           data={filteredRows}
           noun="reports"
-          caption="Daftar report proyek"
+          caption="Project report list"
           isLoading={isLoading}
           pageSize={pageSize}
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           onPageSizeChange={setPageSize}
           getRowId={(p) => String(p.project_id)}
           onRowClick={(p) => navigate(`/projects/${p.project_id}/report`)}
-          getRowAriaLabel={(p) => `Buka report ${p.project_name}`}
+          getRowAriaLabel={(p) => `Open report ${p.project_name}`}
           emptyState={
             isFiltered ? (
               <EmptyState
                 icon={<FileText />}
-                title="Tidak ada report yang cocok"
-                description="Coba ubah kata kunci atau kurangi filter status."
+                title="No matching reports"
+                description="Try another keyword or fewer status filters."
                 action={
                   <Button variant="quiet" onClick={() => setFilters(EMPTY_REPORT_FILTERS)}>
-                    Reset filter
+                    Reset filters
                   </Button>
                 }
               />
             ) : (
               <EmptyState
                 icon={<FileText />}
-                title="Belum ada report"
-                description={isTechnicalWriter ? "Belum ada projects yang bisa ditampilkan." : "Proyek akan muncul di sini setelah masuk stage Initial Report."}
+                title="No reports yet"
+                description={isTechnicalWriter ? "No projects to show yet." : "Projects appear here once they reach the Initial Report stage."}
               />
             )
           }
@@ -239,14 +240,14 @@ export function ReportPage() {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setDownloadError(cause instanceof Error ? cause.message : "Report DOCX tidak dapat diunduh");
+      setDownloadError(cause instanceof Error ? cause.message : "The DOCX report could not be downloaded");
     } finally {
       setDownloadingAssetId(undefined);
     }
   };
 
   if (isLoading) return <Skeleton className="h-96" />;
-  if (error || !data) return <Alert tone="error" title="Report tidak tersedia">{error?.message}</Alert>;
+  if (error || !data) return <Alert tone="error" title="Report unavailable">{error?.message}</Alert>;
   const perAsset = groupByAsset(data, SEVERITIES);
 
   return (
@@ -256,43 +257,43 @@ export function ReportPage() {
         <div className="flex flex-col gap-1">
           <h2 className="text-title-md text-ink">Report</h2>
           <p className="text-body-sm text-ink-muted">
-            {fmtRange(data.project.start_date, data.project.end_date)} · dibuat {fmtDate(data.generated_at)}
+            {fmtRange(data.project.start_date, data.project.end_date)} · created {fmtDate(data.generated_at)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ReportPreview projectId={id} name={data.project.project_name} />
           <Button onClick={() => void downloadDocx()} disabled={downloadingAssetId !== undefined} leadingIcon={<Download />}>
-            {downloadingAssetId === null ? "Menyiapkan DOCX..." : "Unduh DOCX"}
+            {downloadingAssetId === null ? "Preparing DOCX..." : "Download DOCX"}
           </Button>
         </div>
       </header>
-      {downloadError ? <Alert tone="error" title="Unduh report gagal">{downloadError}</Alert> : null}
-      <section className="flex flex-wrap gap-2" aria-label="Ringkasan severity">
+      {downloadError ? <Alert tone="error" title="Report download failed">{downloadError}</Alert> : null}
+      <section className="flex flex-wrap gap-2" aria-label="Severity summary">
         {SEVERITIES.map((s) => (
           <SeverityBadge key={s} severity={toSeverityKey(s)} count={data.summary.by_severity?.[s] ?? 0} />
         ))}
-        <span className="self-center text-body-sm text-ink-muted">Total {data.summary.total_findings} findings</span>
+        <span className="self-center text-body-sm text-ink-muted">Total {plural(data.summary.total_findings, "finding")}</span>
       </section>
       <Tabs defaultValue="project" className="flex flex-col gap-4">
-        <TabsList aria-label="Jenis report">
-          <TabChip value="project" count={data.findings.length}>Report Proyek</TabChip>
+        <TabsList aria-label="Report type">
+          <TabChip value="project" count={data.findings.length}>Project Report</TabChip>
           <TabChip value="asset" count={perAsset.length}>Report per Asset</TabChip>
         </TabsList>
         <TabsContent value="project">
           <ul className="flex flex-col gap-3">
-            {data.findings.length === 0 ? <li className="text-body-sm text-ink-muted">Belum ada findings.</li> : null}
+            {data.findings.length === 0 ? <li className="text-body-sm text-ink-muted">No findings yet.</li> : null}
             {data.findings.map((f) => (<FindingItem key={f.vulna_id} f={f} showAsset />))}
           </ul>
         </TabsContent>
         <TabsContent value="asset" className="flex flex-col gap-6">
-          {perAsset.length === 0 ? <p className="text-body-sm text-ink-muted">Proyek ini belum punya asset.</p> : null}
+          {perAsset.length === 0 ? <p className="text-body-sm text-ink-muted">This project has no assets yet.</p> : null}
           {perAsset.map(({ asset, findings, bySeverity }) => (
-            <section key={asset.assets_id} aria-label={`Report asset ${asset.asset_name}`} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+            <section key={asset.assets_id} aria-label={`Asset report ${asset.asset_name}`} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
               <header className="flex flex-wrap items-start justify-between gap-2">
                 <span className="flex flex-col">
                   <h3 className="text-title-md text-ink">{asset.asset_name}</h3>
                   <span className="text-body-sm text-ink-muted">
-                    {assetTypeLabel(asset.asset_type)} · {assetIdentity(asset)} · {asset.mandays} md · {asset.pentester?.profile?.full_name ?? asset.pentester?.username ?? "belum ada pentester"}
+                    {assetTypeLabel(asset.asset_type)} · {assetIdentity(asset)} · {asset.mandays} md · {asset.pentester?.profile?.full_name ?? asset.pentester?.username ?? "no pentester yet"}
                   </span>
                 </span>
                 <span className="flex flex-wrap gap-2">
@@ -307,11 +308,11 @@ export function ReportPage() {
                   disabled={downloadingAssetId !== undefined}
                   leadingIcon={<Download />}
                 >
-                  {downloadingAssetId === asset.assets_id ? "Menyiapkan DOCX..." : "Unduh DOCX asset"}
+                  {downloadingAssetId === asset.assets_id ? "Preparing DOCX..." : "Download asset DOCX"}
                 </Button>
               </div>
               <ul className="flex flex-col gap-3">
-                {findings.length === 0 ? <li className="text-body-sm text-ink-muted">Tidak ada findings pada asset ini.</li> : null}
+                {findings.length === 0 ? <li className="text-body-sm text-ink-muted">No findings on this asset.</li> : null}
                 {findings.map((f) => (<FindingItem key={f.vulna_id} f={f} showAsset={false} />))}
               </ul>
             </section>

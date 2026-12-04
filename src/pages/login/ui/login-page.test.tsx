@@ -35,7 +35,7 @@ describe("LoginPage", () => {
     const transitionContainer = alert.parentElement?.parentElement;
     expect(transitionContainer).not.toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Tutup pesan" }));
+    await user.click(screen.getByRole("button", { name: "Close message" }));
     expect(transitionContainer).toHaveClass("grid-rows-[0fr]", "opacity-0");
     expect(authMutation.reset).not.toHaveBeenCalled();
 

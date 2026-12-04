@@ -45,8 +45,8 @@ export function CalendarTab({ isPentester }: { isPentester: boolean }) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {!isPentester ? (
-            <select aria-label="Filter pentester" className={select} value={personId || ""} onChange={(e) => set("orang", e.target.value)}>
-              <option value="">Semua pentester</option>
+            <select aria-label="Filter by pentester" className={select} value={personId || ""} onChange={(e) => set("orang", e.target.value)}>
+              <option value="">All pentesters</option>
               {(calendar.data?.people ?? []).map((p) => (
                 <option key={p.sys_user_id} value={p.sys_user_id}>
                   {p.name}
@@ -54,8 +54,8 @@ export function CalendarTab({ isPentester }: { isPentester: boolean }) {
               ))}
             </select>
           ) : null}
-          <select aria-label="Filter proyek" className={select} value={projectId || ""} onChange={(e) => set("proyek", e.target.value)}>
-            <option value="">Semua proyek</option>
+          <select aria-label="Filter by project" className={select} value={projectId || ""} onChange={(e) => set("proyek", e.target.value)}>
+            <option value="">All projects</option>
             {projects.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -67,7 +67,7 @@ export function CalendarTab({ isPentester }: { isPentester: boolean }) {
       </div>
 
       {calendar.error ? (
-        <Alert tone="error" title="Kalender belum bisa dimuat">
+        <Alert tone="error" title="The calendar could not be loaded">
           {calendar.error.message}
         </Alert>
       ) : (

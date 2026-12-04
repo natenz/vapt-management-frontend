@@ -76,7 +76,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
           {row.original.title}
         </span>
         <span className="text-caption text-ink-muted">
-          {row.original.cve_id || "Tanpa CVE"}
+          {row.original.cve_id || "No CVE"}
         </span>
       </span>
     ),
@@ -103,7 +103,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
   },
   {
     id: "asset_types",
-    header: () => <span className="font-normal normal-case">Berlaku untuk</span>,
+    header: () => <span className="font-normal normal-case">Applies to</span>,
     enableSorting: false,
     cell: ({ row }) => {
       const kinds = catalogTypes(row.original);
@@ -116,7 +116,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
               </span>
             ))
           ) : (
-            <span className="rounded-sm bg-success-bg px-2 py-0.5 text-caption whitespace-nowrap text-success">Semua tipe</span>
+            <span className="rounded-sm bg-success-bg px-2 py-0.5 text-caption whitespace-nowrap text-success">All types</span>
           )}
         </span>
       );
@@ -147,7 +147,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
     header: () => (
       <span className="inline-flex items-center gap-1.5 font-normal normal-case">
         <FileText className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-        <span>Rekomendasi</span>
+        <span>Recommendation</span>
       </span>
     ),
     enableSorting: false,
@@ -215,8 +215,8 @@ export function CatalogPage() {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
       notify.success(
         vars.status === "approved"
-          ? "Pengajuan disetujui dan masuk catalog"
-          : "Pengajuan ditolak",
+          ? "Submission approved and added to the catalog"
+          : "Submission rejected",
       );
     },
   });
@@ -261,7 +261,7 @@ export function CatalogPage() {
               className="size-3.5 shrink-0 text-ink-muted"
               aria-hidden
             />
-            <span>Pengaju</span>
+            <span>Submitted by</span>
           </span>
         ),
         cell: ({ row }) => (
@@ -287,7 +287,7 @@ export function CatalogPage() {
               className="size-3.5 shrink-0 text-ink-muted"
               aria-hidden
             />
-            <span>Aksi</span>
+            <span>Actions</span>
           </span>
         ),
         enableSorting: false,
@@ -303,7 +303,7 @@ export function CatalogPage() {
                 review.mutate({ id: row.original.vulna_id, status: "approved" })
               }
             >
-              ACC
+              Approve
             </Button>
             <Button
               type="button"
@@ -314,7 +314,7 @@ export function CatalogPage() {
                 review.mutate({ id: row.original.vulna_id, status: "rejected" })
               }
             >
-              Tolak
+              Reject
             </Button>
           </span>
         ),
@@ -328,7 +328,7 @@ export function CatalogPage() {
       ...baseColumns,
       {
         id: "actions",
-        header: () => <span className="font-normal normal-case">Aksi</span>,
+        header: () => <span className="font-normal normal-case">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => <EditButton entry={row.original} onEdit={setEditing} />,
       },
@@ -349,18 +349,18 @@ export function CatalogPage() {
               leadingIcon={<Plus />}
               onClick={() => setOpen(true)}
             >
-              {canApprove ? "Tambah ke catalog" : "Ajukan ke catalog"}
+              {canApprove ? "Add to catalog" : "Propose to catalog"}
             </Button>
           ) : undefined
         }
       />
       {error ? (
-        <Alert tone="error" title="Gagal memuat catalog">
+        <Alert tone="error" title="Could not load the catalog">
           {error.message}
         </Alert>
       ) : null}
       {review.error ? (
-        <Alert tone="error" title="Gagal memproses pengajuan" compact>
+        <Alert tone="error" title="Could not process the submission" compact>
           {review.error.message}
         </Alert>
       ) : null}
@@ -371,17 +371,17 @@ export function CatalogPage() {
         className="flex min-w-0 flex-col gap-5"
       >
         <SegmentedTabsList
-          aria-label="Bagian katalog"
+          aria-label="Catalog sections"
           className="h-11 max-w-full self-start"
         >
           <SegmentedTabsTrigger value="approved" className="gap-2">
-            Disetujui
+            Approved
             <span className="rounded-full bg-success-bg px-2 py-0.5 text-caption text-success tabular-nums">
               {approved.data ? approvedRows.length : "..."}
             </span>
           </SegmentedTabsTrigger>
           <SegmentedTabsTrigger value="pending" className="gap-2">
-            Menunggu ACC
+            Pending approval
             <span className="rounded-full bg-warning-bg px-2 py-0.5 text-caption text-warning tabular-nums">
               {pending.data ? pendingRows.length : "..."}
             </span>
@@ -391,7 +391,7 @@ export function CatalogPage() {
           filters={filters}
           onChange={setFilters}
           severityOptions={severityOptions}
-          noun={view === "pending" ? "pengajuan" : "kerentanan"}
+          noun={view === "pending" ? "submissions" : "vulnerabilities"}
           resultCount={filteredRows.length}
           totalCount={activeRows.length}
           narrowed={Boolean(selectedType)}
@@ -413,15 +413,14 @@ export function CatalogPage() {
                       id="catalog-pending-heading"
                       className="text-title-sm font-semibold text-ink"
                     >
-                      Menunggu ACC
+                      Pending approval
                     </h2>
                     <span className="rounded-full bg-warning-bg px-2 py-0.5 text-caption font-medium text-warning tabular-nums">
                       {filteredPending.length}
                     </span>
                   </div>
                   <p className="text-caption text-ink-muted">
-                    Daftar usulan vulnerability yang diajukan pentester dan
-                    menunggu peninjauan Tech Lead.
+                    Vulnerabilities proposed by pentesters, waiting for Tech Lead review.
                   </p>
                 </div>
               </div>
@@ -431,8 +430,8 @@ export function CatalogPage() {
               key="table-pending"
               columns={canApprove ? reviewColumns : pendingColumns}
               data={filteredPending}
-              noun="pengajuan"
-              caption="Pengajuan catalog menunggu ACC"
+              noun="submissions"
+              caption="Catalog submissions pending approval"
               isLoading={pending.isLoading}
               pageSize={pageSize}
               pageSizeOptions={PAGE_SIZE_OPTIONS}
@@ -442,22 +441,22 @@ export function CatalogPage() {
                 isFiltered ? (
                   <EmptyState
                     icon={<BookCheck />}
-                    title="Tidak ada pengajuan yang cocok"
-                    description="Coba ubah kata kunci atau kurangi filter severity."
+                    title="No matching submissions"
+                    description="Try another keyword or fewer severity filters."
                     action={
                       <Button
                         variant="quiet"
                         onClick={resetFilters}
                       >
-                        Reset filter
+                        Reset filters
                       </Button>
                     }
                   />
                 ) : (
                   <EmptyState
                     icon={<BookCheck />}
-                    title="Tidak ada pengajuan menunggu ACC"
-                    description="Pengajuan baru dari pentester akan muncul di sini untuk kamu cek."
+                    title="No submissions pending approval"
+                    description="New submissions from pentesters appear here for you to check."
                   />
                 )
               }
@@ -477,15 +476,14 @@ export function CatalogPage() {
                       id="catalog-approved-heading"
                       className="text-title-sm font-semibold text-ink"
                     >
-                      Vulnerability Catalog Disetujui
+                      Approved Vulnerability Catalog
                     </h2>
                     <span className="rounded-full bg-success-bg px-2 py-0.5 text-caption font-medium text-success tabular-nums">
                       {filteredApproved.length}
                     </span>
                   </div>
                   <p className="text-caption text-ink-muted">
-                    Daftar standar vulnerability yang siap digunakan oleh tim
-                    saat mencatat findings pengujian.
+                    Standard vulnerabilities ready for the team to use when recording findings.
                   </p>
                 </div>
               </div>
@@ -496,7 +494,7 @@ export function CatalogPage() {
               columns={canApprove ? editableColumns : baseColumns}
               data={filteredApproved}
               noun="vulnerabilities"
-              caption="Vulnerability Catalog disetujui"
+              caption="Approved vulnerability catalog"
               isLoading={approved.isLoading}
               pageSize={pageSize}
               pageSizeOptions={PAGE_SIZE_OPTIONS}
@@ -506,22 +504,22 @@ export function CatalogPage() {
                 isFiltered ? (
                   <EmptyState
                     icon={<BookCheck />}
-                    title="Tidak ada vulnerability yang cocok"
-                    description="Coba ubah kata kunci atau kurangi filter severity."
+                    title="No matching vulnerabilities"
+                    description="Try another keyword or fewer severity filters."
                     action={
                       <Button
                         variant="quiet"
                         onClick={resetFilters}
                       >
-                        Reset filter
+                        Reset filters
                       </Button>
                     }
                   />
                 ) : (
                   <EmptyState
                     icon={<BookCheck />}
-                    title="Belum ada vulnerability disetujui"
-                    description="Vulnerability yang sudah di-ACC akan muncul di sini."
+                    title="No approved vulnerabilities yet"
+                    description="Approved vulnerabilities appear here."
                   />
                 )
               }

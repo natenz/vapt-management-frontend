@@ -28,12 +28,12 @@ export const APPLICATION_TEXT_FIELDS = [
   ["recommendation", "Recommendation", 20000], ["references", "References", 10000],
 ] as const;
 export const applicationFindingSchema = z.object({
-  app_name: z.string().trim().max(255, "APP Name maksimal 255 karakter").optional(),
-  ip_domain: z.string().trim().max(2048, "IP/DOMAIN maksimal 2048 karakter").optional(),
-  platform: z.string().trim().max(255, "Platform maksimal 255 karakter").optional(),
-  object_source: z.string().max(2000, "Object Source maksimal 2000 karakter").optional(),
-  tools: z.string().max(10000, "Tools maksimal 10000 karakter").optional(),
-  owasp_mobile_2024: z.string().refine((v) => !v || OWASP_MOBILE_2024.some(([code]) => code === v), "Pilih kategori M1 sampai M10").optional(),
+  app_name: z.string().trim().max(255, "APP Name can be at most 255 characters").optional(),
+  ip_domain: z.string().trim().max(2048, "IP/DOMAIN can be at most 2048 characters").optional(),
+  platform: z.string().trim().max(255, "Platform can be at most 255 characters").optional(),
+  object_source: z.string().max(2000, "Object Source can be at most 2000 characters").optional(),
+  tools: z.string().max(10000, "Tools can be at most 10000 characters").optional(),
+  owasp_mobile_2024: z.string().refine((v) => !v || OWASP_MOBILE_2024.some(([code]) => code === v), "Choose a category from M1 to M10").optional(),
 });
 export type ApplicationFindingValues = z.infer<typeof applicationFindingSchema>;
 type CommonValues = { description?: string | null; impact?: string | null; recommendation?: string | null; references?: string | null; cwe?: string | null };

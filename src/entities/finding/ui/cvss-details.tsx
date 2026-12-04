@@ -28,9 +28,9 @@ export function CvssDetails({ finding: f }: { finding: Finding }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Metrik</TableHead>
-                <TableHead>Nilai</TableHead>
-                <TableHead>Penjelasan</TableHead>
+                <TableHead>Metric</TableHead>
+                <TableHead>Value</TableHead>
+                <TableHead>Explanation</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

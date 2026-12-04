@@ -38,27 +38,28 @@ import { PmDashboard } from "./pm-dashboard";
 import { SuperAdminDashboard } from "./superadmin-dashboard";
 import { TechLeadDashboard } from "./techlead-dashboard";
 import { WriterDashboard } from "./writer-dashboard";
+import { plural } from "@/shared/lib/plural";
 
 // Batas proyek per role ditegakkan BE (service/access.go roleStatuses). Di sini hanya dipilah:
 // "giliran" = status yang menunggu tindakan role ini; sisanya proyek berjalan yang cukup dipantau.
 type RoleView = { turn: string[]; turnHint: string; next: Record<string, string> };
 
 const RUNNING: Record<string, string> = {
-  Scoping: "Konfirmasi scope dengan klien",
-  Assessment: "Pentester sedang menguji",
-  Analysis: "Analisis dan validasi findings",
-  "Initial Report": "Tech Writer menyusun Initial Report",
-  Remediasi: "Klien memperbaiki findings",
-  Retesting: "Pentester menguji ulang",
-  "Final Report Drafting": "Tech Writer menyusun Final Report",
-  "Final Presentation": "Presentasi hasil ke klien",
+  Scoping: "Confirm the scope with the client",
+  Assessment: "Pentester testing in progress",
+  Analysis: "Analyze and validate findings",
+  "Initial Report": "Tech Writer drafts the Initial Report",
+  Remediasi: "Client is fixing the findings",
+  Retesting: "Pentester retesting",
+  "Final Report Drafting": "Tech Writer drafts the Final Report",
+  "Final Presentation": "Present results to the client",
 };
 
 const VIEWS: Record<string, RoleView> = {
   tech_lead: {
     turn: ["Draft"],
-    turnHint: "Template yang perlu dilengkapi lalu diserahkan ke PM.",
-    next: { ...RUNNING, Draft: "Lengkapi template lalu kickoff ke PM", Scoping: "PM menyiapkan asset dan pentester" },
+    turnHint: "Templates to complete and hand over to the PM.",
+    next: { ...RUNNING, Draft: "Complete the template, then kick off to the PM", Scoping: "PM is preparing assets and pentesters" },
   },
 };
 VIEWS.super_admin = VIEWS.tech_lead!;
@@ -68,9 +69,9 @@ const OPEN = ["open"];
 function deadline(end?: string | null, today = new Date()) {
   if (!end) return { text: "-", tone: "" };
   const days = differenceInCalendarDays(startOfDay(new Date(end)), startOfDay(today));
-  if (days < 0) return { text: `Lewat ${-days} hari`, tone: "text-error" };
-  if (days === 0) return { text: "Hari ini", tone: "text-warning" };
-  return { text: `${days} hari lagi`, tone: days <= 3 ? "text-warning" : "" };
+  if (days < 0) return { text: `Overdue by ${plural(-days, "day")}`, tone: "text-error" };
+  if (days === 0) return { text: "Today", tone: "text-warning" };
+  return { text: `${plural(days, "day")} left`, tone: days <= 3 ? "text-warning" : "" };
 }
 
 function ProjectTable({ rows, next, openCount }: { rows: Project[]; next: Record<string, string>; openCount: Map<number, number> }) {
@@ -81,7 +82,7 @@ function ProjectTable({ rows, next, openCount }: { rows: Project[]; next: Record
           <TableHead>
             <span className="inline-flex items-center gap-1.5 font-normal normal-case">
               <FolderKanban className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-              <span>Proyek</span>
+              <span>Project</span>
             </span>
           </TableHead>
           <TableHead>
@@ -93,19 +94,19 @@ function ProjectTable({ rows, next, openCount }: { rows: Project[]; next: Record
           <TableHead>
             <span className="inline-flex items-center gap-1.5 font-normal normal-case">
               <ArrowRight className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-              <span>Langkah berikutnya</span>
+              <span>Next step</span>
             </span>
           </TableHead>
           <TableHead>
             <span className="inline-flex items-center gap-1.5 font-normal normal-case">
               <Clock className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-              <span>Tenggat</span>
+              <span>Deadline</span>
             </span>
           </TableHead>
           <TableHead numeric>
             <span className="inline-flex items-center gap-1.5 font-normal normal-case">
               <Bug className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-              <span>Findings terbuka</span>
+              <span>Open findings</span>
             </span>
           </TableHead>
         </TableRow>
@@ -217,20 +218,20 @@ export function DashboardPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Dashboard"
-        description={`Halo ${name}${isRole(role) ? ` (${ROLE_LABEL[role]})` : ""}.`}
+        description={`Hello ${name}${isRole(role) ? ` (${ROLE_LABEL[role]})` : ""}.`}
         action={
           isSuperAdmin ? (
             <div className="flex items-center gap-2">
               <Button asChild variant="outline" leadingIcon={<UserPlus />}>
-                <Link to="/users">Tambah Pengguna</Link>
+                <Link to="/users">Add User</Link>
               </Button>
               <Button asChild variant="solid" leadingIcon={<Plus />}>
-                <Link to="/projects/new">Buat Proyek</Link>
+                <Link to="/projects/new">Create Project</Link>
               </Button>
             </div>
           ) : isTechLead ? (
             <Button asChild variant="solid" leadingIcon={<Plus />}>
-              <Link to="/projects/new">Buat Template Proyek</Link>
+              <Link to="/projects/new">Create Project Template</Link>
             </Button>
           ) : isPentester || isWriter || isPm ? (
             <div className="flex items-center gap-2">
@@ -244,14 +245,14 @@ export function DashboardPage() {
                 </Button>
               )}
               <Button asChild variant="solid" leadingIcon={<FolderKanban />}>
-                <Link to="/projects">{isPm ? "Projects" : "Proyek Saya"}</Link>
+                <Link to="/projects">{isPm ? "Projects" : "My Projects"}</Link>
               </Button>
             </div>
           ) : undefined
         }
       />
 
-      {projects.error ? <Alert tone="error" title="Gagal memuat proyek">{projects.error.message}</Alert> : null}
+      {projects.error ? <Alert tone="error" title="Could not load projects">{projects.error.message}</Alert> : null}
 
       {isSuperAdmin ? (
         <SuperAdminDashboard projects={projects.data?.data ?? []} isLoading={projects.isLoading} />
@@ -284,30 +285,30 @@ export function DashboardPage() {
         <Skeleton className="h-40" />
       ) : (
         <>
-          <section className="flex flex-col gap-3" aria-label="Giliran Anda">
+          <section className="flex flex-col gap-3" aria-label="Your turn">
             <div>
-              <h2 className="text-title-md text-ink">Giliran Anda <span className="text-body-sm text-ink-muted">({turn.length})</span></h2>
+              <h2 className="text-title-md text-ink">Your turn <span className="text-body-sm text-ink-muted">({turn.length})</span></h2>
               <p className="text-body-sm text-ink-muted">{view.turnHint}</p>
             </div>
             {turn.length ? (
               <ProjectTable rows={turn} next={view.next} openCount={openCount} />
             ) : (
-              <EmptyState icon={<FolderKanban />} title="Tidak ada yang menunggu Anda" description="Proyek akan muncul di sini saat tiba giliran Anda." />
+              <EmptyState icon={<FolderKanban />} title="Nothing is waiting for you" description="Projects appear here when it is your turn." />
             )}
           </section>
 
           {watch.length ? (
-            <section className="flex flex-col gap-3" aria-label="Sedang berjalan">
+            <section className="flex flex-col gap-3" aria-label="In progress">
               <div>
-                <h2 className="text-title-md text-ink">Sedang berjalan <span className="text-body-sm text-ink-muted">({watch.length})</span></h2>
-                <p className="text-body-sm text-ink-muted">Proyek Anda yang sedang dikerjakan role lain. Cukup dipantau.</p>
+                <h2 className="text-title-md text-ink">In progress <span className="text-body-sm text-ink-muted">({watch.length})</span></h2>
+                <p className="text-body-sm text-ink-muted">Your projects being worked on by another role. Just keep an eye on them.</p>
               </div>
               <ProjectTable rows={watch} next={view.next} openCount={openCount} />
             </section>
           ) : null}
 
           <Button asChild variant="link" trailingIcon={<ArrowRight />} className="self-start">
-            <Link to="/projects">Semua proyek</Link>
+            <Link to="/projects">All projects</Link>
           </Button>
         </>
       )}

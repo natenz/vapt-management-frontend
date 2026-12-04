@@ -5,17 +5,17 @@ export const isNetworkAsset = (type?: string | null) =>
   normalizeAssetType(type) === "network";
 
 export const NETWORK_TEXT_FIELDS = [
-  ["test_scenario", "Skenario Pengujian", 20000],
+  ["test_scenario", "Test Scenario", 20000],
   ["description", "Description", 20000],
   ["impact", "Impact", 20000],
   ["recommendation", "Recommendation", 20000],
-  ["references", "Referensi", 10000],
-  ["pentester_note", "Note Pentester", 20000],
+  ["references", "References", 10000],
+  ["pentester_note", "Pentester Note", 20000],
 ] as const;
 
 export const networkFindingSchema = z.object({
   device_name: z.string().trim().max(255).optional(),
-  ip_address: z.string().trim().refine((v) => !v || z.ipv4().safeParse(v).success || z.ipv6().safeParse(v).success, "Isi alamat IPv4 atau IPv6 yang valid").optional(),
+  ip_address: z.string().trim().refine((v) => !v || z.ipv4().safeParse(v).success || z.ipv6().safeParse(v).success, "Enter a valid IPv4 or IPv6 address").optional(),
   test_scenario: z.string().max(20000).optional(),
   description: z.string().max(20000).optional(),
   impact: z.string().max(20000).optional(),

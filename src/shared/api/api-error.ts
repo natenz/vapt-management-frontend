@@ -1,3 +1,5 @@
+import { projectStatusLabel } from "@/shared/lib/status-label";
+
 export class ApiError extends Error {
   readonly status: number;
   readonly details?: unknown;
@@ -11,45 +13,45 @@ export class ApiError extends Error {
 }
 
 export function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Terjadi kesalahan yang tidak diketahui";
+  return error instanceof Error ? error.message : "An unknown error occurred";
 }
 
 // Nama field BE (snake_case, persis seperti di tag json DTO) -> label yang dipahami user.
 const FIELD_LABEL: Record<string, string> = {
-  asset_name: "Nama asset",
-  asset_type: "Tipe asset",
+  asset_name: "Asset name",
+  asset_type: "Asset type",
   ip_address: "IP address",
   domain: "Domain",
   mandays: "Mandays",
   allocated_mandays: "Mandays",
-  start_date: "Tanggal mulai",
-  end_date: "Tanggal selesai",
-  project_name: "Nama proyek",
-  client_name: "Nama klien",
-  custom_title: "Judul finding",
+  start_date: "Start date",
+  end_date: "End date",
+  project_name: "Project name",
+  client_name: "Client name",
+  custom_title: "Finding title",
   severity: "Severity",
   cvss_score: "CVSS score",
   cve_id: "CVE ID",
-  cvss_source: "Sumber CVSS",
+  cvss_source: "CVSS source",
   asset_id: "Asset",
   pentester_id: "Pentester",
 };
 
-/** rule = "failed on 'ip'" / "'required'" / "'gte=0'" / "'max=255'" -> kalimat Indonesia. */
+/** rule = "failed on 'ip'" / "'required'" / "'gte=0'" / "'max=255'" -> kalimat untuk user. */
 function describeField(field: string, rule: string): string {
   const label = FIELD_LABEL[field] ?? field.replace(/_/g, " ");
   const tag = /'([^']+)'/.exec(rule)?.[1] ?? rule;
   const [name, param] = tag.split("=");
   switch (name) {
-    case "required": return `${label} wajib diisi.`;
-    case "ip": return `${label} bukan IP yang valid (contoh: 192.168.1.1).`;
-    case "gt": return `${label} harus lebih dari ${param}.`;
-    case "gte": return `${label} tidak boleh kurang dari ${param}.`;
-    case "lte": return `${label} tidak boleh lebih dari ${param}.`;
-    case "min": return `${label} minimal ${param}.`;
-    case "max": return `${label} maksimal ${param} karakter.`;
-    case "oneof": return `${label} harus salah satu dari: ${(param ?? "").split(" ").join(", ")}.`;
-    default: return `${label} tidak valid.`;
+    case "required": return `${label} is required.`;
+    case "ip": return `${label} is not a valid IP (example: 192.168.1.1).`;
+    case "gt": return `${label} must be greater than ${param}.`;
+    case "gte": return `${label} cannot be less than ${param}.`;
+    case "lte": return `${label} cannot be more than ${param}.`;
+    case "min": return `${label} must be at least ${param}.`;
+    case "max": return `${label} can be at most ${param} characters.`;
+    case "oneof": return `${label} must be one of: ${(param ?? "").split(" ").join(", ")}.`;
+    default: return `${label} is invalid.`;
   }
 }
 
@@ -66,47 +68,47 @@ export function humanizeErrorMessage(rawMessage: string, rawErrors?: unknown): s
       rawErrors && typeof rawErrors === "object"
         ? Object.entries(rawErrors).map(([field, rule]) => describeField(field, String(rule)))
         : [];
-    return lines.length > 0 ? lines.join(" ") : "Ada isian yang belum lengkap atau formatnya belum pas. Coba cek lagi isiannya.";
+    return lines.length > 0 ? lines.join(" ") : "Some fields are missing or not in the right format yet. Please check them.";
   }
 
   // 2. Pemetaan pesan error bisnis spesifik dari backend (apperror)
   const translations: Record<string, string> = {
-    "project template must have at least one asset": "Proyek harus punya minimal 1 asset sebelum diserahkan ke PM.",
-    "project template must have at least one resource": "Proyek harus punya minimal 1 anggota tim sebelum diserahkan ke PM.",
-    "project must have at least one asset before pentest": "Tambahkan minimal 1 asset dulu sebelum proyek masuk tahap Assessment.",
-    "asset does not belong to this project": "Asset yang dipilih bukan milik proyek ini.",
-    "pentester not found": "Pentester yang dipilih tidak ketemu.",
-    "pentester_id must be a user with role pentester": "User yang dipilih harus berperan sebagai Pentester.",
-    "pentester is not assigned as a resource of this project": "Pentester ini belum jadi anggota tim proyek ini.",
-    "mandays dates must be within the project date range": "Tanggal pengujian harus ada di dalam tanggal proyek.",
-    "end_date must be on or after start_date": "Tanggal selesai tidak boleh sebelum tanggal mulai.",
-    "allocated mandays exceed the asset's mandays": "Mandays yang dibagikan lebih besar dari mandays asset.",
-    "asset mandays cannot be lower than mandays already allocated": "Mandays asset tidak boleh lebih kecil dari mandays yang sudah dibagikan ke pentester.",
-    "invalid username/email or password": "Username, email, atau password salah.",
-    "old password is incorrect": "Password lama tidak sesuai.",
-    "username or email already used": "Username atau email itu sudah dipakai.",
-    "you cannot delete your own account": "Kamu tidak bisa menghapus akunmu sendiri.",
-    "user not found": "Pengguna tidak ditemukan.",
-    "role not found": "Role yang dipilih tidak ditemukan.",
-    "user is referenced by projects, mandays, findings or evidence and cannot be deleted": "Pengguna masih terkait dengan proyek, jadwal, findings, atau bukti pengujian sehingga tidak dapat dihapus.",
-    "only the tech lead can reassign the pm": "Cuma Tech Lead yang bisa mengganti Project Manager.",
-    "only the tech lead can submit the project template to the pm": "Cuma Tech Lead yang bisa menyerahkan proyek ke Project Manager.",
-    "only the tech lead or super admin can delete projects": "Cuma Tech Lead atau Super Admin yang bisa menghapus proyek.",
-    "only the tech lead or the project's pm can manage this project": "Cuma Tech Lead atau PM pemilik proyek yang bisa mengatur proyek ini.",
-    "only pentesters can record findings": "Cuma Pentester yang bisa mencatat finding.",
-    "only pentesters can upload evidence": "Cuma Pentester yang bisa mengunggah bukti (evidence).",
-    "only pentesters can verify remediation": "Cuma Pentester yang bisa mengecek ulang hasil perbaikan.",
-    "custom_title is required when catalog_vulna_id is not set": "Judul finding wajib diisi jika tidak memilih dari vulnerability catalog.",
-    "severity is required when catalog_vulna_id is not set": "Tingkat keparahan (severity) wajib dipilih jika tidak memilih dari catalog.",
-    "finding not found": "Finding tidak ditemukan.",
-    "evidence not found": "File bukti (evidence) tidak ditemukan.",
-    "project not found": "Proyek tidak ditemukan.",
-    "resource not found": "Anggota tim tidak ditemukan.",
-    "you cannot edit this finding": "Kamu tidak bisa mengedit finding ini.",
-    "you cannot delete this finding": "Kamu tidak bisa menghapus finding ini.",
-    "you cannot delete this evidence": "Kamu tidak bisa menghapus file bukti ini.",
-    "unauthorized": "Sesimu sudah habis. Silakan login lagi.",
-    "forbidden": "Kamu tidak punya akses untuk aksi ini.",
+    "project template must have at least one asset": "The project needs at least 1 asset before it is handed to the PM.",
+    "project template must have at least one resource": "The project needs at least 1 team member before it is handed to the PM.",
+    "project must have at least one asset before pentest": "Add at least 1 asset before the project enters Assessment.",
+    "asset does not belong to this project": "The selected asset does not belong to this project.",
+    "pentester not found": "The selected pentester was not found.",
+    "pentester_id must be a user with role pentester": "The selected user must have the Pentester role.",
+    "pentester is not assigned as a resource of this project": "This pentester is not a member of the project team yet.",
+    "mandays dates must be within the project date range": "Testing dates must be within the project dates.",
+    "end_date must be on or after start_date": "The end date cannot be before the start date.",
+    "allocated mandays exceed the asset's mandays": "Allocated mandays are more than the asset's mandays.",
+    "asset mandays cannot be lower than mandays already allocated": "Asset mandays cannot be less than the mandays already allocated to pentesters.",
+    "invalid username/email or password": "Wrong username, email, or password.",
+    "old password is incorrect": "The current password is wrong.",
+    "username or email already used": "That username or email is already used.",
+    "you cannot delete your own account": "You cannot delete your own account.",
+    "user not found": "User not found.",
+    "role not found": "The selected role was not found.",
+    "user is referenced by projects, mandays, findings or evidence and cannot be deleted": "The user is still linked to projects, schedules, findings, or evidence and cannot be deleted.",
+    "only the tech lead can reassign the pm": "Only the Tech Lead can change the Project Manager.",
+    "only the tech lead can submit the project template to the pm": "Only the Tech Lead can hand the project to the Project Manager.",
+    "only the tech lead or super admin can delete projects": "Only the Tech Lead or Super Admin can delete projects.",
+    "only the tech lead or the project's pm can manage this project": "Only the Tech Lead or the project's PM can manage this project.",
+    "only pentesters can record findings": "Only pentesters can record findings.",
+    "only pentesters can upload evidence": "Only pentesters can upload evidence.",
+    "only pentesters can verify remediation": "Only pentesters can verify remediation.",
+    "custom_title is required when catalog_vulna_id is not set": "Enter a finding title if you do not pick one from the vulnerability catalog.",
+    "severity is required when catalog_vulna_id is not set": "Choose a severity if you do not pick from the catalog.",
+    "finding not found": "Finding not found.",
+    "evidence not found": "Evidence file not found.",
+    "project not found": "Project not found.",
+    "resource not found": "Team member not found.",
+    "you cannot edit this finding": "You cannot edit this finding.",
+    "you cannot delete this finding": "You cannot delete this finding.",
+    "you cannot delete this evidence": "You cannot delete this evidence.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "You do not have access to this action.",
   };
 
   const lookup = translations[msg.toLowerCase()];
@@ -117,17 +119,17 @@ export function humanizeErrorMessage(rawMessage: string, rawErrors?: unknown): s
   // 3. Pola dinamis regex
   const unassignedAssetMatch = msg.match(/^asset ['"]([^'"]+)['"] has no pentester assigned in the timeline$/i);
   if (unassignedAssetMatch) {
-    return `Asset "${unassignedAssetMatch[1]}" belum dibagikan ke pentester di jadwal.`;
+    return `Asset "${unassignedAssetMatch[1]}" has no pentester assigned in the schedule yet.`;
   }
 
   const statusChangeMatch = msg.match(/^cannot change status from (.+) to (.+)$/i);
   if (statusChangeMatch) {
-    return `Status proyek tidak bisa loncat dari ${statusChangeMatch[1]} langsung ke ${statusChangeMatch[2]}.`;
+    return `The project status cannot jump from ${projectStatusLabel(statusChangeMatch[1]!)} straight to ${projectStatusLabel(statusChangeMatch[2]!)}.`;
   }
 
   const statusActionMatch = msg.match(/^action not allowed while project status is (.+)$/i);
   if (statusActionMatch) {
-    return `Aksi ini belum bisa dilakukan saat proyek masih di tahap ${statusActionMatch[1]}.`;
+    return `This action is not possible while the project is in stage ${projectStatusLabel(statusActionMatch[1]!)}.`;
   }
 
   return msg;

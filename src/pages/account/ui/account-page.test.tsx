@@ -63,7 +63,7 @@ describe("AccountPage", () => {
     expect(await screen.findByText("Super Admin")).toBeInTheDocument();
     expect(screen.getByText("@superadmin")).toBeInTheDocument();
     expect(screen.getByText("Superadmin")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /simpan perubahan/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save changes/i })).toBeInTheDocument();
   });
 
   it("mengizinkan Superadmin mengedit informasi profil", async () => {
@@ -80,7 +80,7 @@ describe("AccountPage", () => {
     await user.clear(nameInput);
     await user.type(nameInput, "Super Admin Updated");
 
-    const submitBtn = screen.getByRole("button", { name: /simpan perubahan/i });
+    const submitBtn = screen.getByRole("button", { name: /save changes/i });
     expect(submitBtn).toBeEnabled();
     await user.click(submitBtn);
 
@@ -105,8 +105,8 @@ describe("AccountPage", () => {
     renderComponent();
     expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
     expect(screen.getByText("Pentester")).toBeInTheDocument();
-    expect(screen.getByText(/perubahan data profil.*dikelola secara terpusat oleh superadmin/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /simpan perubahan/i })).toBeNull();
+    expect(screen.getByText(/Profile changes.*managed by the Superadmin/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /save changes/i })).toBeNull();
   });
 
   it("mengizinkan user memperbarui password secara mandiri dengan verifikasi password lama", async () => {
@@ -116,15 +116,15 @@ describe("AccountPage", () => {
     renderComponent();
     await screen.findByText("Super Admin");
 
-    const oldPasswordInput = screen.getByPlaceholderText("Masukkan password saat ini");
-    const newPasswordInput = screen.getByPlaceholderText("Masukkan password baru");
-    const confirmPasswordInput = screen.getByPlaceholderText("Ulangi password baru");
+    const oldPasswordInput = screen.getByPlaceholderText("Enter your current password");
+    const newPasswordInput = screen.getByPlaceholderText("Enter the new password");
+    const confirmPasswordInput = screen.getByPlaceholderText("Repeat the new password");
 
     await user.type(oldPasswordInput, "Password123!");
     await user.type(newPasswordInput, "PasswordBaru456!");
     await user.type(confirmPasswordInput, "PasswordBaru456!");
 
-    const submitBtn = screen.getByRole("button", { name: /perbarui password/i });
+    const submitBtn = screen.getByRole("button", { name: /update password/i });
     await user.click(submitBtn);
 
     await waitFor(() => {
@@ -141,18 +141,18 @@ describe("AccountPage", () => {
     renderComponent();
     await screen.findByText("Super Admin");
 
-    const oldPasswordInput = screen.getByPlaceholderText("Masukkan password saat ini");
-    const newPasswordInput = screen.getByPlaceholderText("Masukkan password baru");
-    const confirmPasswordInput = screen.getByPlaceholderText("Ulangi password baru");
+    const oldPasswordInput = screen.getByPlaceholderText("Enter your current password");
+    const newPasswordInput = screen.getByPlaceholderText("Enter the new password");
+    const confirmPasswordInput = screen.getByPlaceholderText("Repeat the new password");
 
     await user.type(oldPasswordInput, "Password123!");
     await user.type(newPasswordInput, "PasswordBaru456!");
     await user.type(confirmPasswordInput, "PasswordBeda999!");
 
-    const submitBtn = screen.getByRole("button", { name: /perbarui password/i });
+    const submitBtn = screen.getByRole("button", { name: /update password/i });
     await user.click(submitBtn);
 
-    expect(await screen.findByText("Konfirmasi password baru tidak cocok")).toBeInTheDocument();
+    expect(await screen.findByText("The new password confirmation does not match")).toBeInTheDocument();
     expect(mockChangePassword).not.toHaveBeenCalled();
   });
 });

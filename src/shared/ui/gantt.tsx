@@ -64,8 +64,8 @@ type GanttItem = {
 type GanttGranularity = "day" | "week";
 
 const GRANULARITY_OPTIONS: { value: GanttGranularity; label: string }[] = [
-  { value: "day", label: "Hari" },
-  { value: "week", label: "Minggu" },
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
 ];
 
 type GanttProps = {
@@ -342,7 +342,7 @@ function Gantt({
     return (
       <div data-slot="gantt" className={cn("flex flex-col gap-4", className)}>
         <p className="rounded-md border border-border bg-surface px-6 py-8 text-center text-body-sm text-ink-muted">
-          Timeline belum memiliki rentang tanggal yang valid.
+          The timeline does not have a valid date range yet.
         </p>
       </div>
     );
@@ -454,26 +454,26 @@ function Gantt({
             <MoveHorizontal className="size-4 shrink-0" aria-hidden />
             <span>
               {editable
-                ? "Geser batang untuk memindahkan stage, atau tarik ujungnya untuk mengubah durasi. Keyboard: pilih batang lalu ←/→ (Shift: tanggal selesai, Alt: tanggal mulai)."
-                : "Geser horizontal untuk melihat seluruh periode proyek. Klik batang untuk melihat detail."}
+                ? "Drag a bar to move a stage, or pull its end to change the duration. Keyboard: select a bar, then ←/→ (Shift: end date, Alt: start date)."
+                : "Scroll horizontally to see the whole project period. Click a bar to see details."}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-4" aria-label="Legenda status kalender">
-              {items.some((item) => item.barClassName) ? <span>Warna batang mengikuti stage · pin menandai progres</span> : <>
+            <div className="flex items-center gap-4" aria-label="Calendar status legend">
+              {items.some((item) => item.barClassName) ? <span>Bar colors follow stages · pins mark progress</span> : <>
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2.5 rounded-xs bg-surface-brand" aria-hidden />
-                Selesai
+                Done
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2.5 rounded-xs bg-surface-inverse" aria-hidden />
-                Belum selesai
+                Not finished
               </span>
               </>}
             </div>
             <div
               role="radiogroup"
-              aria-label="Skala timeline"
+              aria-label="Timeline scale"
               className="inline-flex h-9 items-center rounded-sm border border-border bg-surface p-0.5"
             >
               {GRANULARITY_OPTIONS.map((option) => (
@@ -498,12 +498,12 @@ function Gantt({
               type="button"
               variant="quiet"
               disabled={!todayInRange || !api}
-              title={todayInRange ? undefined : "Hari ini di luar periode proyek"}
+              title={todayInRange ? undefined : "Today is outside the project period"}
               onClick={() => api?.exec("scroll-chart", { date: new Date() })}
               className="h-9 gap-1.5 px-3 text-xs"
             >
               <CalendarCheck aria-hidden />
-              Hari ini
+              Today
             </Button>
           </div>
         </div>
@@ -512,7 +512,7 @@ function Gantt({
           data-slot="gantt-viewport"
           data-editable={editable || undefined}
           role="region"
-          aria-label="Timeline proyek lintas bulan"
+          aria-label="Cross-month project timeline"
           tabIndex={0}
           className="vapt-gantt min-w-0 overflow-hidden rounded-md border border-border bg-surface focus-ring"
           style={{ height: SCALE_HEIGHT * scales.length + CELL_HEIGHT * Math.max(tasks.length, 1) + 18 }}
@@ -639,7 +639,7 @@ function BarBody({ task, children }: { task: GanttTask; children?: ReactNode }) 
       {visiblePin ? (
         <span
           data-slot="gantt-progress-pin"
-          title="Posisi progres saat ini"
+          title="Current progress position"
           className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-surface-brand shadow-float"
           style={{ left: `${pin}%` }}
         />

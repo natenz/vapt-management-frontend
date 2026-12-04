@@ -19,7 +19,7 @@ type AssetIdentity = {
 
 export function assetTypeLabel(type?: string | null): string {
   const normalized = normalizeAssetType(type);
-  return normalized ? ASSET_TYPE_LABEL[normalized] : "Tipe tidak dikenal";
+  return normalized ? ASSET_TYPE_LABEL[normalized] : "Unknown type";
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");

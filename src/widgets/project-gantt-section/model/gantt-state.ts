@@ -90,7 +90,7 @@ export function buildStageSchedule(
   if (!pStart || !pEnd || pEnd < pStart) return [];
 
   const totalSpan = differenceInCalendarDays(pEnd, pStart);
-  const clientOwner = project.client_name?.trim() || "Klien";
+  const clientOwner = project.client_name?.trim() || "Client";
 
   return STAGE_DEFS.map((stage, idx) => {
     const startOffset = Math.round(stage.span[0] * totalSpan);

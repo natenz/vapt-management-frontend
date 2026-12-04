@@ -100,7 +100,7 @@ function NavBar({ wordmark = "Vermilion", logo, links, activeHref, action, class
         {/* Mobile */}
         <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
           <DialogPrimitive.Trigger
-            aria-label="Buka menu"
+            aria-label="Open menu"
             className="inline-flex size-10 items-center justify-center rounded-sm text-ink-secondary transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-ink focus-ring md:hidden"
           >
             <Menu className="size-5" aria-hidden />
@@ -109,12 +109,12 @@ function NavBar({ wordmark = "Vermilion", logo, links, activeHref, action, class
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay className="fixed inset-0 z-overlay bg-ink/48 duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 md:hidden" />
             <DialogPrimitive.Content className="fixed inset-x-2 top-2 z-modal rounded-lg border border-border bg-surface p-4 shadow-overlay duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 md:hidden">
-              <DialogPrimitive.Title className="sr-only">Menu navigasi</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="sr-only">Navigation menu</DialogPrimitive.Title>
 
               <div className="mb-2 flex items-center justify-between">
                 {logo ?? <Wordmark>{wordmark}</Wordmark>}
                 <DialogPrimitive.Close
-                  aria-label="Tutup menu"
+                  aria-label="Close menu"
                   className="inline-flex size-10 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-subtle hover:text-ink focus-ring"
                 >
                   <X className="size-5" aria-hidden />

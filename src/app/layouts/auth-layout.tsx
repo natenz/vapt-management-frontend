@@ -75,7 +75,7 @@ export function AuthLayout() {
             <div className="relative z-10 -mt-10 mb-4 flex justify-center min-[1301px]:hidden">
               <NavLink
                 to="/"
-                aria-label="Kembali ke beranda"
+                aria-label="Back to home"
                 className="flex size-16 items-center justify-center rounded-full border-4 border-surface bg-surface p-2.5 shadow-raised transition-transform duration-150 ease-out focus-ring hover:scale-105 sm:border-bg sm:size-20 sm:p-3"
               >
                 <img
@@ -93,7 +93,7 @@ export function AuthLayout() {
         </div>
 
         <p className="py-4 text-center text-caption text-ink-muted sm:pt-2 sm:pb-0">
-          &copy; 2026 Telkom. Seluruh hak cipta dilindungi.
+          &copy; 2026 Telkom. All rights reserved.
         </p>
       </main>
 

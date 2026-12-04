@@ -24,7 +24,7 @@ export function AreaLineChart({
   data,
   height = 200,
   valueUnit = "",
-  seriesName = "Proyek",
+  seriesName = "Project",
   secondarySeriesName,
   className,
 }: AreaLineChartProps) {

@@ -8,7 +8,7 @@ function Text({ value }: { value?: string }) {
   return text ? (
     <span className="whitespace-pre-wrap break-words text-body-sm text-ink">{text}</span>
   ) : (
-    <span className="text-body-sm text-ink-muted">Belum diisi</span>
+    <span className="text-body-sm text-ink-muted">Not filled in</span>
   );
 }
 
@@ -19,19 +19,19 @@ function Text({ value }: { value?: string }) {
 export function ProjectScopeCard({ project }: { project: ProjectDetail }) {
   const warning = scopeWarning(project);
   return (
-    <section aria-label="Ruang lingkup & otorisasi" className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6">
+    <section aria-label="Scope & authorization" className="flex flex-col gap-4 rounded-md border border-border bg-surface p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-title-md text-ink">Ruang lingkup &amp; otorisasi</h2>
+        <h2 className="text-title-md text-ink">Scope &amp; authorization</h2>
         <EditProjectScope project={project} />
       </div>
       {warning ? <Alert tone="warning" title={warning} compact /> : null}
       <dl className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <dt className="text-caption text-ink-muted">Metode pengujian</dt>
+          <dt className="text-caption text-ink-muted">Testing method</dt>
           <dd className="text-body-sm text-ink">{testMethodLabel(project.test_method)}</dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-caption text-ink-muted">Batasan ruang lingkup</dt>
+          <dt className="text-caption text-ink-muted">Scope limits</dt>
           <dd><Text value={project.scope_notes} /></dd>
         </div>
         <div className="flex flex-col gap-1">

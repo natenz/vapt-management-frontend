@@ -34,8 +34,8 @@ export function AppSidebar() {
   const items = navFor(roleName);
 
   const sections = [
-    { id: "operasi", label: "Operasi", items: items.filter((i) => i.section === "operasi") },
-    { id: "akun", label: "Akun", items: items.filter((i) => i.section === "akun") },
+    { id: "operasi", label: "Operations", items: items.filter((i) => i.section === "operasi") },
+    { id: "akun", label: "Account", items: items.filter((i) => i.section === "akun") },
   ].filter((s) => s.items.length > 0);
 
   return (
@@ -54,7 +54,7 @@ export function AppSidebar() {
       >
         <Brand collapsed={collapsed} />
       </div>
-      <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
         {sections.map((section, idx) => (
           <div
             key={section.id}

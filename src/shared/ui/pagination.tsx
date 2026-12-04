@@ -69,14 +69,14 @@ function Pagination({
         {showPageSize ? (
           <div className="flex items-center gap-2">
             <span aria-hidden className="text-caption text-ink-muted">
-              Tampilkan
+              Show
             </span>
             <Select
               value={String(pageSize)}
               onValueChange={(value) => onPageSizeChange?.(Number(value))}
             >
               <SelectTrigger
-                aria-label="Jumlah baris per halaman"
+                aria-label="Rows per page"
                 className="h-8 w-auto gap-1.5 px-2.5 text-caption tabular"
               >
                 <SelectValue />
@@ -90,7 +90,7 @@ function Pagination({
               </SelectContent>
             </Select>
             <span aria-hidden className="text-caption text-ink-muted">
-              per halaman
+              per page
             </span>
           </div>
         ) : null}
@@ -99,15 +99,15 @@ function Pagination({
           <span className="tabular">
             {first}-{last}
           </span>{" "}
-          dari <span className="tabular">{total}</span> {noun}
+          of <span className="tabular">{total}</span> {noun}
         </p>
       </div>
 
-      <nav aria-label="Navigasi halaman">
+      <nav aria-label="Page navigation">
         <ul className="flex items-center gap-1">
           <li>
             <PageButton
-              aria-label="Halaman sebelumnya"
+              aria-label="Previous page"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
             >
@@ -123,7 +123,7 @@ function Pagination({
             ) : (
               <li key={entry}>
                 <PageButton
-                  aria-label={`Halaman ${entry}`}
+                  aria-label={`Page ${entry}`}
                   aria-current={entry === page ? "page" : undefined}
                   active={entry === page}
                   onClick={() => onPageChange(entry)}
@@ -136,7 +136,7 @@ function Pagination({
 
           <li>
             <PageButton
-              aria-label="Halaman berikutnya"
+              aria-label="Next page"
               disabled={page >= pageCount}
               onClick={() => onPageChange(page + 1)}
             >

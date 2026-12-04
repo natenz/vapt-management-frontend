@@ -29,11 +29,11 @@ describe("parseCvssScore", () => {
 
   it.each([
     ["10.1", "0"],
-    ["-1", "angka"],
-    ["abc", "angka"],
-    ["7.55", "satu angka"],
-    ["1e1", "angka"],
-    ["7.5.1", "angka"],
+    ["-1", "score"],
+    ["abc", "score"],
+    ["7.55", "one decimal"],
+    ["1e1", "score"],
+    ["7.5.1", "score"],
   ])("%j ditolak dengan pesan yang menyebut %s", (input, mention) => {
     const r = parseCvssScore(input);
     expect(r.ok).toBe(false);

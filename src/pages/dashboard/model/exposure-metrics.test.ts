@@ -15,7 +15,7 @@ const exposure: Exposure = {
 const project = (id: number, name: string): Project => ({
   project_id: id,
   project_name: name,
-  client_name: "Klien",
+  client_name: "Client",
   total_mandays: 0,
   projected_mandays: 0,
   pm_id: 1,

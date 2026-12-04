@@ -15,6 +15,7 @@ import {
   type QualityIssue,
 } from "../../model/writer-metrics";
 import { CardEmpty, CardSkeleton } from "../superadmin/card-states";
+import { plural } from "@/shared/lib/plural";
 
 const SEVERITY_BAR: Record<string, string> = {
   Critical: "bg-sev-critical-bg",
@@ -26,7 +27,7 @@ const SEVERITY_BAR: Record<string, string> = {
 
 function PartialNote({ failed }: { failed: number }) {
   return failed > 0 ? (
-    <p className="mt-3 text-caption text-warning">{failed} report proyek belum termuat; angka bisa kurang.</p>
+    <p className="mt-3 text-caption text-warning">{failed} project reports not loaded yet; numbers may be lower.</p>
   ) : null;
 }
 
@@ -44,19 +45,19 @@ export function QualityCard({
     <BentoCard
       colSpan={12}
       role="region"
-      aria-label="Kelengkapan Findings"
-      title="Kelengkapan Findings"
+      aria-label="Findings Completeness"
+      title="Findings Completeness"
       description={
         incomplete > 0
-          ? `${incomplete} findings belum lengkap datanya. Minta pentester melengkapi sebelum report disusun.`
-          : "Findings di proyek yang akan dilaporkan sudah lengkap bukti, CVSS, dan endpoint."
+          ? `${plural(incomplete, "finding has", "findings have")} incomplete data. Ask the pentester to complete the data before the report is drafted.`
+          : "Findings in projects due for reporting have complete evidence, CVSS, and endpoint."
       }
       icon={<ClipboardCheck />}
     >
       {isLoading ? (
         <CardSkeleton rows={4} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Belum ada proyek di stage Analysis atau report.</CardEmpty>
+        <CardEmpty>No projects in the Analysis or report stage yet.</CardEmpty>
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {rows.map((r) => {
@@ -69,7 +70,7 @@ export function QualityCard({
                     <ProjectStatusBadge name={r.project.status?.status_name} />
                   </span>
                   <Button asChild variant="link" trailingIcon={<ArrowRight />} className="h-auto shrink-0 p-0 text-xs">
-                    <Link to={`/projects/${r.project.project_id}/report`}>Buka report</Link>
+                    <Link to={`/projects/${r.project.project_id}/report`}>Open report</Link>
                   </Button>
                 </div>
 
@@ -80,7 +81,7 @@ export function QualityCard({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct}
-                    aria-label={`Findings lengkap ${pct}%`}
+                    aria-label={`Complete findings ${pct}%`}
                   >
                     <span
                       className={cn("block h-full rounded-full", pct === 100 ? "bg-success" : "bg-warning")}
@@ -88,7 +89,7 @@ export function QualityCard({
                     />
                   </span>
                   <span className="shrink-0 text-caption text-ink-secondary tabular-nums">
-                    {r.complete}/{r.total} lengkap
+                    {r.complete}/{r.total} complete
                   </span>
                 </div>
 
@@ -122,7 +123,7 @@ export function QualityCard({
                         </li>
                       ))}
                       {r.incomplete.length > 3 ? (
-                        <li className="text-caption text-ink-muted">+{r.incomplete.length - 3} findings lain</li>
+                        <li className="text-caption text-ink-muted">+{r.incomplete.length - 3} other findings</li>
                       ) : null}
                     </ul>
                   </>
@@ -150,18 +151,18 @@ export function VolumeCard({
     <BentoCard
       colSpan={5}
       role="region"
-      aria-label="Volume Findings"
-      title="Volume Findings"
-      description="Jumlah findings per proyek untuk memperkirakan beban penulisan."
+      aria-label="Findings Volume"
+      title="Findings Volume"
+      description="Findings per project, to estimate the writing load."
       icon={<BarChart3 />}
     >
       {isLoading ? (
         <CardSkeleton rows={4} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Belum ada proyek yang memiliki findings.</CardEmpty>
+        <CardEmpty>No projects with findings yet.</CardEmpty>
       ) : (
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-ink-muted" aria-label="Legenda severity">
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-ink-muted" aria-label="Severity legend">
             {SEVERITIES.map((s) => (
               <li key={s} className="inline-flex items-center gap-1">
                 <span aria-hidden className={cn("size-2 rounded-xs", SEVERITY_BAR[s])} />
@@ -179,7 +180,7 @@ export function VolumeCard({
                   >
                     {r.project.project_name}
                   </Link>
-                  <span className="shrink-0 text-caption text-ink-secondary tabular-nums">{r.total} findings</span>
+                  <span className="shrink-0 text-caption text-ink-secondary tabular-nums">{plural(r.total, "finding")}</span>
                 </span>
                 <StackedBarChart
                   items={SEVERITIES.map((s) => ({ label: s, count: r.bySeverity[s], colorClass: SEVERITY_BAR[s]! }))}

@@ -15,6 +15,7 @@ import {
   type RiskRow,
 } from "../../model/superadmin-metrics";
 import { CardEmpty, CardSkeleton, ColumnLabel } from "./card-states";
+import { plural } from "@/shared/lib/plural";
 
 const SEVERITY_COLOR: Record<string, string> = {
   Critical: "var(--color-sev-critical-bg)",
@@ -35,7 +36,7 @@ const STATUS_META: Record<
 /** Keterangan sebagian report gagal dimuat — angka tetap tampil dari yang berhasil. */
 function PartialNote({ failed }: { failed: number }) {
   return failed > 0 ? (
-    <p className="mt-3 text-caption text-warning">{failed} proyek belum termuat; angka bisa kurang.</p>
+    <p className="mt-3 text-caption text-warning">{plural(failed, "project")} not loaded yet; numbers may be lower.</p>
   ) : null;
 }
 
@@ -61,9 +62,9 @@ export function SeverityCard({
     <BentoCard
       colSpan={colSpan}
       role="region"
-      aria-label="Severity Findings Terbuka"
-      title="Severity Findings Terbuka"
-      description="Seluruh proyek, findings yang masih Open."
+      aria-label="Open Findings by Severity"
+      title="Open Findings by Severity"
+      description="All projects, findings still Open."
       icon={<ShieldAlert />}
     >
       {isLoading ? (
@@ -74,10 +75,10 @@ export function SeverityCard({
             segments={
               hasOpen
                 ? segments
-                : [{ label: "Tidak ada findings terbuka", value: 1, color: "var(--color-surface-subtle)" }]
+                : [{ label: "No open findings", value: 1, color: "var(--color-surface-subtle)" }]
             }
             centerValue={totals.open}
-            centerLabel="terbuka"
+            centerLabel="open"
             size={150}
             showLegend
           />
@@ -102,9 +103,9 @@ export function FindingStatusCard({
     <BentoCard
       colSpan={4}
       role="region"
-      aria-label="Status Penanganan Findings"
-      title="Status Penanganan"
-      description="Berapa findings yang sudah Closed."
+      aria-label="Findings Handling Status"
+      title="Handling Status"
+      description="How many findings are Closed."
       icon={<Wrench />}
       action={
         <Link to="/reports" className="rounded-xs text-xs text-brand focus-ring hover:underline">
@@ -115,12 +116,12 @@ export function FindingStatusCard({
       {isLoading ? (
         <CardSkeleton rows={4} />
       ) : totals.total === 0 ? (
-        <CardEmpty>Belum ada findings tercatat.</CardEmpty>
+        <CardEmpty>No findings recorded yet.</CardEmpty>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex items-baseline gap-2">
             <span className="text-title-lg text-ink tabular-nums">{closedRate}%</span>
-            <span className="text-xs text-ink-muted">dari {totals.total} findings sudah Closed</span>
+            <span className="text-xs text-ink-muted">of {plural(totals.total, "finding")} Closed</span>
           </div>
           <StackedBarChart
             items={FINDING_STATUS_ORDER.map((s) => ({
@@ -161,31 +162,31 @@ export function RiskiestProjectsCard({
     <BentoCard
       colSpan={7}
       role="region"
-      aria-label="Proyek Paling Berisiko"
-      title="Proyek Paling Berisiko"
-      description="Urut berdasarkan findings Critical lalu High yang belum ditutup."
+      aria-label="Riskiest Projects"
+      title="Riskiest Projects"
+      description="Sorted by unclosed Critical, then High findings."
       icon={<ShieldAlert />}
     >
       {isLoading ? (
         <CardSkeleton rows={5} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Tidak ada proyek dengan findings terbuka.</CardEmpty>
+        <CardEmpty>No projects with open findings.</CardEmpty>
       ) : (
         <div className="overflow-x-auto">
           <Table boxed>
             <TableHeader>
               <TableRow>
                 <TableHead>
-                  <ColumnLabel icon={<FolderKanban />}>Proyek</ColumnLabel>
+                  <ColumnLabel icon={<FolderKanban />}>Project</ColumnLabel>
                 </TableHead>
                 <TableHead>
                   <ColumnLabel icon={<CircleDot />}>Stage</ColumnLabel>
                 </TableHead>
                 <TableHead>
-                  <ColumnLabel icon={<ShieldAlert />}>Terberat</ColumnLabel>
+                  <ColumnLabel icon={<ShieldAlert />}>Worst</ColumnLabel>
                 </TableHead>
                 <TableHead numeric>
-                  <ColumnLabel icon={<CircleDot />}>Terbuka</ColumnLabel>
+                  <ColumnLabel icon={<CircleDot />}>Open</ColumnLabel>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -219,7 +220,7 @@ export function RiskiestProjectsCard({
                         </span>
                       ) : null}
                       {r.critical === 0 && r.high === 0 ? (
-                        <span className="text-xs text-ink-muted">Medium ke bawah</span>
+                        <span className="text-xs text-ink-muted">Medium and below</span>
                       ) : null}
                     </span>
                   </TableCell>

@@ -10,6 +10,8 @@ import { AreaLineChart, StackedBarChart } from "@/shared/ui/charts";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import type { FunnelStage, TrendPoint } from "../../model/superadmin-metrics";
 import { CardEmpty, CardSkeleton, ColumnLabel } from "./card-states";
+import { projectStatusLabel } from "@/shared/lib/status-label";
+import { plural } from "@/shared/lib/plural";
 
 /* Rona batang funnel mengikuti chip status proyek (ProjectStatusBadge), versi pekat. */
 const STAGE_BAR: Record<string, string> = {
@@ -38,11 +40,11 @@ export function ProjectTrendCard({ data, isLoading }: { data: TrendPoint[]; isLo
     <BentoCard
       colSpan={8}
       role="region"
-      aria-label="Tren Proyek"
-      title="Tren Proyek 12 Bulan"
-      description="Proyek yang dimulai dibanding proyek yang selesai per bulan."
+      aria-label="Project Trend"
+      title="12-Month Project Trend"
+      description="Projects started versus completed per month."
       icon={<TrendingUp />}
-      action={linkAction("/projects", "Buka proyek")}
+      action={linkAction("/projects", "Open project")}
     >
       {isLoading ? (
         <CardSkeleton rows={5} />
@@ -50,20 +52,20 @@ export function ProjectTrendCard({ data, isLoading }: { data: TrendPoint[]; isLo
         <div className="flex flex-col gap-3">
           <dl className="flex gap-6 text-xs">
             <div>
-              <dt className="text-ink-muted">Dimulai</dt>
+              <dt className="text-ink-muted">Started</dt>
               <dd className="text-title-md text-ink tabular-nums">{started}</dd>
             </div>
             <div>
-              <dt className="text-ink-muted">Selesai</dt>
+              <dt className="text-ink-muted">Completed</dt>
               <dd className="text-title-md text-ink tabular-nums">{completed}</dd>
             </div>
           </dl>
           <AreaLineChart
             data={data.map((d) => ({ label: d.label, value: d.started, secondaryValue: d.completed }))}
             height={200}
-            seriesName="Dimulai"
-            secondarySeriesName="Selesai"
-            valueUnit="proyek"
+            seriesName="Started"
+            secondarySeriesName="Completed"
+            valueUnit="projects"
           />
         </div>
       )}
@@ -84,9 +86,9 @@ export function StageFunnelCard({
     <BentoCard
       colSpan={5}
       role="region"
-      aria-label="Siklus Stage Proyek"
-      title="Siklus 10 Stages"
-      description={`${total} proyek tersebar dari Draft hingga Done.`}
+      aria-label="Project Stage Cycle"
+      title="10-Stage Cycle"
+      description={`${plural(total, "project")} spread from Draft to Done.`}
       icon={<GitBranch />}
     >
       {isLoading ? (
@@ -95,7 +97,7 @@ export function StageFunnelCard({
         <div className="flex flex-col gap-3">
           <StackedBarChart
             items={stages.map((s) => ({
-              label: s.name,
+              label: projectStatusLabel(s.name),
               count: s.count,
               colorClass: STAGE_BAR[s.name] ?? "bg-ink-muted",
             }))}
@@ -133,23 +135,23 @@ export function DeadlineCard({
     <BentoCard
       colSpan={7}
       role="region"
-      aria-label="Tenggat Terdekat"
-      title="Tenggat Terdekat"
-      description="Proyek aktif yang terlambat atau paling dekat tenggatnya."
+      aria-label="Nearest Deadlines"
+      title="Nearest Deadlines"
+      description="Active projects that are late or closest to their deadline."
       icon={<CalendarClock />}
-      action={linkAction("/projects?tampilan=timeline", "Lihat timeline")}
+      action={linkAction("/projects?tampilan=timeline", "View timeline")}
     >
       {isLoading ? (
         <CardSkeleton rows={5} />
       ) : rows.length === 0 ? (
-        <CardEmpty>Belum ada proyek aktif yang terjadwal.</CardEmpty>
+        <CardEmpty>No scheduled active projects yet.</CardEmpty>
       ) : (
         <div className="overflow-x-auto">
           <Table boxed>
             <TableHeader>
               <TableRow>
                 <TableHead>
-                  <ColumnLabel icon={<FolderKanban />}>Proyek</ColumnLabel>
+                  <ColumnLabel icon={<FolderKanban />}>Project</ColumnLabel>
                 </TableHead>
                 <TableHead>
                   <ColumnLabel icon={<GitBranch />}>Stage</ColumnLabel>
@@ -158,7 +160,7 @@ export function DeadlineCard({
                   <ColumnLabel icon={<UserRound />}>PM</ColumnLabel>
                 </TableHead>
                 <TableHead>
-                  <ColumnLabel icon={<CalendarClock />}>Tenggat</ColumnLabel>
+                  <ColumnLabel icon={<CalendarClock />}>Deadline</ColumnLabel>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -192,7 +194,7 @@ export function DeadlineCard({
                           days < 0 ? "text-error" : days <= 3 ? "text-warning" : "text-ink-muted",
                         )}
                       >
-                        {days < 0 ? `Lewat ${-days} hari` : days === 0 ? "Hari ini" : `${days} hari lagi`}
+                        {days < 0 ? `Overdue by ${plural(-days, "day")}` : days === 0 ? "Today" : `${plural(days, "day")} left`}
                       </span>
                     </span>
                   </TableCell>

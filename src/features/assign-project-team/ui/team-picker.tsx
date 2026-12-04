@@ -40,20 +40,20 @@ export function TeamPicker({ value, onChange, pentesters, writers, workload, mon
 
   return (
     <div className="flex flex-col gap-4">
-      <Field label="Anggota tim" helper={`Ketik nama untuk mencari, lalu pilih. Angka = mandays pentester${monthLabel ? ` di ${monthLabel}` : ""} (reset tiap bulan).`}>
+      <Field label="Team members" helper={`Type a name to search, then select. Number = pentester mandays${monthLabel ? ` in ${monthLabel}` : ""} (reset monthly).`}>
         {(f) => (
           <Combobox
             {...f}
             options={options}
-            placeholder="Cari nama pentester atau writer"
-            emptyText="Tidak ada orang yang cocok"
+            placeholder="Search pentester or writer name"
+            emptyText="No matching person"
             onSelect={(v) => onChange([...value, Number(v)])}
           />
         )}
       </Field>
 
       {chosen.length === 0 ? (
-        <p className="text-body-sm text-ink-muted">Belum ada anggota dipilih.</p>
+        <p className="text-body-sm text-ink-muted">No members selected yet.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-sm border border-border">
           {chosen.map((u) => {
@@ -72,7 +72,7 @@ export function TeamPicker({ value, onChange, pentesters, writers, workload, mon
                   <Button
                     type="button"
                     variant="quiet"
-                    aria-label={`Hapus ${name(u)}`}
+                    aria-label={`Remove ${name(u)}`}
                     onClick={() => onChange(value.filter((x) => x !== u.profile!.user_id))}
                   >
                     <Trash2 />
