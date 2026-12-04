@@ -161,6 +161,11 @@ export const catalogSchema = z.object({
   /** Hitungan BE dari skor dan vektor, tidak disimpan. */
   cvss_rating: z.string().optional().nullable(),
   cvss_metrics: z.array(cvssMetricSchema).optional().nullable(),
+  /** CVE yang dibahas entri ini, bila ada. */
+  cve_id: z.string().optional().nullable(),
+  /** Sumber NVD tempat CVSS disalin ("nvd@nist.gov", email CNA, atau UUID); kosong berarti isian manual. */
+  cvss_source: z.string().optional().nullable(),
+  nvd_fetched_at: z.string().optional().nullable(),
   remediation_recommendation: z.string().optional().nullable(),
   status: z.enum(["approved", "pending", "rejected"]).optional().default("approved"),
   created_by: z.number().optional().nullable(),
@@ -169,6 +174,32 @@ export const catalogSchema = z.object({
   reviewer: userSchema.optional().nullable(),
 });
 export type CatalogVulna = z.infer<typeof catalogSchema>;
+
+/** Satu penilaian CVSS yang tersedia di NVD untuk sebuah CVE. */
+export const nvdOptionSchema = z.object({
+  version: z.string(),
+  vector: z.string(),
+  score: z.number(),
+  severity: z.string(),
+  source: z.string(),
+  type: z.string(),
+});
+export type NvdOption = z.infer<typeof nvdOptionSchema>;
+
+export const nvdResultSchema = z.object({
+  cve_id: z.string(),
+  description: z.string(),
+  cwes: z.array(z.string()),
+  /** Sudah diurutkan BE: v3.1, v3.0, lalu v4.0; di tiap versi NVD lebih dulu. */
+  options: z.array(nvdOptionSchema),
+  fetched_at: z.string(),
+  from_cache: z.boolean(),
+  /** NVD tidak bisa ditanya, yang dikirim salinan lama. */
+  stale: z.boolean(),
+});
+export type NvdResult = z.infer<typeof nvdResultSchema>;
+
+export const nvdStatusSchema = z.object({ enabled: z.boolean() });
 
 export const evidenceSchema = z.object({
   evidence_id: z.number(),

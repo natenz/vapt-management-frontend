@@ -17,7 +17,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
-const api = vi.hoisted(() => ({ listCatalog: vi.fn(), createCatalog: vi.fn(), reviewCatalog: vi.fn() }));
+const api = vi.hoisted(() => ({ listCatalog: vi.fn(), createCatalog: vi.fn(), reviewCatalog: vi.fn(), getNvdStatus: vi.fn() }));
 vi.mock("@/entities/catalog", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/entities/catalog")>()), ...api }));
 
 const V31 = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"; // 8.1 High
@@ -49,6 +49,7 @@ beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   api.listCatalog.mockImplementation(async (q: { status?: string } = {}) => (q.status === "approved" || q.status === undefined ? [withVector, manualOnly, noCvss] : []));
   api.createCatalog.mockResolvedValue(withVector);
+  api.getNvdStatus.mockResolvedValue({ enabled: false });
 });
 afterEach(cleanup);
 

@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { toCatalogCvssPayload, type CatalogInput, type CatalogVulna } from "@/entities/catalog";
+import { SEVERITIES } from "@/entities/finding";
+import { normalizeCvssInput, parseCvssVector, refineCvss } from "@/shared/lib/cvss";
+
+const CVE_FORMAT = /^CVE-\d{4}-\d{4,7}$/;
+export const CVE_FORMAT_MESSAGE = "Format CVE tidak valid (contoh: CVE-2021-44228).";
+
+export const normalizeCveId = (input: string) => input.trim().toUpperCase();
+export const isCveId = (input: string) => CVE_FORMAT.test(normalizeCveId(input));
+
+export const catalogFormSchema = z
+  .object({
+    title: z.string().trim().min(1, "Judul wajib diisi").max(255),
+    severity: z.enum(SEVERITIES, { message: "Pilih severity" }),
+    cve_id: z.string().refine((v) => !v.trim() || isCveId(v), CVE_FORMAT_MESSAGE),
+    // Vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector); aturannya di refineCvss.
+    cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
+    cvss_base_score: z.string(),
+    description: z.string().optional(),
+    remediation_recommendation: z.string().optional(),
+  })
+  .superRefine(refineCvss);
+
+export type CatalogFormValues = z.infer<typeof catalogFormSchema>;
+export type CatalogFormDraft = Omit<CatalogFormValues, "severity"> & { severity?: CatalogFormValues["severity"] };
+
+/** Isian awal dialog: kosong untuk entri baru, atau diambil dari entri yang diedit. */
+export function catalogFormDefaults(entry?: CatalogVulna): CatalogFormDraft {
+  const vector = entry?.cvss_vector ?? "";
+  const parsed = vector ? parseCvssVector(normalizeCvssInput(vector)) : null;
+  // Skor vector v3.x hitungan BE, bukan ketikan: kalau ikut diisi, ia tertinggal jadi skor manual saat vector dihapus.
+  const computed = Boolean(parsed?.ok && parsed.value.version !== "4.0");
+  const score = entry?.cvss_score;
+  return {
+    title: entry?.title ?? "",
+    severity: SEVERITIES.find((s) => s.toLowerCase() === entry?.severity.toLowerCase()),
+    cve_id: entry?.cve_id ?? "",
+    cvss_vector: vector,
+    cvss_base_score: computed || score == null ? "" : String(Math.round(score * 10) / 10),
+    description: entry?.description ?? "",
+    remediation_recommendation: entry?.remediation_recommendation ?? "",
+  };
+}
+
+/** Badan POST/PUT. PUT mengganti seluruh entri, jadi semua isian selalu dikirim. */
+export function toCatalogInput(values: CatalogFormValues, source: string | null): CatalogInput {
+  const { title, severity, description, remediation_recommendation, cve_id, cvss_vector, cvss_base_score } = values;
+  const cve = normalizeCveId(cve_id);
+  return {
+    title,
+    severity,
+    description: description ?? "",
+    remediation_recommendation: remediation_recommendation ?? "",
+    ...(cve ? { cve_id: cve } : {}),
+    ...(source ? { cvss_source: source } : {}),
+    ...toCatalogCvssPayload({ cvss_vector, cvss_base_score }),
+  };
+}

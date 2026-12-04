@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -7,6 +6,7 @@ import {
   BookCheck,
   Check,
   FileText,
+  Pencil,
   Plus,
   ShieldAlert,
   SlidersHorizontal,
@@ -14,32 +14,22 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
-import { z } from "zod";
 import {
-  createCatalog,
+  catalogCvssOrigin,
   listCatalog,
   reviewCatalog,
-  toCatalogCvssPayload,
   type CatalogVulna,
 } from "@/entities/catalog";
-import { CvssInput, SeverityChip, SEVERITIES, severityRank } from "@/entities/finding";
+import { SeverityChip, severityRank } from "@/entities/finding";
 import { useSession } from "@/entities/session";
-import { cvssRating, refineCvss } from "@/shared/lib/cvss";
+import { CatalogEntryDialog } from "@/features/manage-catalog";
+import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { Field, FieldGroup, Input } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
 import {
   SegmentedTabsList,
@@ -47,7 +37,6 @@ import {
   Tabs,
   TabsContent,
 } from "@/shared/ui/tabs";
-import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
 import {
   EMPTY_CATALOG_FILTERS,
@@ -76,8 +65,13 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
       </span>
     ),
     cell: ({ row }) => (
-      <span className="text-title-sm font-normal text-ink">
-        {row.original.title}
+      <span className="flex flex-col">
+        <span className="text-title-sm font-normal text-ink">
+          {row.original.title}
+        </span>
+        <span className="text-caption text-ink-muted">
+          {row.original.cve_id || "Tanpa CVE"}
+        </span>
       </span>
     ),
   },
@@ -112,7 +106,13 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
     meta: { numeric: true },
     cell: ({ row }) => {
       const score = row.original.cvss_score;
-      return score == null ? "-" : `${score.toFixed(1)} · ${row.original.cvss_rating ?? cvssRating(score)}`;
+      if (score == null) return "-";
+      return (
+        <span className="flex flex-col">
+          <span>{`${score.toFixed(1)} · ${row.original.cvss_rating ?? cvssRating(score)}`}</span>
+          <span className="text-caption text-ink-muted">{catalogCvssOrigin(row.original)}</span>
+        </span>
+      );
     },
   },
   {
@@ -132,18 +132,13 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
   },
 ];
 
-const schema = z
-  .object({
-    title: z.string().trim().min(1, "Judul wajib diisi").max(255),
-    severity: z.enum(SEVERITIES, { message: "Pilih severity" }),
-    // Vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector); aturannya di refineCvss.
-    cvss_vector: z.string().max(2000, "Vector CVSS maksimal 2000 karakter"),
-    cvss_base_score: z.string(),
-    description: z.string().optional(),
-    remediation_recommendation: z.string().optional(),
-  })
-  .superRefine(refineCvss);
-type Values = z.infer<typeof schema>;
+function EditButton({ entry, onEdit }: { entry: CatalogVulna; onEdit: (c: CatalogVulna) => void }) {
+  return (
+    <Button type="button" variant="quiet" leadingIcon={<Pencil />} aria-label={`Edit ${entry.title}`} onClick={() => onEdit(entry)}>
+      Edit
+    </Button>
+  );
+}
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -164,6 +159,7 @@ export function CatalogPage() {
     setSearchParams((prev) => writePageSize(next, prev), { replace: true });
 
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<CatalogVulna | null>(null);
   const queryClient = useQueryClient();
   const user = useSession((s) => s.user);
   const role = user?.role?.role_name;
@@ -178,32 +174,6 @@ export function CatalogPage() {
   const pending = useQuery({
     queryKey: ["catalog", "pending"],
     queryFn: () => listCatalog({ status: "pending" }),
-  });
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors, isSubmitted },
-  } = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: { cvss_vector: "", cvss_base_score: "" },
-  });
-  const mutation = useMutation({
-    mutationFn: ({ cvss_vector, cvss_base_score, ...rest }: Values) =>
-      createCatalog({ ...rest, ...toCatalogCvssPayload({ cvss_vector, cvss_base_score }) }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["catalog"] });
-      notify.success(
-        canPropose
-          ? "Pengajuan dikirim, menunggu ACC Tech Lead"
-          : "Ditambahkan ke catalog",
-      );
-      reset();
-      setOpen(false);
-    },
   });
 
   const review = useMutation({
@@ -292,6 +262,7 @@ export function CatalogPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <span className="flex items-center gap-2">
+            <EditButton entry={row.original} onEdit={setEditing} />
             <Button
               type="button"
               variant="solid"
@@ -319,6 +290,19 @@ export function CatalogPage() {
       },
     ],
     [pendingColumns, review],
+  );
+
+  const editableColumns = useMemo<ColumnDef<CatalogVulna>[]>(
+    () => [
+      ...baseColumns,
+      {
+        id: "actions",
+        header: () => <span className="font-normal normal-case">Aksi</span>,
+        enableSorting: false,
+        cell: ({ row }) => <EditButton entry={row.original} onEdit={setEditing} />,
+      },
+    ],
+    [],
   );
 
   const error = approved.error ?? pending.error;
@@ -473,7 +457,7 @@ export function CatalogPage() {
 
             <DataTable
               key="table-approved"
-              columns={baseColumns}
+              columns={canApprove ? editableColumns : baseColumns}
               data={filteredApproved}
               noun="vulnerabilities"
               caption="Vulnerability Catalog disetujui"
@@ -510,78 +494,10 @@ export function CatalogPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
-              {canApprove ? "Tambah ke catalog" : "Ajukan ke catalog"}
-            </DialogTitle>
-            <DialogDescription>
-              {canApprove
-                ? "Entri baru langsung muncul sebagai pilihan di form finding."
-                : "Pengajuan baru muncul sebagai pilihan di form finding setelah disetujui Tech Lead."}
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            noValidate
-            onSubmit={handleSubmit((v) => mutation.mutate(v))}
-            className="mt-4 flex flex-col gap-4"
-          >
-            {mutation.error ? (
-              <Alert tone="error" title="Gagal menyimpan" compact>
-                {mutation.error.message}
-              </Alert>
-            ) : null}
-            <FieldGroup>
-              <Field label="Judul" error={errors.title?.message}>
-                {(f) => <Input {...f} {...register("title")} />}
-              </Field>
-              <Field label="Severity" error={errors.severity?.message}>
-                {(f) => (
-                  <select
-                    className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
-                    defaultValue=""
-                    {...f}
-                    {...register("severity")}
-                  >
-                    <option value="" disabled>
-                      Pilih severity
-                    </option>
-                    {SEVERITIES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <CvssInput
-                vector={watch("cvss_vector") ?? ""}
-                score={watch("cvss_base_score") ?? ""}
-                severity={watch("severity")}
-                vectorError={errors.cvss_vector?.message}
-                scoreError={errors.cvss_base_score?.message}
-                onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
-                onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
-              />
-              <Field label="Deskripsi">
-                {(f) => <Textarea {...f} {...register("description")} />}
-              </Field>
-              <Field label="Rekomendasi perbaikan">
-                {(f) => (
-                  <Textarea
-                    {...f}
-                    {...register("remediation_recommendation")}
-                  />
-                )}
-              </Field>
-            </FieldGroup>
-            <Button type="submit" variant="solid" loading={mutation.isPending}>
-              {canApprove ? "Simpan" : "Kirim pengajuan"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CatalogEntryDialog open={open} onOpenChange={setOpen} proposing={canPropose} />
+      {editing ? (
+        <CatalogEntryDialog key={editing.vulna_id} entry={editing} open onOpenChange={(next) => !next && setEditing(null)} />
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,340 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CatalogVulna, NvdResult } from "@/entities/catalog";
+import { useSession } from "@/entities/session";
+
+beforeAll(() => {
+  if (!("ResizeObserver" in globalThis)) {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+  Element.prototype.scrollIntoView ??= () => {};
+});
+
+const api = vi.hoisted(() => ({
+  listCatalog: vi.fn(),
+  createCatalog: vi.fn(),
+  updateCatalog: vi.fn(),
+  reviewCatalog: vi.fn(),
+  getNvdStatus: vi.fn(),
+  lookupCve: vi.fn(),
+}));
+vi.mock("@/entities/catalog", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/entities/catalog")>()), ...api }));
+
+const V31 = "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:C/C:L/I:L/A:N"; // 5.4 Medium
+const CNA = "CVSS:3.1/AV:N/AC:L/PR:L/UI:R/S:U/C:N/I:L/A:N"; // 3.5 Low
+const V40 = "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N";
+
+const fromNvd: CatalogVulna = {
+  vulna_id: 1, title: "XSS di Add Menu", severity: "Medium", status: "approved",
+  cvss_score: 5.4, cvss_version: "3.1", cvss_vector: V31, cvss_rating: "Medium",
+  cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", nvd_fetched_at: "2026-12-04T03:00:00Z",
+};
+const manual: CatalogVulna = { vulna_id: 2, title: "SQL Injection", severity: "High", status: "approved", cvss_score: 8.1, cvss_rating: "High" };
+const bare: CatalogVulna = { vulna_id: 3, title: "Verbose Error", severity: "Low", status: "approved" };
+
+type Role = "tech_lead" | "super_admin" | "pentester" | "technical_writer";
+
+async function mount(role: Role = "tech_lead") {
+  useSession.setState({
+    token: "tok",
+    user: { sys_user_id: 2, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: role } },
+  });
+  const { CatalogPage } = await import("./catalog-page");
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/catalog"]}>
+        <CatalogPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText("XSS di Add Menu");
+}
+
+const row = (title: string) => screen.getByText(title).closest("tr") as HTMLElement;
+
+beforeEach(() => {
+  Object.values(api).forEach((f) => f.mockReset());
+  api.listCatalog.mockImplementation(async (q: { status?: string } = {}) => (q.status === "approved" ? [fromNvd, manual, bare] : []));
+  api.getNvdStatus.mockResolvedValue({ enabled: true });
+  api.createCatalog.mockResolvedValue(fromNvd);
+  api.updateCatalog.mockResolvedValue(fromNvd);
+});
+afterEach(cleanup);
+
+describe("katalog: tabel menampilkan CVE dan asal CVSS", () => {
+  it("menulis CVE di bawah judul dan sumber di bawah skor", async () => {
+    await mount();
+    expect(within(row("XSS di Add Menu")).getByText("CVE-2025-5628")).toBeInTheDocument();
+    expect(within(row("XSS di Add Menu")).getByText("5.4 · Medium")).toBeInTheDocument();
+    expect(within(row("XSS di Add Menu")).getByText("NVD, 4 Des 2026")).toBeInTheDocument();
+    expect(within(row("SQL Injection")).getByText("Tanpa CVE")).toBeInTheDocument();
+    expect(within(row("SQL Injection")).getByText("Manual")).toBeInTheDocument();
+    expect(within(row("Verbose Error")).getByText("-")).toBeInTheDocument();
+    expect(within(row("Verbose Error")).queryByText("Manual")).not.toBeInTheDocument();
+  });
+
+  it.each(["tech_lead", "super_admin"] as const)("%s mendapat tombol Edit per baris", async (role) => {
+    await mount(role);
+    expect(within(row("SQL Injection")).getByRole("button", { name: "Edit SQL Injection" })).toBeInTheDocument();
+  });
+
+  it.each(["pentester", "technical_writer"] as const)("%s tidak bisa mengedit entri", async (role) => {
+    await mount(role);
+    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
+  });
+});
+
+const option = (version: string, vector: string, score: number, severity: string, source: string) => ({ version, vector, score, severity, source, type: "Secondary" });
+const answer: NvdResult = {
+  cve_id: "CVE-2025-5628", description: "A cross site scripting vulnerability.", cwes: ["CWE-79", "CWE-94"],
+  fetched_at: "2026-12-04T03:00:00Z", from_cache: false, stale: false,
+  options: [option("3.1", V31, 5.4, "Medium", "nvd@nist.gov"), option("3.1", CNA, 3.5, "Low", "cna@vuldb.com"), option("4.0", V40, 5.1, "Medium", "cna@vuldb.com")],
+};
+
+const field = (dialog: HTMLElement, label: string) => within(dialog).getByLabelText(label) as HTMLInputElement;
+const type = (dialog: HTMLElement, label: string, value: string) => fireEvent.change(field(dialog, label), { target: { value } });
+const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: /^(Simpan|Kirim pengajuan)$/ }));
+const created = () => api.createCatalog.mock.calls.at(-1)![0] as Record<string, unknown>;
+const updated = () => api.updateCatalog.mock.calls.at(-1)! as [number, Record<string, unknown>];
+const fetchButton = (dialog: HTMLElement) => within(dialog).findByRole("button", { name: "Ambil dari NVD" });
+const radios = (dialog: HTMLElement) => within(dialog).getAllByRole("radio") as HTMLInputElement[];
+
+async function openAdd(role: Role = "tech_lead") {
+  await mount(role);
+  await userEvent.click(screen.getByRole("button", { name: role === "pentester" ? "Ajukan ke catalog" : "Tambah ke catalog" }));
+  return screen.getByRole("dialog");
+}
+
+async function openEdit(title: string) {
+  await userEvent.click(within(row(title)).getByRole("button", { name: `Edit ${title}` }));
+  return screen.getByRole("dialog");
+}
+
+async function fetchCve(dialog: HTMLElement, cve = "cve-2025-5628") {
+  type(dialog, "CVE ID (opsional)", cve);
+  await userEvent.click(await fetchButton(dialog));
+  await within(dialog).findByText("3 penilaian ditemukan. Pilih salah satu.");
+}
+
+describe("katalog: mengambil CVSS dari NVD", () => {
+  // Kurung kurawal wajib: fungsi yang dikembalikan beforeEach dipanggil Vitest sebagai pembersih.
+  beforeEach(() => {
+    api.lookupCve.mockResolvedValue(answer);
+  });
+
+  it("mengisi CVSS dengan pilihan pertama dan menyimpan sumbernya", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Judul", "XSS");
+    await fetchCve(dialog);
+    expect(api.lookupCve).toHaveBeenCalledWith("CVE-2025-5628");
+    expect(radios(dialog)).toHaveLength(3);
+    expect(radios(dialog)[0]).toBeChecked();
+    expect(field(dialog, "CVSS").value).toBe(V31);
+    expect(within(dialog).getByText("Dari NVD, diambil 4 Des 2026")).toBeInTheDocument();
+    expect(field(dialog, "Severity").value).toBe("");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Pakai saran: Medium" }));
+    expect(field(dialog, "Severity").value).toBe("Medium");
+    save(dialog);
+    await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
+    expect(created()).toMatchObject({ cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", cvss_vector: V31, severity: "Medium" });
+    expect(created()).not.toHaveProperty("cvss_score");
+  });
+
+  it("pilihan v4.0 mengisi skornya juga", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Judul", "XSS");
+    type(dialog, "Severity", "Medium");
+    await fetchCve(dialog);
+    await userEvent.click(radios(dialog)[2]!);
+    expect(field(dialog, "Skor CVSS").value).toBe("5.1");
+    expect(within(dialog).getByText("Dari vuldb.com, diambil 4 Des 2026")).toBeInTheDocument();
+    save(dialog);
+    await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
+    expect(created()).toMatchObject({ cvss_vector: V40, cvss_score: 5.1, cvss_source: "cna@vuldb.com" });
+  });
+
+  it("vector yang diubah jadi manual, dan sumbernya kembali bila dikembalikan", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Judul", "XSS");
+    type(dialog, "Severity", "Medium");
+    await fetchCve(dialog);
+    type(dialog, "CVSS", V31.replace("C:L", "C:H"));
+    expect(within(dialog).getByText("Manual (berbeda dari NVD)")).toBeInTheDocument();
+    expect(radios(dialog).filter((r) => r.checked)).toHaveLength(0);
+    type(dialog, "CVSS", V31);
+    expect(within(dialog).getByText("Dari NVD, diambil 4 Des 2026")).toBeInTheDocument();
+    type(dialog, "CVSS", V31.replace("C:L", "C:H"));
+    save(dialog);
+    await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
+    expect(created()).not.toHaveProperty("cvss_source");
+  });
+
+  it("mengganti CVE menyembunyikan hasil lama dan tidak mengklaim sumber", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Judul", "XSS");
+    type(dialog, "Severity", "Medium");
+    await fetchCve(dialog);
+    type(dialog, "CVE ID (opsional)", "CVE-2021-44228");
+    expect(within(dialog).queryAllByRole("radio")).toHaveLength(0);
+    save(dialog);
+    await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
+    expect(created()).toMatchObject({ cve_id: "CVE-2021-44228", cvss_vector: V31 });
+    expect(created()).not.toHaveProperty("cvss_source");
+  });
+
+  it("Enter di kolom CVE mengambil dari NVD, bukan menyimpan", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Judul", "XSS");
+    type(dialog, "Severity", "Medium");
+    await fetchButton(dialog);
+    await userEvent.type(field(dialog, "CVE ID (opsional)"), "CVE-2025-5628{Enter}");
+    await within(dialog).findByText("3 penilaian ditemukan. Pilih salah satu.");
+    expect(api.createCatalog).not.toHaveBeenCalled();
+  });
+
+  it("ID yang kosong atau salah bentuk tidak dikirim", async () => {
+    const dialog = await openAdd();
+    await userEvent.click(await fetchButton(dialog));
+    expect(await within(dialog).findByText("Isi ID CVE dulu, contoh CVE-2021-44228.")).toBeInTheDocument();
+    type(dialog, "CVE ID (opsional)", "SQLI-1");
+    await userEvent.click(await fetchButton(dialog));
+    expect(await within(dialog).findByText("Format CVE tidak valid (contoh: CVE-2021-44228).")).toBeInTheDocument();
+    expect(api.lookupCve).not.toHaveBeenCalled();
+  });
+
+  it("pesan gagal dari BE ditampilkan apa adanya", async () => {
+    api.lookupCve.mockRejectedValue(new Error("CVE tidak ditemukan di NVD."));
+    const dialog = await openAdd();
+    type(dialog, "CVE ID (opsional)", "CVE-1999-99999");
+    await userEvent.click(await fetchButton(dialog));
+    expect(await within(dialog).findByText("CVE tidak ditemukan di NVD.")).toBeInTheDocument();
+    expect(field(dialog, "CVSS").value).toBe("");
+  });
+
+  it("salinan lama diberi peringatan bertanggal", async () => {
+    api.lookupCve.mockResolvedValue({ ...answer, from_cache: true, stale: true, fetched_at: "2026-11-20T03:00:00Z" });
+    const dialog = await openAdd();
+    await fetchCve(dialog);
+    expect(within(dialog).getByText("NVD tidak bisa dihubungi. Menampilkan salinan tanggal 20 Nov 2026.")).toBeInTheDocument();
+  });
+
+  it("CVE tanpa penilaian tidak mengubah CVSS", async () => {
+    api.lookupCve.mockResolvedValue({ ...answer, options: [] });
+    const dialog = await openAdd();
+    type(dialog, "CVSS", CNA);
+    type(dialog, "CVE ID (opsional)", "CVE-2025-5628");
+    await userEvent.click(await fetchButton(dialog));
+    expect(await within(dialog).findByText("NVD belum memberi penilaian CVSS untuk CVE ini.")).toBeInTheDocument();
+    expect(field(dialog, "CVSS").value).toBe(CNA);
+  });
+
+  it("deskripsi NVD hanya disalin lewat tombol, tanpa menimpa atau menggandakan", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Deskripsi", "Catatan sendiri.");
+    await fetchCve(dialog);
+    expect(field(dialog, "Deskripsi").value).toBe("Catatan sendiri.");
+    const copy = within(dialog).getByRole("button", { name: "Salin ke deskripsi" });
+    await userEvent.click(copy);
+    expect(field(dialog, "Deskripsi").value).toBe("Catatan sendiri.\n\nA cross site scripting vulnerability.");
+    expect(copy).toBeDisabled();
+    expect(within(dialog).getByText(/CWE-79, CWE-94/)).toBeInTheDocument();
+  });
+
+  it("pentester juga bisa mengambil saat mengajukan", async () => {
+    const dialog = await openAdd("pentester");
+    await fetchCve(dialog);
+    expect(field(dialog, "CVSS").value).toBe(V31);
+  });
+
+  it.each([
+    ["dimatikan", () => api.getNvdStatus.mockResolvedValue({ enabled: false })],
+    ["tidak bisa dibaca", () => api.getNvdStatus.mockRejectedValue(new Error("route not found"))],
+  ])("tombol disembunyikan bila fitur %s", async (_, arrange) => {
+    arrange();
+    const dialog = await openAdd();
+    await waitFor(() => expect(api.getNvdStatus).toHaveBeenCalled());
+    expect(field(dialog, "CVE ID (opsional)")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Ambil dari NVD" })).not.toBeInTheDocument();
+  });
+
+  it("draf tambah tidak hilang saat dialog tertutup", async () => {
+    const dialog = await openAdd();
+    type(dialog, "Judul", "Draf XSS");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tambah ke catalog" }));
+    expect(field(screen.getByRole("dialog"), "Judul").value).toBe("Draf XSS");
+  });
+});
+
+describe("katalog: mengedit entri", () => {
+  // Kurung kurawal wajib: fungsi yang dikembalikan beforeEach dipanggil Vitest sebagai pembersih.
+  beforeEach(() => {
+    api.lookupCve.mockResolvedValue(answer);
+  });
+
+  it("terisi dari entri dan menyimpan seluruh isinya, sumber lama tetap", async () => {
+    await mount();
+    const dialog = await openEdit("XSS di Add Menu");
+    expect(within(dialog).getByText("Edit entri catalog")).toBeInTheDocument();
+    expect(field(dialog, "Judul").value).toBe("XSS di Add Menu");
+    expect(field(dialog, "CVE ID (opsional)").value).toBe("CVE-2025-5628");
+    expect(field(dialog, "CVSS").value).toBe(V31);
+    expect(field(dialog, "Severity").value).toBe("Medium");
+    expect(within(dialog).getByText("Dari NVD, diambil 4 Des 2026")).toBeInTheDocument();
+    type(dialog, "Judul", "XSS tersimpan");
+    save(dialog);
+    await waitFor(() => expect(api.updateCatalog).toHaveBeenCalled());
+    const [id, body] = updated();
+    expect(id).toBe(1);
+    expect(body).toEqual({ title: "XSS tersimpan", severity: "Medium", description: "", remediation_recommendation: "", cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", cvss_vector: V31 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(api.createCatalog).not.toHaveBeenCalled();
+  });
+
+  it("mengambil ulang tidak menimpa pilihan tersimpan yang bukan urutan pertama", async () => {
+    api.listCatalog.mockImplementation(async (q: { status?: string } = {}) =>
+      q.status === "approved" ? [{ ...fromNvd, cvss_vector: V40, cvss_version: "4.0", cvss_score: 5.1, cvss_source: "cna@vuldb.com" }] : []);
+    await mount();
+    const dialog = await openEdit("XSS di Add Menu");
+    await userEvent.click(await fetchButton(dialog));
+    await within(dialog).findByText("3 penilaian ditemukan. Pilih salah satu.");
+    expect(field(dialog, "CVSS").value).toBe(V40);
+    expect(radios(dialog)[2]).toBeChecked();
+  });
+
+  it("entri lama tanpa CVE dan dengan skor manual disimpan tanpa berubah", async () => {
+    await mount();
+    const dialog = await openEdit("SQL Injection");
+    expect(field(dialog, "Skor CVSS").value).toBe("8.1");
+    expect(within(dialog).getByText("Manual")).toBeInTheDocument();
+    save(dialog);
+    await waitFor(() => expect(api.updateCatalog).toHaveBeenCalled());
+    expect(updated()[1]).toEqual({ title: "SQL Injection", severity: "High", description: "", remediation_recommendation: "", cvss_score: 8.1 });
+  });
+
+  it("membuka baris lain menampilkan isian baris itu, bukan sisa yang tadi", async () => {
+    await mount();
+    let dialog = await openEdit("XSS di Add Menu");
+    type(dialog, "Judul", "Belum disimpan");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Tutup" }));
+    dialog = await openEdit("SQL Injection");
+    expect(field(dialog, "Judul").value).toBe("SQL Injection");
+    expect(field(dialog, "CVE ID (opsional)").value).toBe("");
+  });
+
+  it("gagal menyimpan tetap membuka dialog dengan pesannya", async () => {
+    api.updateCatalog.mockRejectedValue(new Error("Data CVSS tidak cocok dengan NVD, ambil ulang dari NVD."));
+    await mount();
+    const dialog = await openEdit("XSS di Add Menu");
+    save(dialog);
+    expect(await within(dialog).findByText("Data CVSS tidak cocok dengan NVD, ambil ulang dari NVD.")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});

@@ -29,6 +29,8 @@ const FIELD_LABEL: Record<string, string> = {
   custom_title: "Judul finding",
   severity: "Severity",
   cvss_score: "CVSS score",
+  cve_id: "CVE ID",
+  cvss_source: "Sumber CVSS",
   asset_id: "Asset",
   pentester_id: "Pentester",
 };

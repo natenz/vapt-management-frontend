@@ -21,6 +21,7 @@ const api = vi.hoisted(() => ({
   listCatalog: vi.fn(),
   createCatalog: vi.fn(),
   reviewCatalog: vi.fn(),
+  getNvdStatus: vi.fn(),
 }));
 vi.mock("@/entities/catalog", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/entities/catalog")>();
@@ -96,6 +97,7 @@ beforeEach(() => {
     return [approvedItem];
   });
   api.createCatalog.mockResolvedValue(pendingItem);
+  api.getNvdStatus.mockResolvedValue({ enabled: false });
   api.reviewCatalog.mockResolvedValue({ ...pendingItem, status: "approved" });
 });
 
