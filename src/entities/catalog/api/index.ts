@@ -20,6 +20,10 @@ export const createCatalog = async (body: CatalogInput) =>
 export const updateCatalog = async (id: number, body: CatalogInput) =>
   (await apiRequest(`/catalog-vulnas/${id}`, { method: "PUT", body }, catalogSchema)).data;
 
+/** Temuan yang memakainya tetap utuh; hanya kaitan category-nya yang lepas. */
+export const deleteCatalog = async (id: number) =>
+  (await apiRequest(`/catalog-vulnas/${id}`, { method: "DELETE" }, z.unknown())).data;
+
 export const reviewCatalog = async (id: number, status: "approved" | "rejected") =>
   (await apiRequest(`/catalog-vulnas/${id}/review`, { method: "PATCH", body: { status } }, catalogSchema)).data;
 

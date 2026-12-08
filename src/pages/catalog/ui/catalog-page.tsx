@@ -10,6 +10,7 @@ import {
   Plus,
   ShieldAlert,
   SlidersHorizontal,
+  Trash2,
   Upload,
   User as UserIcon,
   X,
@@ -27,7 +28,7 @@ import {
 } from "@/entities/catalog";
 import { SeverityChip, severityRank } from "@/entities/finding";
 import { useSession } from "@/entities/session";
-import { CatalogEntryDialog, ImportCatalogDialog } from "@/features/manage-catalog";
+import { CatalogEntryDialog, DeleteCatalogDialog, ImportCatalogDialog } from "@/features/manage-catalog";
 import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -190,6 +191,7 @@ export function CatalogPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<CatalogVulna | null>(null);
   const [importing, setImporting] = useState(false);
+  const [deleting, setDeleting] = useState<CatalogVulna | null>(null);
   const queryClient = useQueryClient();
   const user = useSession((s) => s.user);
   const role = user?.role?.role_name;
@@ -333,7 +335,20 @@ export function CatalogPage() {
         id: "actions",
         header: () => <span className="font-normal normal-case">Actions</span>,
         enableSorting: false,
-        cell: ({ row }) => <EditButton entry={row.original} onEdit={setEditing} />,
+        cell: ({ row }) => (
+          <span className="flex flex-wrap items-center gap-1">
+            <EditButton entry={row.original} onEdit={setEditing} />
+            <Button
+              type="button"
+              variant="quiet"
+              leadingIcon={<Trash2 />}
+              aria-label={`Delete ${row.original.title}`}
+              onClick={() => setDeleting(row.original)}
+            >
+              Delete
+            </Button>
+          </span>
+        ),
       },
     ],
     [],
@@ -548,6 +563,7 @@ export function CatalogPage() {
 
       <CatalogEntryDialog open={open} onOpenChange={setOpen} proposing={canPropose} />
       {importing ? <ImportCatalogDialog open onOpenChange={setImporting} /> : null}
+      {deleting ? <DeleteCatalogDialog key={deleting.vulna_id} entry={deleting} onClose={() => setDeleting(null)} /> : null}
       {editing ? (
         <CatalogEntryDialog key={editing.vulna_id} entry={editing} open onOpenChange={(next) => !next && setEditing(null)} />
       ) : null}
