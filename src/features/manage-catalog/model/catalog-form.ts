@@ -8,6 +8,13 @@ const CVE_FORMAT = /^CVE-\d{4}-\d{4,7}$/;
 export const CVE_FORMAT_MESSAGE = "Invalid CVE format (example: CVE-2021-44228).";
 
 export const normalizeCveId = (input: string) => input.trim().toUpperCase();
+
+export const CWE_FORMAT_MESSAGE = "Invalid CWE format (example: CWE-89).";
+/** "cwe-89" atau "89" menjadi "CWE-89"; `null` bila bukan satu ID CWE. */
+export function normalizeCweId(input: string): string | null {
+  const match = /^(?:CWE-)?([1-9]\d{0,5})$/i.exec(input.trim());
+  return match ? `CWE-${match[1]}` : null;
+}
 export const isCveId = (input: string) => CVE_FORMAT.test(normalizeCveId(input));
 
 export const catalogFormSchema = z
@@ -22,6 +29,9 @@ export const catalogFormSchema = z
     cvss_base_score: z.string(),
     description: z.string().optional(),
     remediation_recommendation: z.string().optional(),
+    impact: z.string().max(20000, "Impact can be at most 20000 characters").optional(),
+    references: z.string().max(10000, "References can be at most 10000 characters").optional(),
+    cwe: z.string().max(255, "CWE can be at most 255 characters").optional(),
   })
   .superRefine(refineCvss);
 
@@ -44,12 +54,15 @@ export function catalogFormDefaults(entry?: CatalogVulna): CatalogFormDraft {
     cvss_base_score: computed || score == null ? "" : String(Math.round(score * 10) / 10),
     description: entry?.description ?? "",
     remediation_recommendation: entry?.remediation_recommendation ?? "",
+    impact: entry?.impact ?? "",
+    references: entry?.references ?? "",
+    cwe: entry?.cwe ?? "",
   };
 }
 
 /** Badan POST/PUT. PUT mengganti seluruh entri, jadi semua isian selalu dikirim. */
 export function toCatalogInput(values: CatalogFormValues, source: string | null): CatalogInput {
-  const { title, severity, asset_types, description, remediation_recommendation, cve_id, cvss_vector, cvss_base_score } = values;
+  const { title, severity, asset_types, description, remediation_recommendation, impact, references, cwe, cve_id, cvss_vector, cvss_base_score } = values;
   const cve = normalizeCveId(cve_id);
   return {
     title,
@@ -57,6 +70,9 @@ export function toCatalogInput(values: CatalogFormValues, source: string | null)
     asset_types: ASSET_TYPES.filter((t) => asset_types.includes(t)),
     description: description ?? "",
     remediation_recommendation: remediation_recommendation ?? "",
+    impact: impact ?? "",
+    references: references ?? "",
+    cwe: normalizeCweId(cwe ?? "") ?? cwe?.trim() ?? "",
     ...(cve ? { cve_id: cve } : {}),
     ...(source ? { cvss_source: source } : {}),
     ...toCatalogCvssPayload({ cvss_vector, cvss_base_score }),

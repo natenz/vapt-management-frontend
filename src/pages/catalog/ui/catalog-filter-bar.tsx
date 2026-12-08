@@ -42,7 +42,7 @@ export function CatalogFilterBar({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SearchInput
           aria-label="Search vulnerability"
-          placeholder="Search title or recommendation..."
+          placeholder="Search title, CWE, or recommendation..."
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
           className="h-9 sm:w-80"

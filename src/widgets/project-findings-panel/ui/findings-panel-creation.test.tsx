@@ -140,6 +140,20 @@ it("memisahkan category dari judul finding dan mengirim severity serta skor CVSS
   expect(vi.mocked(createFinding).mock.calls[0]![1]).not.toHaveProperty("cvss_score");
 });
 
+it.each(["web", "network"])("memilih category mengisi impact, referensi, dan CWE yang masih kosong (asset %s)", (assetType) => {
+  const client = renderPanel("Analysis", "pentester", assetType);
+  client.setQueryData(["catalog", "approved"], [
+    { vulna_id: 9, title: "SSRF", severity: "High", status: "approved", impact: "Dampak katalog", references: "https://example.com", cwe: "CWE-918" },
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
+  fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Tulisan sendiri" } });
+  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
+  expect(screen.getByLabelText("Impact")).toHaveValue("Tulisan sendiri");
+  expect(screen.getByLabelText("References")).toHaveValue("https://example.com");
+  expect(screen.getByLabelText("CWE")).toHaveValue("CWE-918");
+});
+
 it.each([9, undefined])("menyimpan category saat edit dengan judul tetap terpisah (category awal %s)", async (categoryId) => {
   const { updateFinding } = await import("@/entities/finding");
   vi.mocked(updateFinding).mockResolvedValue({} as Awaited<ReturnType<typeof updateFinding>>);

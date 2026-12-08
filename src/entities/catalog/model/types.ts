@@ -1,7 +1,7 @@
-import { catalogSchema, type CatalogVulna, type NvdOption, type NvdResult } from "@/shared/api/schemas";
+import { catalogSchema, type CatalogImport, type CatalogVulna, type CweResult, type NvdOption, type NvdResult } from "@/shared/api/schemas";
 
 export { catalogSchema };
-export type { CatalogVulna, NvdOption, NvdResult };
+export type { CatalogImport, CatalogVulna, CweResult, NvdOption, NvdResult };
 
 export type CatalogStatus = "approved" | "pending" | "rejected";
 
@@ -18,4 +18,8 @@ export type CatalogInput = {
   /** BE mempertahankan isinya bila tidak dikirim; [] berarti semua tipe. */
   asset_types?: string[];
   remediation_recommendation?: string;
+  /** BE mempertahankan isinya bila tidak dikirim; "" mengosongkan. */
+  impact?: string;
+  references?: string;
+  cwe?: string;
 };

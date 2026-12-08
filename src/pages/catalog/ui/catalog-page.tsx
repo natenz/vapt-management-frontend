@@ -10,6 +10,7 @@ import {
   Plus,
   ShieldAlert,
   SlidersHorizontal,
+  Upload,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -26,7 +27,7 @@ import {
 } from "@/entities/catalog";
 import { SeverityChip, severityRank } from "@/entities/finding";
 import { useSession } from "@/entities/session";
-import { CatalogEntryDialog } from "@/features/manage-catalog";
+import { CatalogEntryDialog, ImportCatalogDialog } from "@/features/manage-catalog";
 import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -75,8 +76,9 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
         <span className="text-title-sm font-normal text-ink">
           {row.original.title}
         </span>
-        <span className="text-caption text-ink-muted">
-          {row.original.cve_id || "No CVE"}
+        <span className="flex flex-wrap gap-x-2 text-caption text-ink-muted">
+          <span>{row.original.cve_id || "No CVE"}</span>
+          {row.original.cwe ? <span>{row.original.cwe}</span> : null}
         </span>
       </span>
     ),
@@ -187,6 +189,7 @@ export function CatalogPage() {
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<CatalogVulna | null>(null);
+  const [importing, setImporting] = useState(false);
   const queryClient = useQueryClient();
   const user = useSession((s) => s.user);
   const role = user?.role?.role_name;
@@ -344,13 +347,20 @@ export function CatalogPage() {
         title="Catalog"
         action={
           canSubmit ? (
-            <Button
-              variant="solid"
-              leadingIcon={<Plus />}
-              onClick={() => setOpen(true)}
-            >
-              {canApprove ? "Add to catalog" : "Propose to catalog"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {canApprove ? (
+                <Button variant="outline" leadingIcon={<Upload />} onClick={() => setImporting(true)}>
+                  Import CSV
+                </Button>
+              ) : null}
+              <Button
+                variant="solid"
+                leadingIcon={<Plus />}
+                onClick={() => setOpen(true)}
+              >
+                {canApprove ? "Add to catalog" : "Propose to catalog"}
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -527,8 +537,17 @@ export function CatalogPage() {
           </section>
         </TabsContent>
       </Tabs>
+      {[...(approved.data ?? []), ...(pending.data ?? [])].some((c) => c.cwe) ? (
+        <p className="text-caption text-ink-muted">
+          Contains CWE content © 2006-2026 The MITRE Corporation.{" "}
+          <a href="https://cwe.mitre.org/about/termsofuse.html" target="_blank" rel="noreferrer" className="underline focus-ring">
+            CWE Terms of Use
+          </a>
+        </p>
+      ) : null}
 
       <CatalogEntryDialog open={open} onOpenChange={setOpen} proposing={canPropose} />
+      {importing ? <ImportCatalogDialog open onOpenChange={setImporting} /> : null}
       {editing ? (
         <CatalogEntryDialog key={editing.vulna_id} entry={editing} open onOpenChange={(next) => !next && setEditing(null)} />
       ) : null}

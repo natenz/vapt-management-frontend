@@ -109,7 +109,8 @@ export function matchesSearch(item: CatalogVulna, search: string): boolean {
   const title = item.title.toLocaleLowerCase("id");
   const rec = (item.remediation_recommendation ?? "").toLocaleLowerCase("id");
   const desc = (item.description ?? "").toLocaleLowerCase("id");
-  return title.includes(query) || rec.includes(query) || desc.includes(query);
+  const cwe = (item.cwe ?? "").toLocaleLowerCase("id");
+  return title.includes(query) || cwe.includes(query) || rec.includes(query) || desc.includes(query);
 }
 
 export function applyCatalogFilters(

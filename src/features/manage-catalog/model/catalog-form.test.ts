@@ -8,8 +8,9 @@ const V40 = "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N";
 const entry: CatalogVulna = {
   vulna_id: 1, title: "XSS", severity: "Medium", status: "approved", description: "d", remediation_recommendation: "r",
   cvss_score: 5.4, cvss_version: "3.1", cvss_vector: V31, cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov",
+  impact: "i", references: "ref", cwe: "CWE-79",
 };
-const values = { title: "XSS", severity: "Medium" as const, asset_types: [] as ("web" | "api" | "mobile" | "network")[], cve_id: "", cvss_vector: "", cvss_base_score: "", description: "", remediation_recommendation: "" };
+const values = { title: "XSS", severity: "Medium" as const, asset_types: [] as ("web" | "api" | "mobile" | "network")[], cve_id: "", cvss_vector: "", cvss_base_score: "", description: "", remediation_recommendation: "", impact: "", references: "", cwe: "" };
 
 describe("form katalog: ID CVE", () => {
   it("dirapikan jadi huruf besar tanpa spasi tepi", () => {
@@ -31,7 +32,7 @@ describe("form katalog: isian awal", () => {
 
   it("vector v3.x tidak membawa skor hitungan sebagai skor ketikan", () => {
     expect(catalogFormDefaults(entry)).toEqual({
-      title: "XSS", severity: "Medium", asset_types: [], cve_id: "CVE-2025-5628", cvss_vector: V31, cvss_base_score: "", description: "d", remediation_recommendation: "r",
+      title: "XSS", severity: "Medium", asset_types: [], cve_id: "CVE-2025-5628", cvss_vector: V31, cvss_base_score: "", description: "d", remediation_recommendation: "r", impact: "i", references: "ref", cwe: "CWE-79",
     });
   });
 
@@ -48,8 +49,8 @@ describe("form katalog: isian awal", () => {
 
 describe("form katalog: payload simpan", () => {
   it("mengirim seluruh isian karena PUT mengganti isi entri", () => {
-    expect(toCatalogInput({ ...values, description: "d", remediation_recommendation: "r", cve_id: " cve-2025-5628 ", cvss_vector: V31 }, "nvd@nist.gov")).toEqual({
-      title: "XSS", severity: "Medium", asset_types: [], description: "d", remediation_recommendation: "r", cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", cvss_vector: V31,
+    expect(toCatalogInput({ ...values, description: "d", remediation_recommendation: "r", impact: "i", references: "ref", cwe: "CWE-79", cve_id: " cve-2025-5628 ", cvss_vector: V31 }, "nvd@nist.gov")).toEqual({
+      title: "XSS", severity: "Medium", asset_types: [], description: "d", remediation_recommendation: "r", impact: "i", references: "ref", cwe: "CWE-79", cve_id: "CVE-2025-5628", cvss_source: "nvd@nist.gov", cvss_vector: V31,
     });
   });
 

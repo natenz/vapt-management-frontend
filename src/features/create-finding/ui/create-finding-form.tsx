@@ -148,7 +148,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             )}
           </Field>
           {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-          <Field label="Category" helper={`Choose a category from the catalog. Severity, CVSS, description, and recommendation fill in automatically and you can change them. Enter the finding title separately.${assetKind ? ` Showing: entries for ${CATALOG_TYPE_LABEL[assetKind]} and all types.` : ""}`}>
+          <Field label="Category" helper={`Choose a category from the catalog. Severity, CVSS, and the text fields fill in automatically and you can change them. Enter the finding title separately.${assetKind ? ` Showing: entries for ${CATALOG_TYPE_LABEL[assetKind]} and all types.` : ""}`}>
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("catalog_vulna_id", { onChange: (event) => {
                 const selected = approvedCatalog.find((item) => String(item.vulna_id) === event.target.value);
@@ -157,10 +157,18 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 const cvss = catalogCvssFormValues(selected);
                 setValue("cvss_vector", cvss.cvss_vector, { shouldValidate: true });
                 setValue("cvss_base_score", cvss.cvss_base_score, { shouldValidate: true });
-                // Deskripsi dan rekomendasi katalog jadi salinan di temuan, hanya untuk kolom yang masih kosong.
+                // Teks katalog jadi salinan di temuan, hanya untuk kolom yang masih kosong.
                 if (detailed) {
-                  if (!getValues("description")?.trim() && selected.description) setValue("description", selected.description);
-                  if (!getValues("recommendation")?.trim() && selected.remediation_recommendation) setValue("recommendation", selected.remediation_recommendation);
+                  const fromCatalog = [
+                    ["description", selected.description],
+                    ["recommendation", selected.remediation_recommendation],
+                    ["impact", selected.impact],
+                    ["references", selected.references],
+                    ["cwe", selected.cwe],
+                  ] as const;
+                  for (const [field, text] of fromCatalog) {
+                    if (text && !getValues(field)?.trim()) setValue(field, text);
+                  }
                 }
               } })}>
                 <option value="">No category</option>

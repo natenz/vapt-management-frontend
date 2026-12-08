@@ -6,8 +6,10 @@ import { useForm } from "react-hook-form";
 import {
   CATALOG_TYPE_LABEL,
   createCatalog,
+  getCweStatus,
   getNvdStatus,
   lookupCve,
+  lookupCwe,
   nvdSourceLabel,
   updateCatalog,
   type CatalogVulna,
@@ -25,10 +27,12 @@ import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
 import {
   CVE_FORMAT_MESSAGE,
+  CWE_FORMAT_MESSAGE,
   catalogFormDefaults,
   catalogFormSchema,
   isCveId,
   normalizeCveId,
+  normalizeCweId,
   toCatalogInput,
   type CatalogFormValues,
 } from "../model/catalog-form";
@@ -56,7 +60,7 @@ type Props = {
   proposing?: boolean;
 };
 
-/** Tambah, ajukan, atau edit entri katalog, dengan pengambilan CVSS dari NVD berdasarkan ID CVE. */
+/** Tambah, ajukan, atau edit entri katalog; teks bisa diisi dari CWE dan CVSS diambil dari NVD. */
 export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = false }: Props) {
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<string | null>(null);
@@ -75,12 +79,19 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const status = useQuery({ queryKey: ["nvd-status"], queryFn: getNvdStatus, enabled: open, retry: false, staleTime: 5 * 60_000 });
   const nvdEnabled = status.data?.enabled === true;
   const lookup = useMutation({ mutationFn: (id: string) => lookupCve(id) });
+  const cweStatus = useQuery({ queryKey: ["cwe-status"], queryFn: getCweStatus, enabled: open, retry: false, staleTime: 5 * 60_000 });
+  const cweEnabled = cweStatus.data?.enabled === true;
+  const cweLookup = useMutation({ mutationFn: (id: string) => lookupCwe(id) });
 
   const cve = watch("cve_id") ?? "";
   const vector = watch("cvss_vector") ?? "";
   const score = watch("cvss_base_score") ?? "";
   const severity = watch("severity");
   const description = watch("description") ?? "";
+  const cwe = watch("cwe") ?? "";
+  // Pesan hanya berlaku untuk CWE yang sedang tertulis.
+  const filled = cweLookup.data?.cwe === normalizeCweId(cwe) ? cweLookup.data : undefined;
+  const cweError = cweLookup.error && cweLookup.variables === normalizeCweId(cwe) ? cweLookup.error.message : undefined;
 
   // Hasil hanya berlaku untuk CVE yang sedang tertulis; jawaban untuk ID lama diabaikan.
   const result = lookup.data?.cve_id === normalizeCveId(cve) ? lookup.data : undefined;
@@ -116,6 +127,33 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
     });
   };
 
+  const runCweLookup = () => {
+    const id = normalizeCweId(getValues("cwe") ?? "");
+    if (!id) {
+      setError("cwe", { message: CWE_FORMAT_MESSAGE });
+      return;
+    }
+    clearErrors("cwe");
+    setValue("cwe", id, change);
+    cweLookup.mutate(id, {
+      onSuccess: (res) => {
+        const now = getValues();
+        if (normalizeCweId(now.cwe ?? "") !== res.cwe) return;
+        // Tulisan sendiri tidak ditimpa: hanya kolom yang masih kosong.
+        const texts = [
+          ["title", res.title],
+          ["description", res.description],
+          ["impact", res.impact],
+          ["remediation_recommendation", res.recommendation],
+          ["references", res.references],
+        ] as const;
+        for (const [field, text] of texts) {
+          if (text && !now[field]?.trim()) setValue(field, text, change);
+        }
+      },
+    });
+  };
+
   const save = useMutation({
     mutationFn: (values: CatalogFormValues) => {
       const body = toCatalogInput(values, matchNvdSource(values, { result: lookup.data, stored: entry, picked })?.source ?? null);
@@ -128,6 +166,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
         reset(catalogFormDefaults());
         setPicked(null);
         lookup.reset();
+        cweLookup.reset();
       }
       onOpenChange(false);
     },
@@ -165,6 +204,38 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
               </div>
               <p className="text-caption text-ink-muted">Leave empty if it applies to all types.</p>
             </fieldset>
+            <Field label="CWE ID (optional)" helper="Fill from CWE copies the weakness text into the fields that are still empty." error={errors.cwe?.message}>
+              {(f) => (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    {...f}
+                    {...register("cwe", { onChange: () => clearErrors("cwe") })}
+                    className="min-w-0 font-mono sm:flex-1"
+                    spellCheck={false}
+                    autoComplete="off"
+                    placeholder="CWE-89"
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || !cweEnabled) return;
+                      e.preventDefault();
+                      runCweLookup();
+                    }}
+                  />
+                  {cweEnabled ? (
+                    <Button type="button" variant="outline" leadingIcon={<Download />} loading={cweLookup.isPending} onClick={runCweLookup}>
+                      Fill from CWE
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+            </Field>
+            {cweError ? <Alert tone="error" compact title={cweError} /> : null}
+            {filled ? (
+              <p role="status" className="text-caption text-ink-secondary">
+                {filled.stale
+                  ? `CWE cannot be reached. Filled from the copy of ${fmtDate(filled.fetched_at)}.`
+                  : `Filled from ${filled.cwe}. Fields you had already written were kept.`}
+              </p>
+            ) : null}
             <Field label="CVE ID (optional)" helper="Leave empty for general findings without a CVE." error={errors.cve_id?.message}>
               {(f) => (
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -244,7 +315,9 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
               )}
             </Field>
             <Field label="Description">{(f) => <Textarea {...f} {...register("description")} />}</Field>
+            <Field label="Impact" error={errors.impact?.message}>{(f) => <Textarea {...f} {...register("impact")} />}</Field>
             <Field label="Remediation recommendation">{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>
+            <Field label="References" error={errors.references?.message}>{(f) => <Textarea {...f} {...register("references")} />}</Field>
           </FieldGroup>
           {save.error ? (
             <Alert tone="error" title="Could not save" compact>

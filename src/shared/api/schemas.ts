@@ -169,6 +169,10 @@ export const catalogSchema = z.object({
   /** Tipe asset yang berlaku untuk entri; kosong berarti semua tipe. */
   asset_types: z.array(z.string()).optional().nullable(),
   remediation_recommendation: z.string().optional().nullable(),
+  /** Disalin ke kolom temuan yang sama saat category dipilih. */
+  impact: z.string().optional().nullable(),
+  references: z.string().optional().nullable(),
+  cwe: z.string().optional().nullable(),
   status: z.enum(["approved", "pending", "rejected"]).optional().default("approved"),
   created_by: z.number().optional().nullable(),
   reviewed_by: z.number().optional().nullable(),
@@ -200,6 +204,45 @@ export const nvdResultSchema = z.object({
   stale: z.boolean(),
 });
 export type NvdResult = z.infer<typeof nvdResultSchema>;
+
+export const cweStatusSchema = z.object({ enabled: z.boolean() });
+
+/** Teks satu kelemahan CWE yang sudah disiapkan BE untuk kolom katalog. */
+export const cweResultSchema = z.object({
+  cwe: z.string(),
+  title: z.string(),
+  description: z.string(),
+  impact: z.string(),
+  recommendation: z.string(),
+  references: z.string(),
+  fetched_at: z.string(),
+  from_cache: z.boolean(),
+  /** MITRE tidak bisa ditanya, yang dikirim salinan lama. */
+  stale: z.boolean(),
+});
+export type CweResult = z.infer<typeof cweResultSchema>;
+
+/** Hasil impor CSV katalog: nasib tiap baris, dan jumlah yang tersimpan bila bukan pratinjau. */
+export const catalogImportSchema = z.object({
+  dry_run: z.boolean(),
+  new: z.number(),
+  duplicate: z.number(),
+  invalid: z.number(),
+  imported: z.number(),
+  rows: z.array(
+    z.object({
+      row: z.number(),
+      title: z.string(),
+      severity: z.string(),
+      asset_types: z.array(z.string()),
+      cwe: z.string(),
+      result: z.enum(["new", "duplicate", "invalid"]),
+      reason: z.string().optional(),
+      warnings: z.array(z.string()),
+    }),
+  ),
+});
+export type CatalogImport = z.infer<typeof catalogImportSchema>;
 
 export const nvdStatusSchema = z.object({ enabled: z.boolean() });
 

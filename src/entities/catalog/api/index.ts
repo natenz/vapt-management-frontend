@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiRequest } from "@/shared/api";
-import { nvdResultSchema, nvdStatusSchema } from "@/shared/api/schemas";
+import { catalogImportSchema, cweResultSchema, cweStatusSchema, nvdResultSchema, nvdStatusSchema } from "@/shared/api/schemas";
 import { catalogSchema, type CatalogInput, type CatalogStatus, type CatalogVulna } from "../model/types";
 
 /** BE membatasi 100 entri per halaman, jadi semua halaman diambil: daftar pilihan tidak boleh terpotong diam-diam. */
@@ -24,6 +24,18 @@ export const reviewCatalog = async (id: number, status: "approved" | "rejected")
   (await apiRequest(`/catalog-vulnas/${id}/review`, { method: "PATCH", body: { status } }, catalogSchema)).data;
 
 export const getNvdStatus = async () => (await apiRequest("/nvd/status", { method: "GET" }, nvdStatusSchema)).data;
+
+/** `dryRun` hanya menilai berkas; tanpa itu baris yang baru disimpan sebagai entri disetujui. */
+export const importCatalog = async (file: File, dryRun: boolean) => {
+  const body = new FormData();
+  body.append("file", file);
+  return (await apiRequest("/catalog-vulnas/import", { method: "POST", body, query: { dry_run: dryRun ? 1 : undefined } }, catalogImportSchema)).data;
+};
+
+export const getCweStatus = async () => (await apiRequest("/cwe/status", { method: "GET" }, cweStatusSchema)).data;
+
+export const lookupCwe = async (cweId: string) =>
+  (await apiRequest(`/cwe/weaknesses/${encodeURIComponent(cweId)}`, { method: "GET" }, cweResultSchema)).data;
 
 export const lookupCve = async (cveId: string) =>
   (await apiRequest(`/nvd/cves/${encodeURIComponent(cveId)}`, { method: "GET" }, nvdResultSchema)).data;
