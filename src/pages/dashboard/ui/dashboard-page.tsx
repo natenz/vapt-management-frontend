@@ -62,7 +62,6 @@ const VIEWS: Record<string, RoleView> = {
     next: { ...RUNNING, Draft: "Complete the template, then kick off to the PM", Scoping: "PM is preparing assets and pentesters" },
   },
 };
-VIEWS.super_admin = VIEWS.tech_lead!;
 
 const OPEN = ["open"];
 
@@ -146,8 +145,10 @@ export function DashboardPage() {
   const user = useSession((s) => s.user);
   const role = user?.role?.role_name ?? "";
   const view = VIEWS[role] ?? VIEWS.tech_lead!;
-  // Key sama dengan halaman /projects (listAllProjects menangani paging BE > 100 proyek)
-  const projects = useQuery({ queryKey: ["projects", "all"], queryFn: listAllProjects });
+  const isSuperAdmin = role === "super_admin";
+  // Key sama dengan halaman /projects (listAllProjects menangani paging BE > 100 proyek).
+  // Super Admin tidak punya akses proyek, jadi tidak diminta.
+  const projects = useQuery({ queryKey: ["projects", "all"], queryFn: listAllProjects, enabled: !isSuperAdmin });
 
   const active = (projects.data?.data ?? [])
     .filter((p) => p.status?.status_name !== "Done")
@@ -155,14 +156,13 @@ export function DashboardPage() {
   const turn = active.filter((p) => view.turn.includes(p.status?.status_name ?? ""));
   const watch = active.filter((p) => !view.turn.includes(p.status?.status_name ?? ""));
 
-  const isSuperAdmin = role === "super_admin";
   const isTechLead = role === "tech_lead";
   const isTlView = isTechLead || isSuperAdmin;
   const isPentester = role === "pentester";
   const isWriter = role === "technical_writer";
   const isPm = role === "project_manager";
 
-  // Data tambahan Tech Lead. Super Admin mengambil datanya sendiri lewat useSuperAdminData.
+  // Data tambahan Tech Lead.
   const users = useQuery({
     queryKey: ["users", "all"],
     queryFn: () => listUsers(),
@@ -221,14 +221,9 @@ export function DashboardPage() {
         description={`Hello ${name}${isRole(role) ? ` (${ROLE_LABEL[role]})` : ""}.`}
         action={
           isSuperAdmin ? (
-            <div className="flex items-center gap-2">
-              <Button asChild variant="outline" leadingIcon={<UserPlus />}>
-                <Link to="/users">Add User</Link>
-              </Button>
-              <Button asChild variant="solid" leadingIcon={<Plus />}>
-                <Link to="/projects/new">Create Project</Link>
-              </Button>
-            </div>
+            <Button asChild variant="solid" leadingIcon={<UserPlus />}>
+              <Link to="/users">Add User</Link>
+            </Button>
           ) : isTechLead ? (
             <Button asChild variant="solid" leadingIcon={<Plus />}>
               <Link to="/projects/new">Create Project Template</Link>
@@ -255,7 +250,7 @@ export function DashboardPage() {
       {projects.error ? <Alert tone="error" title="Could not load projects">{projects.error.message}</Alert> : null}
 
       {isSuperAdmin ? (
-        <SuperAdminDashboard projects={projects.data?.data ?? []} isLoading={projects.isLoading} />
+        <SuperAdminDashboard />
       ) : isTechLead ? (
         <TechLeadDashboard
           projects={projects.data?.data ?? []}

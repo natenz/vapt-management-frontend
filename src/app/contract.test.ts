@@ -27,10 +27,16 @@ run("kontrak FE <-> BE", () => {
     }
   });
 
-  it("superadmin: user, role, status, catalog, semua proyek", async () => {
+  it("superadmin: hanya user dan role", async () => {
     await as("superadmin", "ChangeMe123!");
     expect((await listUsers()).length).toBeGreaterThanOrEqual(8);
     expect((await listRoles()).length).toBeGreaterThanOrEqual(5);
+    await expect(listProjects({ limit: 100 })).rejects.toMatchObject({ status: 403 });
+    await expect(listCatalog()).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("tech lead: status, catalog, semua proyek", async () => {
+    await as("techlead");
     expect((await listStatuses()).map((s) => s.status_name)).toContain("Assessment");
     expect((await listCatalog()).length).toBeGreaterThanOrEqual(8);
     const { data } = await listProjects({ limit: 100 });
@@ -49,7 +55,7 @@ run("kontrak FE <-> BE", () => {
   });
 
   it("pentester hanya melihat proyek miliknya", async () => {
-    await as("superadmin", "ChangeMe123!");
+    await as("techlead");
     const all = (await listProjects({ limit: 100 })).data.length;
     await as("pentester.budi");
     const mine = (await listProjects({ limit: 100 })).data.length;

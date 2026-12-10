@@ -211,11 +211,11 @@ export function riskiestProjects(reports: readonly ProjectReport[], limit = 5): 
 export const TEAM_ROLES = ["pentester", "technical_writer", "project_manager"] as const;
 const ROLE_ORDER = ["super_admin", "tech_lead", "project_manager", "pentester", "technical_writer"];
 
-export function roleComposition(users: readonly User[]): { role: string; count: number }[] {
-  const counts = new Map<string, number>();
+/** Jumlah orang per role; yang punya dua role dihitung di keduanya. Role di `roleNames` tanpa orang tetap muncul. */
+export function roleComposition(users: readonly User[], roleNames: readonly string[] = []): { role: string; count: number }[] {
+  const counts = new Map<string, number>(roleNames.map((r) => [r, 0]));
   for (const u of users) {
-    const r = u.role?.role_name ?? "other";
-    counts.set(r, (counts.get(r) ?? 0) + 1);
+    for (const r of roleNamesOf(u)) counts.set(r, (counts.get(r) ?? 0) + 1);
   }
   return [...counts.entries()]
     .map(([role, count]) => ({ role, count }))

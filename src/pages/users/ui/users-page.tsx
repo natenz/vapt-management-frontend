@@ -66,7 +66,7 @@ import {
 import { UsersFilterBar } from "./users-filter-bar";
 
 const DEFAULT_ROLES: RoleDetail[] = [
-  { role_id: 1, role_name: "super_admin", description: "Can manage everything in the system, including users" },
+  { role_id: 1, role_name: "super_admin", description: "Manage users, roles, and permissions" },
   { role_id: 2, role_name: "tech_lead", description: "Creates project templates, sets mandays limits, and approves catalog entries" },
   { role_id: 3, role_name: "project_manager", description: "Fills in assets and schedules, then follows the project until the client finishes fixing" },
   { role_id: 4, role_name: "pentester", description: "Records security findings and retests them after fixes" },

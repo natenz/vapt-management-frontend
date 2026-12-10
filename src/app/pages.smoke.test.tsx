@@ -95,22 +95,25 @@ beforeAll(() => {
 describe("Router Pages Smoke Tests", () => {
   let queryClient: QueryClient;
 
-  beforeEach(() => {
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
-    });
+  const signInAs = (role: string) =>
     useSession.getState().setSession({
       access_token: "smoke-test-token",
       expires_at: new Date(Date.now() + 86400000).toISOString(),
       user: {
         sys_user_id: 1,
-        username: "superadmin",
-        email: "superadmin@vapt.local",
+        username: "smoke",
+        email: "smoke@vapt.local",
         role_id: 1,
-        role: { role_id: 1, role_name: "super_admin" },
-        profile: { user_id: 1, full_name: "Super Admin" },
+        role: { role_id: 1, role_name: role },
+        profile: { user_id: 1, full_name: "Smoke User" },
       },
     });
+
+  beforeEach(() => {
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+    });
+    signInAs("tech_lead");
   });
 
   const smokeTestRoutes = [
@@ -121,15 +124,15 @@ describe("Router Pages Smoke Tests", () => {
     { path: "/projects/1/assets", label: "Project Assets" },
     { path: "/projects/1/schedule", label: "Project Schedule" },
     { path: "/projects/1/findings", label: "Project Findings" },
-    { path: "/projects/1/findings/new", label: "New Finding" },
+    { path: "/projects/1/findings/new", label: "New Finding", role: "pentester" },
     { path: "/projects/1/report", label: "Project Report" },
     { path: "/resources", label: "Resources" },
     { path: "/calendar", label: "Calendar" },
     { path: "/calendar?tab=libur", label: "Calendar holidays" },
     { path: "/reports", label: "Reports Index" },
     { path: "/catalog", label: "Catalog" },
-    { path: "/users", label: "Users" },
-    { path: "/roles", label: "Roles" },
+    { path: "/users", label: "Users", role: "super_admin" },
+    { path: "/roles", label: "Roles", role: "super_admin" },
     { path: "/account", label: "Account" },
   ];
 
@@ -157,8 +160,23 @@ describe("Router Pages Smoke Tests", () => {
     expect(screen.getByRole("button", { name: "Download DOCX" })).toBeInTheDocument();
   });
 
-  for (const { path, label } of smokeTestRoutes) {
+  it.each(["/projects", "/projects/new", "/projects/1", "/projects/1/report", "/resources", "/calendar", "/reports", "/catalog"])(
+    "Super Admin tidak bisa membuka %s",
+    async (path) => {
+      signInAs("super_admin");
+      const router = createMemoryRouter(routes, { initialEntries: [path] });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+      expect(await screen.findByText("You do not have access to this page")).toBeInTheDocument();
+    },
+  );
+
+  for (const { path, label, role } of smokeTestRoutes) {
     it(`merender rute ${path} (${label}) tanpa crash`, async () => {
+      if (role) signInAs(role);
       const router = createMemoryRouter(routes, { initialEntries: [path] });
       const { container } = render(
         <QueryClientProvider client={queryClient}>

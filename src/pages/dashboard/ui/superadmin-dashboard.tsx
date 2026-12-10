@@ -1,141 +1,86 @@
 /**
- * Dashboard Superadmin — bento box lintas modul: proyek & siklus, temuan &
- * risiko, tim & mandays, katalog & aktivitas. Halaman ini hanya menyusun
- * grid; angka dihitung di `model/superadmin-metrics`, data di `use-superadmin-data`.
+ * Dashboard Superadmin: ringkasan akun dan role. Superadmin hanya mengurus user dan hak akses
+ * (keputusan 10 Des 2026), jadi tidak ada data proyek, temuan, atau katalog di sini.
  */
-import { BookCheck, FolderKanban, ShieldAlert, Users } from "lucide-react";
-import { useMemo } from "react";
-import type { Project } from "@/entities/project";
-import { BentoGrid } from "@/shared/ui/bento-grid";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Lock, Users, UsersRound } from "lucide-react";
+import { Link } from "react-router";
+import { listRoles, listUsers, RoleBadge, roleNamesOf } from "@/entities/user";
+import { BentoCard } from "@/shared/ui/bento-grid";
+import { Button } from "@/shared/ui/button";
 import { SummaryTile } from "@/shared/ui/summary-tile";
-import {
-  catalogStats,
-  findingTotals,
-  monthlyTrend,
-  projectKpis,
-  recentActivity,
-  riskiestProjects,
-  roleComposition,
-  stageFunnel,
-  teamMandays,
-  upcomingDeadlines,
-} from "../model/superadmin-metrics";
-import { useSuperAdminData } from "../model/use-superadmin-data";
-import { ActivityCard, CatalogCard, ShortcutsCard } from "./superadmin/catalog-activity-cards";
-import { FindingStatusCard, RiskiestProjectsCard, SeverityCard } from "./superadmin/finding-cards";
-import { DeadlineCard, ProjectTrendCard, StageFunnelCard } from "./superadmin/project-cards";
-import { PentesterMandaysCard, RoleCompositionCard } from "./superadmin/team-cards";
+import { roleComposition } from "../model/superadmin-metrics";
+import { CardEmpty, CardError, CardSkeleton } from "./superadmin/card-states";
 
-interface SuperAdminDashboardProps {
-  projects: readonly Project[];
-  isLoading: boolean;
-}
-
-export function SuperAdminDashboard({ projects, isLoading }: SuperAdminDashboardProps) {
-  const data = useSuperAdminData(projects);
-  const users = data.users.data ?? [];
-
-  const kpis = useMemo(() => projectKpis(projects), [projects]);
-  const trend = useMemo(() => monthlyTrend(projects, 12), [projects]);
-  const funnel = useMemo(() => stageFunnel(projects, data.statuses.data), [projects, data.statuses.data]);
-  const deadlines = useMemo(() => upcomingDeadlines(projects, 6), [projects]);
-  const totals = useMemo(() => findingTotals(data.reports.data), [data.reports.data]);
-  const risky = useMemo(() => riskiestProjects(data.reports.data, 5), [data.reports.data]);
-  const roles = useMemo(() => roleComposition(users), [users]);
-  const cap = useMemo(() => teamMandays(users, data.load.data ?? {}), [users, data.load.data]);
-  const catalog = useMemo(
-    () => catalogStats(data.catalog.approved, data.catalog.pending, data.catalog.rejected),
-    [data.catalog.approved, data.catalog.pending, data.catalog.rejected],
-  );
-  const activity = useMemo(
-    () => recentActivity(data.activity.logsByProject, projects, 10),
-    [data.activity.logsByProject, projects],
-  );
-
-  const reportsLoading = isLoading || data.reports.isLoading;
-  const usersLoading = data.users.isLoading;
-  const pendingQueue = useMemo(
-    () => [...data.catalog.pending].sort((a, b) => b.vulna_id - a.vulna_id),
-    [data.catalog.pending],
-  );
+export function SuperAdminDashboard() {
+  const users = useQuery({ queryKey: ["users", "all"], queryFn: () => listUsers() });
+  const roles = useQuery({ queryKey: ["roles"], queryFn: listRoles });
+  const people = users.data ?? [];
+  const rows = roleComposition(people, (roles.data ?? []).map((r) => r.role_name));
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  const error = users.error ?? roles.error;
 
   return (
     <div className="flex flex-col gap-5" data-slot="superadmin-dashboard">
-      {/* Baris KPI */}
-      <section
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-        aria-label="System Executive Summary"
-      >
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Account Summary">
         <SummaryTile
-          label="Active Projects"
-          value={isLoading ? null : kpis.active}
-          unit="Projects"
-          icon={<FolderKanban />}
-          fill="brand"
-          loading={isLoading}
-        />
-        <SummaryTile
-          label="Open Findings"
-          value={reportsLoading ? null : totals.open}
-          unit="Findings"
-          icon={<ShieldAlert />}
-          loading={reportsLoading}
-        />
-        <SummaryTile
-          label="Team Members"
-          value={usersLoading ? null : cap.team}
-          unit="People"
+          label="Users"
+          value={users.data ? people.length : null}
+          unit="Accounts"
           icon={<Users />}
-          loading={usersLoading}
+          fill="brand"
+          loading={users.isLoading}
         />
         <SummaryTile
-          label="Catalog Queue"
-          value={data.catalog.isLoading ? null : catalog.pending}
-          unit="Submissions"
-          icon={<BookCheck />}
-          loading={data.catalog.isLoading}
+          label="Roles"
+          value={roles.data ? roles.data.length : null}
+          unit="Roles"
+          icon={<Lock />}
+          loading={roles.isLoading}
+        />
+        <SummaryTile
+          label="With 2+ Roles"
+          value={users.data ? people.filter((u) => roleNamesOf(u).length > 1).length : null}
+          unit="People"
+          icon={<UsersRound />}
+          loading={users.isLoading}
         />
       </section>
 
-      <BentoGrid aria-label="Superadmin dashboard grid">
-        {/* Proyek & temuan */}
-        <ProjectTrendCard data={trend} isLoading={isLoading} />
-        <SeverityCard totals={totals} isLoading={reportsLoading} failed={data.reports.failed} />
-
-        <StageFunnelCard stages={funnel} isLoading={isLoading} />
-        <RiskiestProjectsCard rows={risky} isLoading={reportsLoading} failed={data.reports.failed} />
-
-        {/* Tim & penanganan */}
-        <PentesterMandaysCard
-          data={cap}
-          isLoading={usersLoading || data.load.isLoading}
-          error={data.load.error}
-        />
-        <RoleCompositionCard
-          rows={roles}
-          total={users.length}
-          isLoading={usersLoading}
-          error={data.users.error}
-        />
-        <FindingStatusCard totals={totals} isLoading={reportsLoading} failed={data.reports.failed} />
-
-        {/* Tenggat & aktivitas */}
-        <DeadlineCard rows={deadlines} isLoading={isLoading} />
-        <ActivityCard
-          items={activity}
-          isLoading={isLoading || data.activity.isLoading}
-          failed={data.activity.failed}
-        />
-
-        {/* Katalog & pintasan */}
-        <CatalogCard
-          stats={catalog}
-          queue={pendingQueue}
-          isLoading={data.catalog.isLoading}
-          error={data.catalog.error}
-        />
-        <ShortcutsCard />
-      </BentoGrid>
+      <BentoCard
+        role="region"
+        aria-label="Users by role"
+        title="Users by role"
+        description="Someone with two roles is counted in both."
+        icon={<UsersRound />}
+        action={
+          <Button asChild variant="link" trailingIcon={<ArrowRight />} className="h-auto p-0 text-xs">
+            <Link to="/users">Manage users</Link>
+          </Button>
+        }
+      >
+        {error ? (
+          <CardError title="Could not load users" error={error} />
+        ) : users.isLoading || roles.isLoading ? (
+          <CardSkeleton rows={5} />
+        ) : rows.length === 0 ? (
+          <CardEmpty>No users yet.</CardEmpty>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {rows.map((r) => (
+              <li key={r.role} className="flex flex-col gap-1.5">
+                <span className="flex items-center justify-between gap-2">
+                  <RoleBadge role={r.role} />
+                  <span className="text-body-sm text-ink tabular-nums">{r.count}</span>
+                </span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-surface-subtle" aria-hidden>
+                  <span className="block h-full rounded-full bg-ink-muted" style={{ width: `${(r.count / max) * 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </BentoCard>
     </div>
   );
 }

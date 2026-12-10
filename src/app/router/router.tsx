@@ -20,6 +20,7 @@ import { ProjectsPage } from "@/pages/projects";
 import { ReportPage, ReportsIndexPage } from "@/pages/reports";
 import { ResourcesPage } from "@/pages/resources";
 import { RolesPage, UsersPage } from "@/pages/users";
+import { WORK_ROLES } from "@/shared/config/roles";
 
 export const routes: RouteObject[] = [
   {
@@ -38,18 +39,29 @@ export const routes: RouteObject[] = [
     ),
     children: [
       { path: "/dashboard", element: <DashboardPage /> },
-      { path: "/projects", element: <ProjectsPage /> },
+      {
+        path: "/projects",
+        element: (
+          <RequireAuth roles={WORK_ROLES}>
+            <ProjectsPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: "/projects/new",
         element: (
-          <RequireAuth roles={["tech_lead", "super_admin"]}>
+          <RequireAuth roles={["tech_lead"]}>
             <ProjectNewPage />
           </RequireAuth>
         ),
       },
       {
         path: "/projects/:projectId",
-        element: <ProjectLayout />,
+        element: (
+          <RequireAuth roles={WORK_ROLES}>
+            <ProjectLayout />
+          </RequireAuth>
+        ),
         children: [
           { index: true, element: <ProjectSummaryTab /> },
           { path: "assets", element: <ProjectAssetsTab /> },
@@ -62,7 +74,7 @@ export const routes: RouteObject[] = [
       {
         path: "/projects/:projectId/findings/new",
         element: (
-          <RequireAuth roles={["pentester", "super_admin"]}>
+          <RequireAuth roles={["pentester"]}>
             <FindingFormPage />
           </RequireAuth>
         ),
@@ -71,7 +83,7 @@ export const routes: RouteObject[] = [
       {
         path: "/resources",
         element: (
-          <RequireAuth roles={["tech_lead", "super_admin"]}>
+          <RequireAuth roles={["tech_lead"]}>
             <ResourcesPage />
           </RequireAuth>
         ),
@@ -79,13 +91,27 @@ export const routes: RouteObject[] = [
       {
         path: "/calendar",
         element: (
-          <RequireAuth roles={["super_admin", "tech_lead", "project_manager", "pentester"]}>
+          <RequireAuth roles={["tech_lead", "project_manager", "pentester"]}>
             <CalendarPage />
           </RequireAuth>
         ),
       },
-      { path: "/reports", element: <ReportsIndexPage /> },
-      { path: "/catalog", element: <CatalogPage /> },
+      {
+        path: "/reports",
+        element: (
+          <RequireAuth roles={WORK_ROLES}>
+            <ReportsIndexPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "/catalog",
+        element: (
+          <RequireAuth roles={WORK_ROLES}>
+            <CatalogPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: "/users",
         element: (

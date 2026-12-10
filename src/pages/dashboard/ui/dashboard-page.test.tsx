@@ -22,6 +22,11 @@ const projectsResponse = {
 };
 const api = vi.hoisted(() => ({
   getReport: vi.fn(),
+  projectsRequested: vi.fn(),
+  listUsers: vi.fn(async (): Promise<unknown[]> => [
+    { sys_user_id: 5, username: "pentester.budi", role: { role_name: "pentester" }, profile: { full_name: "Budi Santoso" } },
+    { sys_user_id: 3, username: "pm.andi", role: { role_name: "project_manager" }, profile: { full_name: "Andi PM" } },
+  ]),
   getExposure: vi.fn(async () => ({
     total: 7,
     by_severity: { High: 7 },
@@ -32,7 +37,10 @@ const api = vi.hoisted(() => ({
 vi.mock("@/entities/project", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/project")>()),
   listProjects: async () => projectsResponse,
-  listAllProjects: async () => projectsResponse,
+  listAllProjects: async () => {
+    api.projectsRequested();
+    return projectsResponse;
+  },
   listActiveProjectDetails: async () => [],
   getProject: async (id: number) => ({
     ...projectsResponse.data.find((x) => x.project_id === id)!,
@@ -52,10 +60,12 @@ vi.mock("@/entities/project", async (importOriginal) => ({
 
 vi.mock("@/entities/user", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/user")>()),
-  listUsers: async () => [
-    { sys_user_id: 5, username: "pentester.budi", role: { role_name: "pentester" }, profile: { full_name: "Budi Santoso" } },
-    { sys_user_id: 3, username: "pm.andi", role: { role_name: "project_manager" }, profile: { full_name: "Andi PM" } },
-  ],
+  listUsers: api.listUsers,
+  listRoles: async () =>
+    ["super_admin", "tech_lead", "project_manager", "pentester", "technical_writer"].map((role_name, i) => ({
+      role_id: i + 1,
+      role_name,
+    })),
 }));
 
 vi.mock("@/entities/catalog", async (importOriginal) => ({
@@ -206,46 +216,43 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: /^Report$/ })).toHaveAttribute("href", "/reports");
   });
 
-  it("super admin: bento lintas modul (proyek, findings, tim, catalog, aktivitas)", async () => {
+  it("super admin: hanya ringkasan akun dan role, tanpa data proyek", async () => {
+    api.projectsRequested.mockClear();
     api.getReport.mockReset();
-    api.getReport.mockImplementation(async (id: number) => {
-      // Satu report gagal tidak boleh menjatuhkan kartu lain
-      if (id === 2) throw new Error("gagal");
-      const project = projectsResponse.data.find((x) => x.project_id === id)!;
-      return {
-        generated_at: "",
-        project,
-        assets: [],
-        summary: { total_findings: 1 },
-        findings: [{ vulna_id: id, custom_title: "SQLi", severity: "Critical", status: "open" }],
-      };
-    });
+    api.getExposure.mockClear();
+    api.listUsers.mockResolvedValueOnce([
+      { sys_user_id: 1, username: "root", role: { role_name: "super_admin" } },
+      {
+        sys_user_id: 5,
+        username: "dimas",
+        role: { role_name: "pentester" },
+        roles: [{ role_name: "pentester" }, { role_name: "technical_writer" }],
+      },
+    ]);
     await mount("super_admin");
-    expect(await screen.findByRole("region", { name: "System Executive Summary" })).toBeInTheDocument();
-    for (const name of [
-      "Project Trend",
-      "Open Findings by Severity",
-      "Project Stage Cycle",
-      "Riskiest Projects",
-      "Pentester Mandays",
-      "User Composition",
-      "Findings Handling Status",
-      "Nearest Deadlines",
-      "Recent Activity",
-      "Vulnerability Catalog",
-      "Administration Shortcuts",
-    ]) {
-      expect(screen.getByRole("region", { name })).toBeInTheDocument();
-    }
-    // Report hanya untuk proyek Assessment ke atas (ketiganya), proyek gagal ditandai
-    await waitFor(() => expect(api.getReport).toHaveBeenCalledTimes(3));
-    const risky = screen.getByRole("region", { name: "Riskiest Projects" });
-    expect(await within(risky).findByText("Proyek Uji")).toBeInTheDocument();
-    expect(within(risky).getByText(/1 project not loaded/)).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Pentester Mandays" })).getByText("Budi Santoso")).toBeInTheDocument();
-    expect(await within(screen.getByRole("region", { name: "Recent Activity" })).findAllByText("Proyek Uji")).not.toHaveLength(0);
-    expect(screen.getByRole("link", { name: /User Management/ })).toHaveAttribute("href", "/users");
-    expect(screen.getAllByRole("link", { name: /Create Project/ })[0]).toHaveAttribute("href", "/projects/new");
+
+    const summary = await screen.findByRole("region", { name: "Account Summary" });
+    const tile = (name: string) => within(within(summary).getByRole("heading", { name }).closest("article")!);
+    expect(await tile("Users").findByText("02")).toBeInTheDocument();
+    expect(await tile("Roles").findByText("05")).toBeInTheDocument();
+    expect(tile("With 2+ Roles").getByText("01")).toBeInTheDocument();
+
+    const byRole = screen.getByRole("region", { name: "Users by role" });
+    await waitFor(() =>
+      expect(within(byRole).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+        "Superadmin1",
+        "Tech Lead0",
+        "Project Manager0",
+        "Pentester1",
+        "Tech Writer1",
+      ]),
+    );
+
+    expect(screen.getByRole("link", { name: "Add User" })).toHaveAttribute("href", "/users");
+    expect(screen.queryByRole("link", { name: /Create Project/ })).not.toBeInTheDocument();
+    expect(api.projectsRequested).not.toHaveBeenCalled();
+    expect(api.getReport).not.toHaveBeenCalled();
+    expect(api.getExposure).not.toHaveBeenCalled();
   });
 });
 

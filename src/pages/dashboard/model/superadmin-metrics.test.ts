@@ -124,11 +124,20 @@ describe("findings & risiko", () => {
 });
 
 describe("tim, catalog & aktivitas", () => {
-  it("komposisi role berurutan dari admin ke staf", () => {
-    const users = [user(1, "pentester"), user(2, "super_admin"), user(3, "pentester")];
-    expect(roleComposition(users)).toEqual([
+  it("komposisi role urut dari admin ke staf, menghitung semua role tiap orang, termasuk yang kosong", () => {
+    const dua: User = {
+      ...user(3, "pentester"),
+      roles: [
+        { role_id: 4, role_name: "pentester" },
+        { role_id: 5, role_name: "technical_writer" },
+      ],
+    };
+    const users = [user(1, "pentester"), user(2, "super_admin"), dua];
+    expect(roleComposition(users, ["pentester", "technical_writer", "super_admin", "tech_lead"])).toEqual([
       { role: "super_admin", count: 1 },
+      { role: "tech_lead", count: 0 },
       { role: "pentester", count: 2 },
+      { role: "technical_writer", count: 1 },
     ]);
   });
 

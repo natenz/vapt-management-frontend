@@ -93,7 +93,7 @@ export function humanizeErrorMessage(rawMessage: string, rawErrors?: unknown): s
     "user is referenced by projects, mandays, findings or evidence and cannot be deleted": "The user is still linked to projects, schedules, findings, or evidence and cannot be deleted.",
     "only the tech lead can reassign the pm": "Only the Tech Lead can change the Project Manager.",
     "only the tech lead can submit the project template to the pm": "Only the Tech Lead can hand the project to the Project Manager.",
-    "only the tech lead or super admin can delete projects": "Only the Tech Lead or Super Admin can delete projects.",
+    "only the tech lead can delete projects": "Only the Tech Lead can delete projects.",
     "only the tech lead or the project's pm can manage this project": "Only the Tech Lead or the project's PM can manage this project.",
     "only pentesters can record findings": "Only pentesters can record findings.",
     "only pentesters can upload evidence": "Only pentesters can upload evidence.",
