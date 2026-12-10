@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleDot, FolderKanban, ShieldAlert, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { SEVERITY_SOLID } from "@/entities/finding";
 import { ProjectStatusBadge } from "@/entities/project";
 import { cn } from "@/shared/lib/cn";
 import { StatusChip } from "@/shared/ui/badge";
@@ -37,11 +38,11 @@ const STATUS_META: Record<
  * nama severity ada di judul kolom, jadi artinya tidak bergantung pada warna saja.
  */
 const RISK_COLUMNS = [
-  { key: "critical", label: "Critical", solid: "bg-red-900" },
-  { key: "high", label: "High", solid: "bg-red-700" },
-  { key: "medium", label: "Medium", solid: "bg-amber-700" },
-  { key: "low", label: "Low", solid: "bg-slate-600" },
-  { key: "informational", label: "Info", solid: "bg-gray-500" },
+  { key: "critical", label: "Critical", solid: SEVERITY_SOLID.critical },
+  { key: "high", label: "High", solid: SEVERITY_SOLID.high },
+  { key: "medium", label: "Medium", solid: SEVERITY_SOLID.medium },
+  { key: "low", label: "Low", solid: SEVERITY_SOLID.low },
+  { key: "informational", label: "Info", solid: SEVERITY_SOLID.info },
 ] as const;
 
 /** Judul kolom angka disamakan dengan ColumnLabel (huruf biasa), sekaligus hemat lebar. */

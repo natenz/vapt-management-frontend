@@ -139,5 +139,32 @@ function SeverityChip({ severity, className, ...props }: SeverityChipProps) {
   );
 }
 
-export { SeverityBadge, SeverityChip, SEVERITY_META, SEVERITY_ORDER, severityRank };
+/** Warna blok penuh per severity, untuk tabel report dan "Riskiest Projects" di dashboard. */
+const SEVERITY_SOLID: Record<Severity, string> = {
+  critical: "bg-red-900",
+  high: "bg-red-700",
+  medium: "bg-amber-700",
+  low: "bg-slate-600",
+  info: "bg-gray-500",
+};
+
+/** Varian blok warna penuh: kata severity di atas warna solid, tanpa ikon. */
+function SeverityBlock({ severity, className, ...props }: SeverityChipProps) {
+  return (
+    <span
+      data-slot="severity-block"
+      data-severity={severity}
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-body-sm text-white",
+        SEVERITY_SOLID[severity],
+        className,
+      )}
+      {...props}
+    >
+      {SEVERITY_META[severity].label}
+    </span>
+  );
+}
+
+export { SeverityBadge, SeverityBlock, SeverityChip, SEVERITY_META, SEVERITY_ORDER, SEVERITY_SOLID, severityRank };
 export type { Severity, SeverityBadgeProps, SeverityChipProps };

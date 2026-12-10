@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { groupByAsset } from "../model/report-views";
 import { Tabs, TabsContent, TabsList, TabChip } from "@/shared/ui/tabs";
-import { cvssSummary, downloadReportDocx, getReport, SeverityBadge, SEVERITIES, FindingDetails, type ProjectReport } from "@/entities/finding";
+import { downloadReportDocx, getReport, SeverityBadge, SEVERITIES } from "@/entities/finding";
 import { assetIdentity, assetTypeLabel, listProjects, ProjectStatusBadge, statusBetween, type Project } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { fmtDate, fmtRange, toSeverityKey } from "@/shared/lib/format";
@@ -36,6 +36,7 @@ import {
 } from "../model/report-filters";
 import { ReportsFilterBar } from "./reports-filter-bar";
 import { ReportPreview } from "./report-preview";
+import { FindingsTable } from "./findings-table";
 import { plural } from "@/shared/lib/plural";
 
 /** Daftar seluruh projects yang laporannya bisa dibuka oleh pengguna. */
@@ -197,27 +198,6 @@ export function ReportsIndexPage() {
   );
 }
 
-function FindingItem({ f, showAsset }: { f: ProjectReport["findings"][number]; showAsset: boolean }) {
-  return (
-    <li className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex flex-wrap items-baseline gap-2">
-          {f.finding_code ? <code className="rounded-xs bg-surface-sunken px-1.5 py-0.5 text-caption text-ink-secondary tabular">{f.finding_code}</code> : null}
-          <span className="text-title-sm text-ink">{f.custom_title}</span>
-        </span>
-        <SeverityBadge severity={toSeverityKey(f.severity)} />
-      </div>
-      <p className="break-words whitespace-pre-wrap text-body-sm text-ink-muted">
-        {showAsset ? `${f.asset?.asset_name ?? `Asset ${f.asset_id}`} · ` : ""}{f.endpoint ? `${f.endpoint} · ` : ""}{cvssSummary(f) ? `${cvssSummary(f)} · ` : ""}{f.status}
-      </p>
-      <FindingDetails finding={f} />
-      {(f.evidences ?? []).length ? (
-        <p className="text-caption text-ink-muted">Evidence: {(f.evidences ?? []).map((e) => e.file_name).join(", ")}</p>
-      ) : null}
-    </li>
-  );
-}
-
 /** Tab Laporan di halaman proyek: data laporan dan aksi DOCX untuk proyek maupun asset. */
 export function ReportPage() {
   const { projectId } = useParams();
@@ -249,6 +229,7 @@ export function ReportPage() {
   if (isLoading) return <Skeleton className="h-96" />;
   if (error || !data) return <Alert tone="error" title="Report unavailable">{error?.message}</Alert>;
   const perAsset = groupByAsset(data, SEVERITIES);
+  const assetNames = new Map(data.assets.map((a) => [a.assets_id, a.asset_name]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -280,10 +261,15 @@ export function ReportPage() {
           <TabChip value="asset" count={perAsset.length}>Report per Asset</TabChip>
         </TabsList>
         <TabsContent value="project">
-          <ul className="flex flex-col gap-3">
-            {data.findings.length === 0 ? <li className="text-body-sm text-ink-muted">No findings yet.</li> : null}
-            {data.findings.map((f) => (<FindingItem key={f.vulna_id} f={f} showAsset />))}
-          </ul>
+          {data.findings.length === 0 ? (
+            <p className="text-body-sm text-ink-muted">No findings yet.</p>
+          ) : (
+            <FindingsTable
+              findings={data.findings}
+              caption="Project findings"
+              assetName={(f) => f.asset?.asset_name ?? assetNames.get(f.asset_id) ?? `Asset ${f.asset_id}`}
+            />
+          )}
         </TabsContent>
         <TabsContent value="asset" className="flex flex-col gap-6">
           {perAsset.length === 0 ? <p className="text-body-sm text-ink-muted">This project has no assets yet.</p> : null}
@@ -311,10 +297,11 @@ export function ReportPage() {
                   {downloadingAssetId === asset.assets_id ? "Preparing DOCX..." : "Download asset DOCX"}
                 </Button>
               </div>
-              <ul className="flex flex-col gap-3">
-                {findings.length === 0 ? <li className="text-body-sm text-ink-muted">No findings on this asset.</li> : null}
-                {findings.map((f) => (<FindingItem key={f.vulna_id} f={f} showAsset={false} />))}
-              </ul>
+              {findings.length === 0 ? (
+                <p className="text-body-sm text-ink-muted">No findings on this asset.</p>
+              ) : (
+                <FindingsTable findings={findings} caption={`Findings of ${asset.asset_name}`} />
+              )}
             </section>
           ))}
         </TabsContent>

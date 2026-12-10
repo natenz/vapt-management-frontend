@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { catalogAppliesTo, listCatalog } from "@/entities/catalog";
-import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind, FindingDetails } from "@/entities/finding";
+import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind, FindingDetails, findingStatusLabel } from "@/entities/finding";
 import {
   changeFindingStatus,
   CvssInput,
@@ -65,8 +65,6 @@ const editSchema = z.object({
 });
 type EditValues = z.infer<typeof editSchema>;
 
-const STATUS_LABEL: Record<string, string> = { open: "Open", closed: "Closed", closed_with_note: "Closed with note" };
-
 // BE: hanya pentester dan technical writer yang mengubah status temuan; PM dan Tech Lead cuma melihat.
 
 export function allowedFindingStatuses(f: Finding, projectStatus: string, role: string): FindingStatus[] {
@@ -82,12 +80,12 @@ function StatusSelect({ f, options, onNeedNote }: { f: Finding; options: Finding
     mutationFn: (to: FindingStatus) => changeFindingStatus(f.vulna_id, to),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["findings", f.project_id] });
-      notify.success("Finding status updated", { description: STATUS_LABEL[r.status] ?? r.status });
+      notify.success("Finding status updated", { description: findingStatusLabel(r.status) });
     },
     onError: (e) => notify.info("The status cannot be changed yet", { description: e.message }),
   });
   if (options.length <= 1) {
-    return <Badge variant="count">{STATUS_LABEL[f.status] ?? f.status}</Badge>;
+    return <Badge variant="count">{findingStatusLabel(f.status)}</Badge>;
   }
   return (
     <select
@@ -104,7 +102,7 @@ function StatusSelect({ f, options, onNeedNote }: { f: Finding; options: Finding
       }}
     >
       {options.map((st) => (
-        <option key={st} value={st}>{STATUS_LABEL[st] ?? st}</option>
+        <option key={st} value={st}>{findingStatusLabel(st)}</option>
       ))}
     </select>
   );
@@ -232,7 +230,7 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
       />
       {detailed ? <>
         <Field label="Pentest Status">{(x) => <select {...x} className={selectClass} {...register("status")}>
-          {allowedFindingStatuses(f, projectStatus, role).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+          {allowedFindingStatuses(f, projectStatus, role).map((s) => <option key={s} value={s}>{findingStatusLabel(s)}</option>)}
         </select>}</Field>
         {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(role, projectStatus)} />}</Field> : null}
         {network ? <NetworkFindingFields register={register} errors={errors} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} />}
