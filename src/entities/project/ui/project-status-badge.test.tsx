@@ -21,24 +21,24 @@ describe("ProjectStatusBadge", () => {
     }
   });
 
-  it("menerapkan spesifikasi desain: chip hanya berisi logo, status teks di luar chip, rounded-sm, border-0, dan font-normal", () => {
+  it("berupa blok warna penuh berisi ikon dan nama status, sama di kedua tema", () => {
     const { container } = render(<ProjectStatusBadge name="Scoping" />);
-    const badge = container.querySelector('[data-slot="project-status-badge"]');
     const chip = container.querySelector('[data-slot="project-status-chip"]');
-    const label = screen.getByText("Scoping");
 
-    expect(badge).not.toBeNull();
-    expect(chip).not.toBeNull();
-    expect(chip).toHaveClass("rounded-sm");
-    expect(chip).toHaveClass("border-0");
-    expect(chip).toHaveClass("bg-cyan-50");
-    expect(chip).toHaveClass("text-cyan-700");
-    // Tema gelap: latar tint transparan dan ikon terang
-    expect(chip).toHaveClass("dark:bg-cyan-400/15");
-    expect(chip).toHaveClass("dark:text-cyan-300");
+    expect(chip).toHaveClass("rounded-sm", "bg-cyan-700", "text-white");
+    expect(chip?.textContent?.trim()).toBe("Scoping");
     expect(chip?.querySelector("svg")).not.toBeNull();
-    expect(chip?.textContent?.trim()).toBe(""); // Chip hanya berisi logo, teks tidak di dalam chip
-    expect(label).toHaveClass("font-normal");
+    expect(chip?.className).not.toContain("dark:");
+  });
+
+  it("memberi warna berbeda untuk tiap status", () => {
+    const colors = PROJECT_STATUSES.map((status) => {
+      const { container, unmount } = render(<ProjectStatusBadge name={status} />);
+      const color = container.querySelector('[data-slot="project-status-chip"]')!.className.split(" ").find((c) => c.startsWith("bg-"));
+      unmount();
+      return color;
+    });
+    expect(new Set(colors).size).toBe(PROJECT_STATUSES.length);
   });
 
   it("menangani nilai kosong atau null secara aman tanpa error", () => {

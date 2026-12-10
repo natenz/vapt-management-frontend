@@ -29,6 +29,9 @@ export function exposureRiskRows(exposure: Exposure | null | undefined, projects
     },
     critical: r.critical,
     high: r.high,
+    medium: r.medium,
+    low: r.low,
+    informational: r.informational,
     open: r.open,
   }));
 }

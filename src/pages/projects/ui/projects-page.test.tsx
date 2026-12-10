@@ -68,6 +68,11 @@ const mockProjects = [
     pm: { profile: { full_name: "Andi Wijaya" } },
     status: { status_process_id: 11, status_name: "Done" },
     resources: mockResources,
+    assets: [
+      { assets_id: 1, asset_name: "Web Banking", asset_type: "Web App" },
+      { assets_id: 2, asset_name: "Banking API", asset_type: "api" },
+      { assets_id: 3, asset_name: "Android Banking", asset_type: "mobile" },
+    ],
   },
   {
     project_id: 2,
@@ -79,6 +84,7 @@ const mockProjects = [
     pm: { profile: { full_name: "Sari Indah" } },
     status: { status_process_id: 8, status_name: "Retesting" },
     resources: mockResources,
+    assets: [],
   },
 ];
 
@@ -196,6 +202,21 @@ describe("ProjectsPage - filter tabel", () => {
     expect(rowNames()).toHaveLength(2);
   });
 
+  it("filter Client punya kotak pencarian", async () => {
+    renderPage();
+    await screen.findByText("VAPT Mobile Banking");
+    fireEvent.click(screen.getByRole("button", { name: "Filter Client" }));
+    const search = await screen.findByRole("searchbox", { name: "Search Client" });
+    fireEvent.change(search, { target: { value: "fin" } });
+    expect(screen.queryByRole("checkbox", { name: /Bank Telkom/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Telkom Fin/ }));
+    expect(rowNames()).toEqual(["VAPT Mobile Banking"]);
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText("No matches")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(rowNames()).toHaveLength(2);
+  });
+
   it("tampilan Timeline menyembunyikan grafik dan tabel; Overview menampilkannya kembali", async () => {
     const { container } = renderPage();
     await screen.findByText("VAPT Mobile Banking");
@@ -277,12 +298,14 @@ describe("ProjectsPage", () => {
     expect(thead).not.toBeNull();
 
     const ths = thead!.querySelectorAll("th");
-    expect(ths.length).toBe(6);
+    expect(ths.length).toBe(8);
 
     const theadScope = within(thead!);
     expect(theadScope.getByText("Project")).toBeInTheDocument();
     expect(theadScope.getByText("Client")).toBeInTheDocument();
-    expect(theadScope.getByText("Date range")).toBeInTheDocument();
+    expect(theadScope.getByText("Assets")).toBeInTheDocument();
+    expect(theadScope.getByText("Start date")).toBeInTheDocument();
+    expect(theadScope.getByText("End date")).toBeInTheDocument();
     expect(theadScope.getByText("Mandays")).toBeInTheDocument();
     expect(theadScope.getByText("Resources")).toBeInTheDocument();
     expect(theadScope.getByText("Status")).toBeInTheDocument();
@@ -293,21 +316,26 @@ describe("ProjectsPage", () => {
     });
   });
 
-  it("merender baris proyek dengan chip logo pastel borderless dan nama status di luar chip", async () => {
+  it("menampilkan asset tiap proyek, dua pertama lalu sisanya di popover", async () => {
+    renderPage();
+    const row = (await screen.findByText("VAPT Internet Banking")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Web Banking")).toBeInTheDocument();
+    expect(within(row).getByText("Banking API")).toBeInTheDocument();
+    expect(within(row).queryByText("Android Banking")).not.toBeInTheDocument();
+    expect(within(row).getByLabelText("Web App")).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Show all 3 assets of VAPT Internet Banking" }));
+    expect(await screen.findByText("Android Banking")).toBeInTheDocument();
+    expect(within(row).getByText("1 Jan 2026")).toBeInTheDocument();
+    expect(within(row).getByText("30 Jan 2026")).toBeInTheDocument();
+    const empty = screen.getByText("VAPT Mobile Banking").closest("tr") as HTMLElement;
+    expect(within(empty).getByText("No assets yet")).toBeInTheDocument();
+  });
+
+  it("merender status proyek sebagai blok warna penuh", async () => {
     renderPage();
     const doneText = await screen.findByText("Done");
-    expect(doneText).toBeInTheDocument();
-
-    const badge = doneText.closest('[data-slot="project-status-badge"]');
-    expect(badge).not.toBeNull();
-
-    const chip = badge?.querySelector('[data-slot="project-status-chip"]');
-    expect(chip).not.toBeNull();
-    expect(chip).toHaveClass("rounded-sm");
-    expect(chip).toHaveClass("border-0");
-    expect(chip).toHaveClass("bg-green-50");
-    expect(chip?.querySelector("svg")).not.toBeNull();
-    expect(chip?.textContent?.trim()).toBe(""); // Chip hanya memuat logo, nama status tidak di dalam chip
+    const chip = doneText.closest('[data-slot="project-status-chip"]');
+    expect(chip).toHaveClass("bg-green-700", "text-white");
   });
 
   it("pada role super_admin, kolom Resources mengikutsertakan PM dalam tim", async () => {

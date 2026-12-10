@@ -168,7 +168,7 @@ export function ProjectResourcesCell({
           </div>
 
           {/* Action yang muncul saat hover cell */}
-          <span className="inline-flex items-center gap-1 rounded-xs border border-border bg-surface px-1.5 py-0.5 text-[11px] font-normal text-ink-secondary shadow-xs opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100">
+          <span className="hidden items-center gap-1 rounded-xs border border-border bg-surface px-1.5 py-0.5 text-[11px] font-normal text-ink-secondary shadow-xs opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 2xl:inline-flex">
             <Info className="size-3 text-ink-muted" aria-hidden="true" />
             <span>Info</span>
           </span>

@@ -139,8 +139,8 @@ const mockExposure: Exposure = {
   total: 5,
   by_severity: { Critical: 1, High: 3, Medium: 1 },
   projects: [
-    { project_id: 101, project_name: "Web Portal SSO Telkom", client_name: "Divisi IT", critical: 1, high: 2, open: 4 },
-    { project_id: 103, project_name: "Audit API Gateway Legacy", client_name: "Enterprise", critical: 0, high: 1, open: 1 },
+    { project_id: 101, project_name: "Web Portal SSO Telkom", client_name: "Divisi IT", critical: 1, high: 2, medium: 1, low: 0, informational: 0, open: 4 },
+    { project_id: 103, project_name: "Audit API Gateway Legacy", client_name: "Enterprise", critical: 0, high: 1, medium: 0, low: 0, informational: 0, open: 1 },
   ],
 };
 
@@ -251,6 +251,22 @@ describe("TechLeadDashboard", () => {
     expect(links[0]).toHaveAttribute("href", "/projects/101/report");
     expect(within(risky).getByText("Audit API Gateway Legacy")).toBeInTheDocument();
     expect(within(risky).getAllByText("Done").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("memecah proyek berisiko per severity: angka nonnol jadi blok warna, nol diredam", () => {
+    renderDashboard();
+    const risky = screen.getByRole("region", { name: "Riskiest Projects" });
+    expect(within(risky).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Project", "Stage", "Critical", "High", "Medium", "Low", "Info", "Open",
+    ]);
+    const row = within(risky).getByText("Web Portal SSO Telkom").closest("tr") as HTMLElement;
+    const cells = within(row).getAllByRole("cell").slice(2);
+    expect(cells.map((td) => td.textContent)).toEqual(["1", "2", "1", "0", "0", "4"]);
+    expect(cells[0]!.firstElementChild).toHaveClass("bg-red-900", "text-white");
+    expect(cells[1]!.firstElementChild).toHaveClass("bg-red-700", "text-white");
+    expect(cells[2]!.firstElementChild).toHaveClass("bg-amber-700", "text-white");
+    expect(cells[3]!.firstElementChild).toHaveClass("text-ink-muted");
+    expect(cells[3]!.firstElementChild).not.toHaveClass("text-white");
   });
 
   it("memberi tahu bila exposure gagal dimuat", () => {

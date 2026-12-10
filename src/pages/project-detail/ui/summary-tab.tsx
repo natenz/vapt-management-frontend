@@ -177,7 +177,7 @@ export function ProjectSummaryTab() {
               allDone={current === "Done"}
             />
             {late ? (
-              <Alert tone="warning" title={`Stage ${current} behind schedule`}>
+              <Alert tone="warning" title={`Stage ${projectStatusLabel(current)} behind schedule`}>
                 Should have finished {fmtDate(late)}.{" "}
                 {next?.auto && blockReason
                   ? `Cannot advance automatically yet: ${blockReason}`

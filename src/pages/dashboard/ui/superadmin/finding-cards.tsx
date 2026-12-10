@@ -1,9 +1,8 @@
 import { CheckCircle2, CircleDot, FolderKanban, ShieldAlert, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { SeverityChip } from "@/entities/finding";
 import { ProjectStatusBadge } from "@/entities/project";
-import { toSeverityKey } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/cn";
 import { StatusChip } from "@/shared/ui/badge";
 import { BentoCard } from "@/shared/ui/bento-grid";
 import { DonutChart, StackedBarChart } from "@/shared/ui/charts";
@@ -33,6 +32,34 @@ const STATUS_META: Record<
   closed: { label: "Closed", tone: "success", bar: "bg-success", icon: <CheckCircle2 /> },
 };
 
+/**
+ * Kolom severity di "Riskiest Projects". Blok warna penuh sesuai contoh yang disetujui;
+ * nama severity ada di judul kolom, jadi artinya tidak bergantung pada warna saja.
+ */
+const RISK_COLUMNS = [
+  { key: "critical", label: "Critical", solid: "bg-red-900" },
+  { key: "high", label: "High", solid: "bg-red-700" },
+  { key: "medium", label: "Medium", solid: "bg-amber-700" },
+  { key: "low", label: "Low", solid: "bg-slate-600" },
+  { key: "informational", label: "Info", solid: "bg-gray-500" },
+] as const;
+
+/** Judul kolom angka disamakan dengan ColumnLabel (huruf biasa), sekaligus hemat lebar. */
+const NUMBER_HEAD = "font-normal tracking-normal normal-case";
+
+function SeverityCount({ value, solid }: { value: number; solid: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-7 justify-center rounded-sm px-2 py-1 tabular-nums",
+        value > 0 ? cn(solid, "text-white") : "text-ink-muted",
+      )}
+    >
+      {value}
+    </span>
+  );
+}
+
 /** Keterangan sebagian report gagal dimuat — angka tetap tampil dari yang berhasil. */
 function PartialNote({ failed }: { failed: number }) {
   return failed > 0 ? (
@@ -44,12 +71,10 @@ export function SeverityCard({
   totals,
   isLoading,
   failed,
-  colSpan = 4,
 }: {
   totals: FindingTotals;
   isLoading: boolean;
   failed: number;
-  colSpan?: 4 | 5;
 }) {
   const segments = Object.entries(totals.openBySeverity).map(([label, value]) => ({
     id: label,
@@ -60,7 +85,7 @@ export function SeverityCard({
   const hasOpen = totals.open > 0;
   return (
     <BentoCard
-      colSpan={colSpan}
+      colSpan={4}
       role="region"
       aria-label="Open Findings by Severity"
       title="Open Findings by Severity"
@@ -160,7 +185,7 @@ export function RiskiestProjectsCard({
 }) {
   return (
     <BentoCard
-      colSpan={7}
+      colSpan={8}
       role="region"
       aria-label="Riskiest Projects"
       title="Riskiest Projects"
@@ -182,11 +207,13 @@ export function RiskiestProjectsCard({
                 <TableHead>
                   <ColumnLabel icon={<CircleDot />}>Stage</ColumnLabel>
                 </TableHead>
-                <TableHead>
-                  <ColumnLabel icon={<ShieldAlert />}>Worst</ColumnLabel>
-                </TableHead>
-                <TableHead numeric>
-                  <ColumnLabel icon={<CircleDot />}>Open</ColumnLabel>
+                {RISK_COLUMNS.map((c) => (
+                  <TableHead key={c.key} className={cn(NUMBER_HEAD, "px-1 text-center")}>
+                    {c.label}
+                  </TableHead>
+                ))}
+                <TableHead numeric className={cn(NUMBER_HEAD, "px-2")}>
+                  Open
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -205,26 +232,14 @@ export function RiskiestProjectsCard({
                   <TableCell>
                     <ProjectStatusBadge name={r.project.status?.status_name} />
                   </TableCell>
-                  <TableCell>
-                    <span className="flex flex-col gap-1">
-                      {r.critical > 0 ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <SeverityChip severity={toSeverityKey("Critical")} />
-                          <span className="text-xs text-ink-muted tabular-nums">×{r.critical}</span>
-                        </span>
-                      ) : null}
-                      {r.high > 0 ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <SeverityChip severity={toSeverityKey("High")} />
-                          <span className="text-xs text-ink-muted tabular-nums">×{r.high}</span>
-                        </span>
-                      ) : null}
-                      {r.critical === 0 && r.high === 0 ? (
-                        <span className="text-xs text-ink-muted">Medium and below</span>
-                      ) : null}
-                    </span>
+                  {RISK_COLUMNS.map((c) => (
+                    <TableCell key={c.key} className="px-1 text-center">
+                      <SeverityCount value={r[c.key]} solid={c.solid} />
+                    </TableCell>
+                  ))}
+                  <TableCell numeric className="px-2">
+                    {r.open}
                   </TableCell>
-                  <TableCell numeric>{r.open}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

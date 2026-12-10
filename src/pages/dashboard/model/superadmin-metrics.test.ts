@@ -116,9 +116,9 @@ describe("findings & risiko", () => {
 
   it("proyek berisiko diurutkan Critical lalu High, hanya dari findings terbuka", () => {
     const rows = riskiestProjects(reports);
-    expect(rows.map((r) => [r.project.project_id, r.critical, r.high, r.open])).toEqual([
-      [2, 1, 0, 2],
-      [1, 0, 1, 2],
+    expect(rows.map((r) => [r.project.project_id, r.critical, r.high, r.medium, r.low, r.informational, r.open])).toEqual([
+      [2, 1, 0, 1, 0, 0, 2],
+      [1, 0, 1, 0, 1, 0, 2],
     ]);
   });
 });

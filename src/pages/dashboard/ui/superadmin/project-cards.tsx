@@ -84,7 +84,7 @@ export function StageFunnelCard({
   const total = stages.reduce((s, x) => s + x.count, 0);
   return (
     <BentoCard
-      colSpan={5}
+      colSpan={4}
       role="region"
       aria-label="Project Stage Cycle"
       title="10-Stage Cycle"
@@ -106,7 +106,7 @@ export function StageFunnelCard({
           />
           <ul className="flex flex-col gap-1.5">
             {stages.map((s) => (
-              <li key={s.name} className="grid grid-cols-[minmax(0,10rem)_1fr_2rem] items-center gap-3">
+              <li key={s.name} className="grid grid-cols-[minmax(0,11.25rem)_1fr_1.5rem] items-center gap-2">
                 <ProjectStatusBadge name={s.name} />
                 <span className="h-1.5 overflow-hidden rounded-full bg-surface-subtle" aria-hidden>
                   <span

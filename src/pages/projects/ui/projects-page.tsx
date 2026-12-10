@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FolderKanban, Building2, CalendarRange, Clock, Plus, ShieldAlert, Users } from "lucide-react";
+import { FolderKanban, Boxes, Building2, CalendarCheck, CalendarDays, Clock, Plus, ShieldAlert, Users } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -12,7 +12,7 @@ import {
 import { useSession } from "@/entities/session";
 import { ProjectMetricsSection, type ScheduleView } from "@/widgets/project-metrics-section";
 import { ProjectTimeline } from "@/widgets/project-timeline";
-import { fmtRange } from "@/shared/lib/format";
+import { fmtDate } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -31,6 +31,7 @@ import {
   writeProjectFilters,
   type ProjectFilters,
 } from "../model/project-filters";
+import { ProjectAssetsCell } from "./project-assets-cell";
 import { ProjectResourcesCell } from "./project-resources-cell";
 import { ProjectsFilterBar } from "./projects-filter-bar";
 
@@ -114,15 +115,38 @@ export function ProjectsPage() {
         ),
       },
       {
-        id: "range",
+        id: "assets",
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
-            <CalendarRange className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Date range</span>
+            <Boxes className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+            <span>Assets</span>
           </span>
         ),
         enableSorting: false,
-        cell: ({ row }) => fmtRange(row.original.start_date, row.original.end_date),
+        cell: ({ row }) => <ProjectAssetsCell project={row.original} />,
+      },
+      {
+        // Tanggal ISO diurutkan sebagai teks; yang kosong jatuh di ujung.
+        id: "start_date",
+        accessorFn: (p) => p.start_date ?? "",
+        header: () => (
+          <span className="inline-flex items-center gap-1.5 font-normal normal-case">
+            <CalendarDays className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+            <span>Start date</span>
+          </span>
+        ),
+        cell: ({ row }) => <span className="whitespace-nowrap">{fmtDate(row.original.start_date)}</span>,
+      },
+      {
+        id: "end_date",
+        accessorFn: (p) => p.end_date ?? "",
+        header: () => (
+          <span className="inline-flex items-center gap-1.5 font-normal normal-case">
+            <CalendarCheck className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
+            <span>End date</span>
+          </span>
+        ),
+        cell: ({ row }) => <span className="whitespace-nowrap">{fmtDate(row.original.end_date)}</span>,
       },
       {
         accessorKey: "total_mandays",
@@ -217,6 +241,8 @@ export function ProjectsPage() {
             projectNoun={projectNoun}
           />
           <DataTable
+            // Delapan kolom: padding sel dirapatkan supaya muat di layar laptop tanpa geser.
+            className="[&_td]:px-2 [&_th]:px-2 2xl:[&_td]:px-3 2xl:[&_th]:px-3"
             columns={columns}
             data={filteredProjects}
             noun={projectNoun}

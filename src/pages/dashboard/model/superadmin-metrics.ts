@@ -177,6 +177,9 @@ export interface RiskRow {
   project: Project;
   critical: number;
   high: number;
+  medium: number;
+  low: number;
+  informational: number;
   open: number;
 }
 
@@ -185,10 +188,15 @@ export function riskiestProjects(reports: readonly ProjectReport[], limit = 5): 
   return reports
     .map((r) => {
       const open = r.findings.filter((f) => OPEN_FINDING.has(f.status.toLowerCase()));
+      const bySeverity = zeroSeverity();
+      for (const f of open) bySeverity[normalizeSeverity(f.severity)]++;
       return {
         project: r.project,
-        critical: open.filter((f) => normalizeSeverity(f.severity) === "Critical").length,
-        high: open.filter((f) => normalizeSeverity(f.severity) === "High").length,
+        critical: bySeverity.Critical,
+        high: bySeverity.High,
+        medium: bySeverity.Medium,
+        low: bySeverity.Low,
+        informational: bySeverity.Informational,
         open: open.length,
       };
     })

@@ -161,6 +161,20 @@ const tabBar = () => screen.getByRole("navigation", { name: "Project sections" }
 const tab = (name: string | RegExp) => within(tabBar()).getByRole("link", { name });
 const findTabBar = () => screen.findByRole("navigation", { name: "Project sections" });
 
+describe("Sub menu proyek", () => {
+  it("memberi icon pada setiap tab tanpa mengubah nama tautannya", async () => {
+    mount("tech_lead", 1, status("Remediasi"));
+    await findTabBar();
+    const links = within(tabBar()).getAllByRole("link");
+    expect(links.map((a) => a.textContent?.replace(/\d+$/, ""))).toEqual([
+      "Summary", "Asset", "Schedule", "Findings", "Report",
+    ]);
+    for (const link of links) {
+      expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+  });
+});
+
 describe("Halaman proyek: alur 10 status (tanpa Planning)", () => {
   it.each(["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation", "Done"])("PM pemilik dapat menambah asset saat %s", async (name) => {
     const user = userEvent.setup();
@@ -387,5 +401,15 @@ describe("Halaman proyek: isi", () => {
     mount("technical_writer", 8, {}, "/projects/7/assets");
     await screen.findByRole("region", { name: "Asset" });
     expect(calendarApi.getCalendar).not.toHaveBeenCalled();
+  });
+});
+
+describe("Peringatan tahap lewat jadwal", () => {
+  it("memakai label Inggris, bukan nama status tersimpan", async () => {
+    mount("tech_lead", 1, {
+      ...status("Remediasi"),
+      stages: [{ stage_name: "Remediasi", end_date: "2020-01-01" }] as unknown as ProjectDetail["stages"],
+    });
+    expect(await screen.findByText("Stage Remediation behind schedule")).toBeInTheDocument();
   });
 });

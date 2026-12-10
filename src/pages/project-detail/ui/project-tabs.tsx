@@ -2,16 +2,17 @@
  * Sub menu halaman proyek. Tiap tab adalah URL sendiri, jadi dibuat dari tautan (bukan Radix Tabs)
  * dengan gaya chip yang sama seperti `TabChip`.
  */
+import { Bug, CalendarDays, FileText, LayoutDashboard, Server } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router";
 import { cn } from "@/shared/lib/cn";
 
 const TABS = [
-  { path: "", label: "Summary" },
-  { path: "assets", label: "Asset" },
-  { path: "schedule", label: "Schedule" },
-  { path: "findings", label: "Findings" },
-  { path: "report", label: "Report" },
+  { path: "", label: "Summary", icon: LayoutDashboard },
+  { path: "assets", label: "Asset", icon: Server },
+  { path: "schedule", label: "Schedule", icon: CalendarDays },
+  { path: "findings", label: "Findings", icon: Bug },
+  { path: "report", label: "Report", icon: FileText },
 ] as const;
 
 export function ProjectTabs({
@@ -50,6 +51,7 @@ export function ProjectTabs({
                 )
               }
             >
+              <t.icon className="size-4 shrink-0" aria-hidden="true" />
               {t.label}
               {t.path === "findings" && findingCount !== undefined ? (
                 <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-surface-subtle px-2 py-0.5 text-badge text-ink-secondary tabular">

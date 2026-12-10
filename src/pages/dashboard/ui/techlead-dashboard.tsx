@@ -94,7 +94,7 @@ export function TechLeadDashboard({
         {/* Exposure vulnerability lintas proyek */}
         {exposureError ? null : (
           <>
-            <SeverityCard totals={totals} isLoading={exposureLoading} failed={0} colSpan={5} />
+            <SeverityCard totals={totals} isLoading={exposureLoading} failed={0} />
             <RiskiestProjectsCard rows={risky} isLoading={exposureLoading} failed={0} />
           </>
         )}

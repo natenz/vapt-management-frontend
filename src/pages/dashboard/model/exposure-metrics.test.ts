@@ -7,8 +7,8 @@ const exposure: Exposure = {
   total: 6,
   by_severity: { Critical: 1, High: 2, Medium: 3 },
   projects: [
-    { project_id: 7, project_name: "VAPT HRIS", client_name: "PT SDP", critical: 1, high: 0, open: 2 },
-    { project_id: 9, project_name: "Arsip", client_name: "PT Lama", critical: 0, high: 2, open: 4 },
+    { project_id: 7, project_name: "VAPT HRIS", client_name: "PT SDP", critical: 1, high: 0, medium: 1, low: 0, informational: 0, open: 2 },
+    { project_id: 9, project_name: "Arsip", client_name: "PT Lama", critical: 0, high: 2, medium: 0, low: 1, informational: 1, open: 4 },
   ],
 };
 
@@ -38,9 +38,9 @@ describe("exposureTotals", () => {
 describe("exposureRiskRows", () => {
   it("memakai data proyek dari daftar proyek bila ada, dan tetap tampil bila tidak ada", () => {
     const rows = exposureRiskRows(exposure, [project(7, "VAPT HRIS (daftar)")]);
-    expect(rows.map((r) => [r.project.project_id, r.critical, r.high, r.open])).toEqual([
-      [7, 1, 0, 2],
-      [9, 0, 2, 4],
+    expect(rows.map((r) => [r.project.project_id, r.critical, r.high, r.medium, r.low, r.informational, r.open])).toEqual([
+      [7, 1, 0, 1, 0, 0, 2],
+      [9, 0, 2, 0, 1, 1, 4],
     ]);
     expect(rows[0]!.project.status?.status_name).toBe("Assessment");
     expect(rows[1]!.project.project_name).toBe("Arsip");

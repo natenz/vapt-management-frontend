@@ -17,7 +17,10 @@ import { projectStatusLabel } from "@/shared/lib/status-label";
 
 export interface StatusConfig {
   icon: LucideIcon;
+  /** Chip pastel untuk label tahap di Gantt dan timeline. */
   className: string;
+  /** Warna blok badge status, sama di kedua tema. */
+  solid: string;
 }
 
 /*
@@ -28,42 +31,52 @@ export interface StatusConfig {
 const STATUS_CONFIG: Record<string, StatusConfig> = {
   Draft: {
     icon: FileEdit,
+    solid: "bg-slate-600",
     className: "bg-slate-100 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300",
   },
   Scoping: {
     icon: Crosshair,
+    solid: "bg-cyan-700",
     className: "bg-cyan-50 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300",
   },
   Assessment: {
     icon: ShieldAlert,
+    solid: "bg-amber-700",
     className: "bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
   },
   Analysis: {
     icon: LineChart,
+    solid: "bg-indigo-600",
     className: "bg-indigo-50 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300",
   },
   "Initial Report": {
     icon: FileCheck,
+    solid: "bg-blue-700",
     className: "bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300",
   },
   Remediasi: {
     icon: Wrench,
+    solid: "bg-rose-700",
     className: "bg-rose-50 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300",
   },
   Retesting: {
     icon: RefreshCw,
+    solid: "bg-purple-700",
     className: "bg-purple-50 text-purple-700 dark:bg-purple-400/15 dark:text-purple-300",
   },
   "Final Report Drafting": {
     icon: FileSpreadsheet,
+    solid: "bg-fuchsia-700",
     className: "bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-400/15 dark:text-fuchsia-300",
   },
   "Final Presentation": {
     icon: Presentation,
+    solid: "bg-emerald-700",
     className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
   },
   Done: {
     icon: CheckCircle2,
+    solid: "bg-green-700",
     className: "bg-green-50 text-green-700 dark:bg-green-400/15 dark:text-green-300",
   },
 };
@@ -71,6 +84,7 @@ const STATUS_CONFIG: Record<string, StatusConfig> = {
 const FALLBACK_STYLE: StatusConfig = {
   icon: Circle,
   className: "bg-surface-subtle text-ink-secondary",
+  solid: "bg-slate-600",
 };
 
 /**
@@ -99,15 +113,11 @@ export function ProjectStatusBadge({
     >
       <span
         data-slot="project-status-chip"
-        className={cn(
-          "inline-flex size-6 shrink-0 items-center justify-center rounded-sm border-0",
-          config.className,
-        )}
-        aria-hidden="true"
+        className={cn("inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-body-sm font-normal text-white", config.solid)}
       >
-        <Icon className="size-3.5 shrink-0" />
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+        <span>{projectStatusLabel(label)}</span>
       </span>
-      <span className="text-body-sm font-normal text-ink">{projectStatusLabel(label)}</span>
     </span>
   );
 }

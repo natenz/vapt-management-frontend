@@ -72,6 +72,8 @@ export type Asset = z.infer<typeof assetSchema>;
 
 export const projectSchema = z.object({
   project_id: z.number(),
+  /** Di daftar proyek hanya identitas asset; detail proyek memakai skema asset lengkap. */
+  assets: z.array(z.object({ assets_id: z.number(), asset_name: z.string(), asset_type: z.string() })).optional(),
   schedule_holidays: z.array(z.string()).optional().nullable(),
   s_id: z.number().optional().nullable(),
   project_name: z.string(),
@@ -403,6 +405,9 @@ export const exposureSchema = z.object({
       client_name: z.string(),
       critical: z.number(),
       high: z.number(),
+      medium: z.number(),
+      low: z.number(),
+      informational: z.number(),
       open: z.number(),
     }),
   ),
