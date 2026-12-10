@@ -34,6 +34,7 @@ import { Button } from "@/shared/ui/button";
 import { notify } from "@/shared/ui/toast";
 import { cn } from "@/shared/lib/cn";
 import { AssetDialog, type PentesterPerson } from "./asset-dialog";
+import { hasRole } from "@/entities/user";
 
 const sel = "h-9 w-full rounded-sm border border-border-control bg-surface px-2 text-input text-ink focus-ring";
 const fmt = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "-");
@@ -52,7 +53,8 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
   const serverTw = useMemo(
     () =>
       project.resources
-        .filter((r) => r.user?.sys_user?.role?.role_name === "technical_writer")
+        // Yang juga pentester dikelola sebagai pentester, supaya melepas writer tidak melepas penugasannya.
+        .filter((r) => hasRole(r.user?.sys_user, "technical_writer") && !hasRole(r.user?.sys_user, "pentester"))
         .map((r) => ({ resourceId: r.resource_id, userId: r.user_id, name: r.user?.full_name ?? `User ${r.user_id}` })),
     [project.resources],
   );
@@ -128,7 +130,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
     // 2. Gabungkan atau lengkapi dengan yang ada di project.resources
     for (const r of project.resources) {
       const isPentester =
-        r.user?.sys_user?.role?.role_name === "pentester" ||
+        hasRole(r.user?.sys_user, "pentester") ||
         map.has(r.user?.sys_user?.sys_user_id ?? 0) ||
         map.has(r.user?.sys_user_id ?? 0);
 
@@ -156,7 +158,12 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
     const u = people.find((x) => x.sys_user_id === id);
     return u?.name ?? "";
   };
-  const twCatalog = (writers.data ?? []).filter((u) => u.profile?.user_id != null);
+  // Anggota tim yang sudah masuk sebagai pentester tidak ditawarkan lagi sebagai writer.
+  const twCatalog = (writers.data ?? []).filter(
+    (u) =>
+      u.profile?.user_id != null &&
+      (serverTwIds.includes(u.profile.user_id) || !project.resources.some((r) => r.user_id === u.profile!.user_id)),
+  );
   const twNameOf = (userId: number) => {
     const fromServer = serverTw.find((t) => t.userId === userId);
     if (fromServer) return fromServer.name;

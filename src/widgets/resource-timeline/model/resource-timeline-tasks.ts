@@ -4,6 +4,7 @@ import type { User } from "@/entities/user";
 import type { DateRange } from "@/shared/lib/date-range";
 import { parseDateOnly } from "@/shared/lib/date-range";
 import { exclusiveEnd } from "@/shared/ui/svar-gantt";
+import { roleNamesOf } from "@/entities/user";
 
 // Tidak ada filter "tersedia/lewat batas": belum ada aturan resmi batas beban per orang.
 export interface ResourceTimelineFilters {
@@ -155,9 +156,8 @@ export function buildResourceTimelineTasks(
 
   // Filter & Urutkan Pengguna
   const filteredUsers = users.filter((u) => {
-    const role = roleOf(u);
-    // Role filter
-    if (filters.roles.length > 0 && !filters.roles.includes(role)) {
+    // Role filter: role tambahan juga dihitung.
+    if (filters.roles.length > 0 && !roleNamesOf(u).some((r) => filters.roles.includes(r))) {
       return false;
     }
 

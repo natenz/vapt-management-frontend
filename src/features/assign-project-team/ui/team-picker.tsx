@@ -22,9 +22,11 @@ const name = (u: User) => u.profile?.full_name ?? u.username;
  * Pilih anggota tim lewat select + tombol tambah. Mandays pentester bulan itu ditampilkan
  * sebagai info saja: belum ada aturan resmi batas beban per orang, jadi tidak ada tanda "lewat batas".
  */
-export function TeamPicker({ value, onChange, pentesters, writers, workload, monthLabel }: TeamPickerProps) {
+export function TeamPicker({ value, onChange, pentesters, writers: allWriters, workload, monthLabel }: TeamPickerProps) {
   const mdOf = (u: User) => workload[u.sys_user_id] ?? 0;
-  const isPentester = (u: User) => u.role?.role_name === "pentester";
+  const isPentester = (u: User) => pentesters.some((p) => p.sys_user_id === u.sys_user_id);
+  // Yang punya dua role cukup muncul sekali, sebagai pentester.
+  const writers = allWriters.filter((w) => !isPentester(w));
   const all = [...pentesters, ...writers].filter((u) => u.profile?.user_id);
   const chosen = all.filter((u) => value.includes(u.profile!.user_id));
   const toOpt = (group: string) => (u: User): ComboOption => ({
@@ -61,7 +63,7 @@ export function TeamPicker({ value, onChange, pentesters, writers, workload, mon
               <li key={u.sys_user_id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="flex flex-col">
                   <span className="text-title-sm text-ink">{name(u)}</span>
-                  <span className="text-body-sm text-ink-muted">{u.role?.role_name === "pentester" ? "Pentester" : "Technical Writer"}</span>
+                  <span className="text-body-sm text-ink-muted">{isPentester(u) ? "Pentester" : "Technical Writer"}</span>
                 </span>
                 <span className="flex items-center gap-3">
                   {isPentester(u) ? (

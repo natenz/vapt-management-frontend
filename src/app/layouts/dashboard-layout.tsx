@@ -1,8 +1,23 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Outlet } from "react-router";
+import { useSession } from "@/entities/session";
+import { me } from "@/features/auth";
 import { AppHeader } from "@/widgets/app-header";
 import { AppSidebar } from "@/widgets/app-sidebar";
 
+/** Admin bisa menambah atau mencabut role selagi orangnya masih masuk, jadi data akunnya diambil ulang. */
+function useFreshAccount() {
+  const token = useSession((s) => s.token);
+  const setUser = useSession((s) => s.setUser);
+  const { data } = useQuery({ queryKey: ["session", token], queryFn: me, enabled: Boolean(token), staleTime: 60_000, retry: false });
+  useEffect(() => {
+    if (data) setUser(data);
+  }, [data, setUser]);
+}
+
 export function DashboardLayout() {
+  useFreshAccount();
   return (
     <div className="fixed inset-0 flex overflow-hidden bg-bg">
       <AppSidebar />

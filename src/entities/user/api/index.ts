@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiRequest } from "@/shared/api";
+import { roleMenuPermissionSchema } from "@/shared/api/schemas";
 import { userSchema, roleDetailSchema, type CreateUserInput, type UpdateUserInput } from "../model/types";
 
 export const listUsers = async (q: { role?: string; search?: string; limit?: number } = {}) =>
@@ -19,3 +20,10 @@ export const deleteUser = async (id: number) =>
 
 export const listRoles = async () =>
   (await apiRequest("/roles", { method: "GET" }, z.array(roleDetailSchema))).data;
+
+export const getRolePermissions = async (roleId: number) =>
+  (await apiRequest(`/roles/${roleId}/permissions`, { method: "GET" }, z.array(roleMenuPermissionSchema))).data;
+
+/** Ganti semua role seseorang; role default dipakai saat masuk. */
+export const setUserRoles = async (userId: number, body: { role_ids: number[]; default_role_id: number }) =>
+  (await apiRequest(`/users/${userId}/roles`, { method: "PUT", body }, userSchema)).data;

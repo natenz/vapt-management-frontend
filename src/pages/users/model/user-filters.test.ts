@@ -37,6 +37,24 @@ const mockUsers: User[] = [
   },
 ];
 
+describe("user-filters dengan beberapa role", () => {
+  const dual: User = {
+    ...mockUsers[2]!,
+    sys_user_id: 9,
+    roles: [
+      { role_id: 4, role_name: "pentester" },
+      { role_id: 5, role_name: "technical_writer" },
+    ],
+  };
+
+  it("filter dan hitungan role memakai semua role seseorang", () => {
+    const filtered = applyUserFilters([...mockUsers, dual], { search: "", roles: ["technical_writer"] });
+    expect(filtered.map((u) => u.sys_user_id)).toEqual([9]);
+    expect(getRoleOptions([...mockUsers, dual]).find((o) => o.value === "technical_writer")?.count).toBe(1);
+    expect(getRoleOptions([...mockUsers, dual]).find((o) => o.value === "pentester")?.count).toBe(2);
+  });
+});
+
 describe("user-filters", () => {
   it("menyaring pengguna berdasarkan teks pencarian (nama, username, email, departemen)", () => {
     const resName = applyUserFilters(mockUsers, { search: "budi", roles: [] });

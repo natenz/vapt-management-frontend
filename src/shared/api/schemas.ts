@@ -48,10 +48,27 @@ export const userSchema = z.object({
   username: z.string(),
   email: z.string(),
   role_id: z.number(),
+  /** Di sesi: role yang sedang aktif. Di daftar user: role utama. */
   role: roleSchema.optional().nullable(),
+  /** Semua role orang ini; kosong pada data yang hanya membawa role utama. */
+  roles: z.array(roleSchema).optional().nullable(),
+  default_role_id: z.number().optional().nullable(),
   profile: profileSchema.optional().nullable(),
 });
 export type User = z.infer<typeof userSchema>;
+
+/** Hak satu role di satu menu (GET /roles/:id/permissions). */
+export const roleMenuPermissionSchema = z.object({
+  menu_key: z.string(),
+  menu_name: z.string(),
+  can_read: z.boolean(),
+  can_create: z.boolean(),
+  can_update: z.boolean(),
+  can_delete: z.boolean(),
+  can_approve: z.boolean(),
+  can_print: z.boolean(),
+});
+export type RoleMenuPermission = z.infer<typeof roleMenuPermissionSchema>;
 
 export const statusSchema = z.object({ status_process_id: z.number(), status_name: z.string() });
 export type ProjectStatus = z.infer<typeof statusSchema>;

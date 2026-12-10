@@ -10,6 +10,7 @@ import type { CatalogVulna } from "@/entities/catalog";
 import type { Mandays, Project, ProjectDetail } from "@/entities/project";
 import type { User } from "@/entities/user";
 import { PROJECT_STATUSES, SEVERITIES } from "@/shared/api/schemas";
+import { hasRole } from "@/entities/user";
 
 /* ---------- Tanggal sebagai nomor hari UTC (bebas zona waktu) ---------- */
 
@@ -61,7 +62,7 @@ export function bookedInRange(
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export const pentestersOf = (users: readonly User[]) =>
-  users.filter((u) => u.role?.role_name === "pentester");
+  users.filter((u) => hasRole(u, "pentester"));
 
 export interface HeatmapWeek {
   start: string;

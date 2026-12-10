@@ -28,6 +28,11 @@ export const ROLE_LABEL: Record<RoleName, string> = {
   technical_writer: "Tech Writer",
 };
 
+/** Nama role untuk ditampilkan; role di luar bawaan ditampilkan apa adanya. */
+export function roleLabel(name: string | null | undefined): string {
+  return ROLES.some((r) => r === name) ? ROLE_LABEL[name as RoleName] : (name ?? "User");
+}
+
 export type NavSection = "operasi" | "akun";
 
 export type NavItem = {

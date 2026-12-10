@@ -3,8 +3,9 @@ import { NavLink, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import trusteraMark from "@/shared/assets/logo-trustera-mark.png";
 import { useSession } from "@/entities/session";
+import { RoleSwitcher } from "@/features/switch-role";
 import { ThemeToggle } from "@/features/toggle-theme";
-import { navFor, ROLE_LABEL, isRole } from "@/shared/config/roles";
+import { navFor } from "@/shared/config/roles";
 import { cn } from "@/shared/lib/cn";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Breadcrumb } from "@/shared/ui/breadcrumb";
@@ -24,7 +25,6 @@ export function AppHeader() {
   const { pathname } = useLocation();
   const roleName = user?.role?.role_name;
   const items = navFor(roleName);
-  const roleLabel = isRole(roleName) ? ROLE_LABEL[roleName] : "User";
   const name = user?.profile?.full_name ?? user?.username ?? "User";
   const initials = name
     .split(/\s+/)
@@ -59,9 +59,7 @@ export function AppHeader() {
           </NavLink>
         )}
       />
-      <span className="hidden rounded-sm border border-border px-3 py-1 text-caption text-ink-secondary sm:inline-flex">
-        {roleLabel}
-      </span>
+      <RoleSwitcher />
       <ThemeToggle />
       <DropdownMenu>
         <DropdownMenuTrigger aria-label="Account menu" className="shrink-0 rounded-full focus-ring">

@@ -11,6 +11,9 @@ type Options = Omit<RequestInit, "body" | "headers"> & {
 };
 
 type AuthAdapter = { getToken: () => string | null; onUnauthorized: () => void };
+
+/** Pesan BE saat role yang sedang dipakai sudah dicabut: sesi ini tidak bisa dipakai lagi. */
+const ROLE_REMOVED = "This role was removed from your account. Sign in again.";
 let adapter: AuthAdapter | null = null;
 
 export function configureHttpAuth(next: AuthAdapter) {
@@ -57,8 +60,10 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    if (response.status === 401 && auth) adapter?.onUnauthorized();
     const p = payload as { message?: string; errors?: unknown } | null;
+    if (auth && (response.status === 401 || (response.status === 403 && p?.message === ROLE_REMOVED))) {
+      adapter?.onUnauthorized();
+    }
     const rawMessage = p?.message ?? `Request failed with status ${response.status}`;
     const rawErrors = p?.errors && typeof p.errors === "object" ? p.errors : undefined;
     const humanMessage = humanizeErrorMessage(rawMessage, rawErrors);

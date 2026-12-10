@@ -27,10 +27,12 @@ import {
   listRoles,
   listUsers,
   RoleBadge,
+  roleNamesOf,
   updateUser,
   type RoleDetail,
   type User,
 } from "@/entities/user";
+import { UserRolesSheet } from "@/features/manage-user-roles";
 import { ROLE_LABEL, isRole } from "@/shared/config/roles";
 import { Alert } from "@/shared/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
@@ -124,7 +126,6 @@ const updateUserSchema = z.object({
     .refine((val) => !val || val.length >= 8, {
       message: "The new password must be at least 8 characters if set",
     }),
-  role_id: z.number().min(1, "Choose a user role"),
   phone_number: z.string().trim().max(30, "Phone number can be at most 30 characters").optional(),
   department: z.string().trim().max(100, "Department can be at most 100 characters").optional(),
 });
@@ -142,6 +143,7 @@ export function UsersPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
+  const [rolesUser, setRolesUser] = useState<User | null>(null);
   const [deleteUserTarget, setDeleteUserTarget] = useState<User | null>(null);
   const [showCreatePassword, setShowCreatePassword] = useState(false);
   const [showEditPassword, setShowEditPassword] = useState(false);
@@ -224,7 +226,6 @@ export function UsersPage() {
         username: editUser.username,
         email: editUser.email,
         password: "",
-        role_id: editUser.role?.role_id ?? editUser.role_id ?? 1,
         phone_number: editUser.profile?.phone_number ?? "",
         department: editUser.profile?.department ?? "",
       });
@@ -238,7 +239,6 @@ export function UsersPage() {
         full_name: values.full_name,
         username: values.username,
         email: values.email,
-        role_id: values.role_id,
         phone_number: values.phone_number || undefined,
         department: values.department || undefined,
         password: values.password ? values.password : undefined,
@@ -319,11 +319,22 @@ export function UsersPage() {
         header: () => (
           <span className="inline-flex items-center gap-1.5 font-normal normal-case">
             <ShieldCheck className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
-            <span>Role</span>
+            <span>Roles</span>
           </span>
         ),
-        accessorFn: (u) => u.role?.role_name ?? "-",
-        cell: ({ row }) => <RoleBadge role={row.original.role?.role_name} />,
+        accessorFn: (u) => roleNamesOf(u).join(", ") || "-",
+        cell: ({ row }) => {
+          // Role utama ditampilkan lebih dulu.
+          const main = row.original.role?.role_name;
+          const names = roleNamesOf(row.original).sort((a, b) => Number(b === main) - Number(a === main));
+          return (
+            <span className="flex flex-wrap gap-1.5">
+              {names.map((name) => (
+                <RoleBadge key={name} role={name} />
+              ))}
+            </span>
+          );
+        },
       },
       {
         id: "dept",
@@ -401,7 +412,7 @@ export function UsersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Manage Users"
-        description="Manage accounts and user roles of VAPT Command Center."
+        description="Click a user to set their roles."
         action={
           <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
             Add User
@@ -434,8 +445,8 @@ export function UsersPage() {
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           onPageSizeChange={setPageSize}
           getRowId={(u) => String(u.sys_user_id)}
-          onRowClick={(u) => setEditUser(u)}
-          getRowAriaLabel={(u) => `Edit data ${u.username}`}
+          onRowClick={(u) => setRolesUser(u)}
+          getRowAriaLabel={(u) => `Manage roles of ${u.username}`}
           emptyState={
             isFiltered ? (
               <EmptyState
@@ -660,22 +671,7 @@ export function UsersPage() {
                   </Field>
                 </div>
 
-                <Field label="User Role" error={editErrors.role_id?.message}>
-                  {(f) => (
-                    <select
-                      className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
-                      {...f}
-                      {...registerEdit("role_id", { valueAsNumber: true })}
-                    >
-                      {rolesList.map((r) => (
-                        <option key={r.role_id} value={r.role_id}>
-                          {isRole(r.role_name) ? ROLE_LABEL[r.role_name] : r.role_name}
-                          {r.description ? ` — ${r.description}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
+                <p className="text-caption text-ink-muted">To change roles, close this and click the user in the list.</p>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Department / Division" error={editErrors.department?.message}>
@@ -699,6 +695,8 @@ export function UsersPage() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {rolesUser ? <UserRolesSheet key={rolesUser.sys_user_id} user={rolesUser} onClose={() => setRolesUser(null)} /> : null}
 
       {/* Dialog Konfirmasi Hapus User */}
       <Dialog open={!!deleteUserTarget} onOpenChange={(open) => !open && setDeleteUserTarget(null)}>

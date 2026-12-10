@@ -1,6 +1,7 @@
 import type { User } from "@/entities/user";
 import { ROLE_LABEL, isRole, type RoleName } from "@/shared/config/roles";
 import type { FacetOption } from "@/shared/ui/facet-filter";
+import { roleNamesOf } from "@/entities/user";
 
 export interface UserFilters {
   search: string;
@@ -87,15 +88,14 @@ export function applyUserFilters(users: User[], filters: UserFilters): User[] {
   return users.filter(
     (u) =>
       matchesSearch(u, filters.search) &&
-      (roles.size === 0 || roles.has(u.role?.role_name ?? "")),
+      (roles.size === 0 || roleNamesOf(u).some((r) => roles.has(r))),
   );
 }
 
 export function getRoleOptions(users: User[]): FacetOption[] {
   const counts = new Map<string, number>();
   for (const u of users) {
-    const r = u.role?.role_name;
-    if (r) counts.set(r, (counts.get(r) ?? 0) + 1);
+    for (const r of roleNamesOf(u)) counts.set(r, (counts.get(r) ?? 0) + 1);
   }
   const order: RoleName[] = [
     "super_admin",

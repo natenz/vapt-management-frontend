@@ -10,6 +10,7 @@ import type { ProjectReport } from "@/entities/finding";
 import type { Project, ProjectStatus, ResourceLoad, StatusLog } from "@/entities/project";
 import type { User } from "@/entities/user";
 import { PROJECT_STATUSES, SEVERITIES } from "@/shared/api/schemas";
+import { hasRole, roleNamesOf } from "@/entities/user";
 
 const DONE = "Done";
 const OPEN_FINDING = new Set(["open"]);
@@ -244,14 +245,14 @@ export function teamMandays(
   users: readonly User[],
   loadMap: Readonly<Record<number, ResourceLoad>>,
 ): TeamMandays {
-  const pentesters = users.filter((u) => u.role?.role_name === "pentester");
+  const pentesters = users.filter((u) => hasRole(u, "pentester"));
   const ranking = pentesters
     .map((user) => ({ user, mandays: loadMap[user.sys_user_id]?.mandays ?? 0 }))
     .sort((a, b) => b.mandays - a.mandays);
   const used = Math.round(ranking.reduce((s, r) => s + r.mandays, 0) * 10) / 10;
   return {
     pentesters: pentesters.length,
-    team: users.filter((u) => (TEAM_ROLES as readonly string[]).includes(u.role?.role_name ?? "")).length,
+    team: users.filter((u) => roleNamesOf(u).some((r) => (TEAM_ROLES as readonly string[]).includes(r))).length,
     used,
     assigned: ranking.filter((r) => r.mandays > 0).length,
     ranking,

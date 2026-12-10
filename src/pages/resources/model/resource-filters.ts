@@ -2,6 +2,7 @@ import type { ResourceLoad } from "@/entities/project";
 import type { User } from "@/entities/user";
 import { ROLE_LABEL, isRole, type RoleName } from "@/shared/config/roles";
 import type { FacetOption } from "@/shared/ui/facet-filter";
+import { roleNamesOf } from "@/entities/user";
 
 export type ResourceRow = { user: User; load: ResourceLoad };
 
@@ -82,15 +83,15 @@ export function matchesSearch(row: ResourceRow, search: string): boolean {
   const name = (row.user.profile?.full_name ?? "").toLocaleLowerCase("id");
   const username = row.user.username.toLocaleLowerCase("id");
   const dept = (row.user.profile?.department ?? "").toLocaleLowerCase("id");
-  const role = (row.user.role?.role_name ?? "").toLocaleLowerCase("id");
-  const roleLabel = (isRole(role) ? ROLE_LABEL[role as RoleName] : role).toLocaleLowerCase("id");
+  const role = roleNamesOf(row.user).join(" ").toLocaleLowerCase("id");
+  const roleText = roleNamesOf(row.user).map((r) => (isRole(r) ? ROLE_LABEL[r as RoleName] : r)).join(" ").toLocaleLowerCase("id");
   const projects = row.load.projects.map((p) => p.name.toLocaleLowerCase("id")).join(" ");
   return (
     name.includes(query) ||
     username.includes(query) ||
     dept.includes(query) ||
     role.includes(query) ||
-    roleLabel.includes(query) ||
+    roleText.includes(query) ||
     projects.includes(query)
   );
 }
@@ -103,15 +104,14 @@ export function applyResourceFilters(
   return rows.filter(
     (r) =>
       matchesSearch(r, filters.search) &&
-      (roles.size === 0 || roles.has(r.user.role?.role_name ?? "")),
+      (roles.size === 0 || roleNamesOf(r.user).some((name) => roles.has(name))),
   );
 }
 
 export function getResourceRoleOptions(rows: ResourceRow[]): FacetOption[] {
   const counts = new Map<string, number>();
   for (const r of rows) {
-    const role = r.user.role?.role_name;
-    if (role) counts.set(role, (counts.get(role) ?? 0) + 1);
+    for (const role of roleNamesOf(r.user)) counts.set(role, (counts.get(role) ?? 0) + 1);
   }
   const order: RoleName[] = ["pentester", "technical_writer", "project_manager"];
   return order

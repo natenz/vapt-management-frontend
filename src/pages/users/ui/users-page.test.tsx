@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +22,11 @@ const mockUsers: User[] = [
     email: "budi@vapt.local",
     role_id: 4,
     role: { role_id: 4, role_name: "pentester" },
+    roles: [
+      { role_id: 4, role_name: "pentester" },
+      { role_id: 5, role_name: "technical_writer" },
+    ],
+    default_role_id: 4,
     profile: { user_id: 4, full_name: "Budi Santoso", department: "Offensive Security", phone_number: "081234567890" },
   },
 ];
@@ -41,6 +46,7 @@ vi.mock("@/entities/user", async (importOriginal) => {
     ...actual,
     listUsers: async () => mockUsers,
     listRoles: async () => mockRoles,
+    getRolePermissions: async () => [],
     createUser: (...args: unknown[]) => mockCreateUser(...args),
     updateUser: (...args: unknown[]) => mockUpdateUser(...args),
     deleteUser: (...args: unknown[]) => mockDeleteUser(...args),
@@ -134,6 +140,34 @@ describe("UsersPage", () => {
         department: undefined,
       });
     });
+  });
+
+  it("menampilkan semua role seseorang di barisnya", async () => {
+    renderComponent();
+    const row = (await screen.findByText("Budi Santoso")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Pentester")).toBeInTheDocument();
+    expect(within(row).getByText("Tech Writer")).toBeInTheDocument();
+  });
+
+  it("klik baris membuka panel role orang itu", async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    await user.click(await screen.findByText("Budi Santoso"));
+    expect(await screen.findByRole("dialog", { name: "Budi Santoso" })).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: "Pentester" })).toBeChecked();
+  });
+
+  it("form edit hanya mengubah data diri, bukan role", async () => {
+    const user = userEvent.setup();
+    mockUpdateUser.mockResolvedValueOnce(mockUsers[1]);
+    renderComponent();
+    await screen.findByText("Budi Santoso");
+    await user.click(screen.getByRole("button", { name: "Edit pentester.budi" }));
+    const dialog = screen.getByRole("dialog", { name: /edit user/i });
+    expect(within(dialog).queryByLabelText("User Role")).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(mockUpdateUser).toHaveBeenCalled());
+    expect(mockUpdateUser.mock.calls[0]![1]).not.toHaveProperty("role_id");
   });
 
   it("menonaktifkan tombol hapus untuk akun diri sendiri", async () => {

@@ -47,10 +47,12 @@ import {
 } from "../model/resource-filters";
 import { ResourcesFilterBar } from "./resources-filter-bar";
 import { ResourceProjectsCell } from "./resource-projects-cell";
+import { hasRole, roleNamesOf } from "@/entities/user";
 
 // Hanya yang bekerja di proyek. Super admin dan tech lead adalah pengelola, bukan resource tim.
 const TEAM_ROLES = ["pentester", "technical_writer", "project_manager"] as const;
 const roleOf = (u: User) => u.role?.role_name ?? "";
+const isTeamMember = (u: User) => roleNamesOf(u).some((r) => (TEAM_ROLES as readonly string[]).includes(r));
 const nameOf = (u: User) => u.profile?.full_name ?? u.username;
 
 const columns: ColumnDef<ResourceRow>[] = [
@@ -133,7 +135,7 @@ const columns: ColumnDef<ResourceRow>[] = [
     meta: { numeric: true },
     cell: ({ row }) => {
       const u = row.original.user;
-      if (roleOf(u) !== "pentester") {
+      if (!hasRole(u, "pentester")) {
         return <div className="text-right text-ink-muted">-</div>;
       }
       const md = row.original.load.mandays ?? 0;
@@ -194,7 +196,7 @@ export function ResourcesPage() {
   const allRows = useMemo<ResourceRow[]>(
     () =>
       (users.data ?? [])
-        .filter((u) => (TEAM_ROLES as readonly string[]).includes(roleOf(u)))
+        .filter(isTeamMember)
         .map((user) => ({ user, load: load.data?.[user.sys_user_id] ?? { mandays: 0, projects: [] } })),
     [users.data, load.data],
   );
@@ -207,7 +209,7 @@ export function ResourcesPage() {
   const roleOptions = useMemo(() => getResourceRoleOptions(allRows), [allRows]);
   const isFiltered = hasAnyFilter(filters, thisMonth);
 
-  const count = (role: string) => allRows.filter((r) => roleOf(r.user) === role).length;
+  const count = (role: string) => allRows.filter((r) => hasRole(r.user, role)).length;
   const loading = users.isLoading || load.isLoading;
 
   return (
@@ -321,9 +323,7 @@ export function ResourcesPage() {
 
         <TabsContent value="timeline" className="mt-0">
           <ResourceTimeline
-            users={(users.data ?? []).filter((u) =>
-              (TEAM_ROLES as readonly string[]).includes(roleOf(u)),
-            )}
+            users={(users.data ?? []).filter(isTeamMember)}
             projects={activeProjects.data ?? []}
             schedule={schedule}
             onScheduleChange={setSchedule}
