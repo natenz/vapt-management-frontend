@@ -1,7 +1,15 @@
 import { z } from "zod";
 import { apiRequest } from "@/shared/api";
 import { roleMenuPermissionSchema } from "@/shared/api/schemas";
-import { userSchema, roleDetailSchema, type CreateUserInput, type UpdateUserInput } from "../model/types";
+import {
+  userSchema,
+  roleDetailSchema,
+  type CreateRoleInput,
+  type CreateUserInput,
+  type RolePermissionInput,
+  type UpdateRoleInput,
+  type UpdateUserInput,
+} from "../model/types";
 
 export const listUsers = async (q: { role?: string; search?: string; limit?: number } = {}) =>
   (await apiRequest("/users", { method: "GET", query: { limit: 100, ...q } }, z.array(userSchema))).data;
@@ -27,3 +35,16 @@ export const getRolePermissions = async (roleId: number) =>
 /** Ganti semua role seseorang; role default dipakai saat masuk. */
 export const setUserRoles = async (userId: number, body: { role_ids: number[]; default_role_id: number }) =>
   (await apiRequest(`/users/${userId}/roles`, { method: "PUT", body }, userSchema)).data;
+
+export const createRole = async (body: CreateRoleInput) =>
+  (await apiRequest("/roles", { method: "POST", body }, roleDetailSchema)).data;
+
+export const updateRole = async (roleId: number, body: UpdateRoleInput) =>
+  (await apiRequest(`/roles/${roleId}`, { method: "PUT", body }, roleDetailSchema)).data;
+
+export const deleteRole = async (roleId: number) =>
+  (await apiRequest(`/roles/${roleId}`, { method: "DELETE" }, z.unknown().optional())).data;
+
+/** Menetapkan hak pada menu yang dikirim; menu yang tidak dikirim tetap. */
+export const setRolePermissions = async (roleId: number, permissions: RolePermissionInput[]) =>
+  (await apiRequest(`/roles/${roleId}/permissions`, { method: "PUT", body: { permissions } }, z.array(roleMenuPermissionSchema))).data;

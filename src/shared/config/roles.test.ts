@@ -72,7 +72,13 @@ describe("navForPermissions: menu ikut hak akses dari API, bukan nama role", () 
     expect(navForPermissions("tech_lead", []).map((i) => i.label)).toEqual(["Dashboard", "My Account"]);
   });
 
-  it("role yang tidak dikenal tidak dapat menu apa pun", () => {
-    expect(navForPermissions("role_baru", [perm("projects", true)])).toEqual([]);
+  it("role buatan Super Admin (bukan bawaan) dapat menu dari haknya, plus Dashboard dan My Account", () => {
+    const labelsOf = (permissions: RoleMenuPermission[]) => navForPermissions("Auditor", permissions).map((i) => i.label);
+    expect(labelsOf([perm("projects", true), perm("catalog", true)])).toEqual(["Dashboard", "Projects", "Catalog", "My Account"]);
+    // Reports tidak punya baris sys_menus: hanya role bawaan Technical Writer dan PM yang melihatnya.
+    expect(labelsOf([perm("projects", true)])).not.toContain("Reports");
+    expect(labelsOf([])).toEqual(["Dashboard", "My Account"]);
+    // Tanpa nama role sama sekali (sesi belum termuat) tidak ada menu.
+    expect(navForPermissions(undefined, [perm("projects", true)])).toEqual([]);
   });
 });

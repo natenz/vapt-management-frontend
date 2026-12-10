@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
 import type { RoleDetail, User } from "@/entities/user";
 import { UsersPage } from "./users-page";
@@ -34,6 +34,7 @@ const mockUsers: User[] = [
 const mockRoles: RoleDetail[] = [
   { role_id: 1, role_name: "super_admin", description: "Super Admin" },
   { role_id: 4, role_name: "pentester", description: "Pentester" },
+  { role_id: 5, role_name: "technical_writer", description: "Writer" },
 ];
 
 const mockCreateUser = vi.fn();
@@ -51,6 +52,17 @@ vi.mock("@/entities/user", async (importOriginal) => {
     updateUser: (...args: unknown[]) => mockUpdateUser(...args),
     deleteUser: (...args: unknown[]) => mockDeleteUser(...args),
   };
+});
+
+beforeAll(() => {
+  // Centang Radix di dalam <form> memakai ResizeObserver; jsdom belum punya.
+  if (!("ResizeObserver" in globalThis)) {
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
 });
 
 describe("UsersPage", () => {
@@ -140,6 +152,31 @@ describe("UsersPage", () => {
         department: undefined,
       });
     });
+  });
+
+  it("tambah pengguna dengan beberapa role: role_ids dikirim bersama role default", async () => {
+    const user = userEvent.setup();
+    mockCreateUser.mockResolvedValueOnce({ ...mockUsers[1], sys_user_id: 10, username: "dimas" });
+
+    renderComponent();
+    await screen.findByText("Super Admin");
+    await user.click(screen.getByRole("button", { name: /add user/i }));
+    const dialog = await screen.findByRole("dialog", { name: /add new user/i });
+
+    await user.type(within(dialog).getByPlaceholderText("New Pentester"), "Dimas");
+    await user.type(within(dialog).getByPlaceholderText("new.pentester"), "dimas");
+    await user.type(within(dialog).getByPlaceholderText("new.pentester@vapt.local"), "dimas@vapt.local");
+    await user.type(within(dialog).getByPlaceholderText("At least 8 characters"), "Password123!");
+
+    // Pentester sudah tercentang sebagai default; tambah Tech Writer dan jadikan default.
+    expect(await within(dialog).findByRole("checkbox", { name: "Pentester" })).toBeChecked();
+    await user.click(within(dialog).getByRole("checkbox", { name: "Tech Writer" }));
+    await user.click(within(dialog).getByRole("button", { name: "Set Tech Writer as default" }));
+    await user.click(within(dialog).getByRole("button", { name: /save user/i }));
+
+    await waitFor(() =>
+      expect(mockCreateUser).toHaveBeenCalledWith(expect.objectContaining({ username: "dimas", role_id: 5, role_ids: [4, 5] })),
+    );
   });
 
   it("menampilkan semua role seseorang di barisnya", async () => {

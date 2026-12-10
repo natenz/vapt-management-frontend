@@ -24,16 +24,13 @@ import { useSession } from "@/entities/session";
 import {
   createUser,
   deleteUser,
-  listRoles,
   listUsers,
   RoleBadge,
   roleNamesOf,
   updateUser,
-  type RoleDetail,
   type User,
 } from "@/entities/user";
-import { UserRolesSheet } from "@/features/manage-user-roles";
-import { ROLE_LABEL, isRole } from "@/shared/config/roles";
+import { RolePicker, UserRolesSheet, type RoleChoice } from "@/features/manage-user-roles";
 import { Alert } from "@/shared/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -49,7 +46,6 @@ import {
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
-import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
 import {
   EMPTY_USER_FILTERS,
@@ -65,13 +61,8 @@ import {
 } from "../model/user-filters";
 import { UsersFilterBar } from "./users-filter-bar";
 
-const DEFAULT_ROLES: RoleDetail[] = [
-  { role_id: 1, role_name: "super_admin", description: "Manage users, roles, and permissions" },
-  { role_id: 2, role_name: "tech_lead", description: "Creates project templates, sets mandays limits, and approves catalog entries" },
-  { role_id: 3, role_name: "project_manager", description: "Fills in assets and schedules, then follows the project until the client finishes fixing" },
-  { role_id: 4, role_name: "pentester", description: "Records security findings and retests them after fixes" },
-  { role_id: 5, role_name: "technical_writer", description: "Polishes finding text and builds reports" },
-];
+/** Pentester (id 4 di seed BE) dipilih dulu waktu form tambah user dibuka. */
+const NEW_USER_ROLES: RoleChoice = { selected: [4], defaultId: 4 };
 
 const createUserSchema = z.object({
   full_name: z
@@ -95,7 +86,6 @@ const createUserSchema = z.object({
     .string()
     .min(8, "Password must be at least 8 characters")
     .max(72, "Password can be at most 72 characters"),
-  role_id: z.number().min(1, "Choose a user role"),
   phone_number: z.string().trim().max(30, "Phone number can be at most 30 characters").optional(),
   department: z.string().trim().max(100, "Department can be at most 100 characters").optional(),
 });
@@ -156,17 +146,8 @@ export function UsersPage() {
     queryFn: () => listUsers(),
   });
 
-  const rolesQuery = useQuery({
-    queryKey: ["roles"],
-    queryFn: listRoles,
-  });
-
-  const rolesList: RoleDetail[] = useMemo(() => {
-    if (rolesQuery.data && rolesQuery.data.length > 0) {
-      return rolesQuery.data;
-    }
-    return DEFAULT_ROLES;
-  }, [rolesQuery.data]);
+  // Role bawaan Pentester sebagai pilihan awal form tambah user.
+  const [newUserRoles, setNewUserRoles] = useState<RoleChoice>(NEW_USER_ROLES);
 
   // Form Tambah Pengguna
   const {
@@ -181,7 +162,6 @@ export function UsersPage() {
       username: "",
       email: "",
       password: "",
-      role_id: 4, // Default ke Pentester
       phone_number: "",
       department: "",
     },
@@ -194,7 +174,8 @@ export function UsersPage() {
         username: values.username,
         email: values.email,
         password: values.password,
-        role_id: values.role_id,
+        role_id: newUserRoles.defaultId,
+        role_ids: newUserRoles.selected.length > 1 ? newUserRoles.selected : undefined,
         phone_number: values.phone_number || undefined,
         department: values.department || undefined,
       }),
@@ -204,6 +185,7 @@ export function UsersPage() {
         description: `Account @${newUser.username} was created and can be used to sign in.`,
       });
       resetCreate();
+      setNewUserRoles(NEW_USER_ROLES);
       setCreateOpen(false);
       setShowCreatePassword(false);
     },
@@ -472,7 +454,8 @@ export function UsersPage() {
 
       {/* Modal Tambah User */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent size="lg">
+        {/* Daftar role dan ringkasan haknya membuat form ini tinggi: harus bisa digulir di layar pendek. */}
+        <DialogContent size="lg" className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="flex size-8 items-center justify-center rounded-full bg-brand-soft text-brand">
@@ -554,22 +537,7 @@ export function UsersPage() {
                 </Field>
               </div>
 
-              <Field label="User Role" error={createErrors.role_id?.message}>
-                {(f) => (
-                  <select
-                    className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring"
-                    {...f}
-                    {...registerCreate("role_id", { valueAsNumber: true })}
-                  >
-                    {rolesList.map((r) => (
-                      <option key={r.role_id} value={r.role_id}>
-                        {isRole(r.role_name) ? ROLE_LABEL[r.role_name] : r.role_name}
-                        {r.description ? ` — ${r.description}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
+              <RolePicker value={newUserRoles} onChange={setNewUserRoles} />
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Department / Division (Optional)" error={createErrors.department?.message}>
@@ -746,32 +714,6 @@ export function UsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-export function RolesPage() {
-  const { data, isLoading, error } = useQuery({ queryKey: ["roles"], queryFn: listRoles });
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Role Permissions"
-        description="Roles and what each may do. Access rules are enforced on the server."
-      />
-      {error ? <Alert tone="error" title="Could not load roles">{error.message}</Alert> : null}
-      {isLoading ? (
-        <Skeleton className="h-40" />
-      ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {(data ?? []).map((r) => (
-            <li key={r.role_id} className="flex flex-col gap-1 rounded-md border border-border bg-surface p-4">
-              <span className="text-title-sm text-ink">{isRole(r.role_name) ? ROLE_LABEL[r.role_name] : r.role_name}</span>
-              <span className="text-body-sm text-ink-muted">{r.description || "No description"}</span>
-              <span className="text-caption text-ink-muted">{r.permissions || "empty permissions"}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

@@ -83,12 +83,9 @@ export function isRole(name: string | undefined | null): name is RoleName {
   return ALL.some((r) => r === name);
 }
 
-/** "Project" dipanggil "Projects" buat role yang kerja di proyek. */
-function relabelProjects(item: NavItem, role: RoleName): NavItem {
-  return (role === "tech_lead" || role === "project_manager" || role === "pentester" || role === "technical_writer") &&
-    item.to === "/projects"
-    ? { ...item, label: "Projects" }
-    : item;
+/** "Project" dipanggil "Projects" buat role yang kerja di proyek, termasuk role buatan Super Admin. */
+function relabelProjects(item: NavItem, role: string): NavItem {
+  return role !== "super_admin" && item.to === "/projects" ? { ...item, label: "Projects" } : item;
 }
 
 /** Menu dari nama role saja. Dipakai sebagai cadangan di navForPermissions() selagi hak akses belum termuat. */
@@ -98,12 +95,14 @@ export function navFor(role: string | undefined) {
 }
 
 /**
- * Menu dari hak akses role yang sedang aktif (GET /roles/:id/permissions), bukan dari nama role. Menu
- * tanpa `menuKey` (Dashboard, Reports, My Account) tetap mengikuti `roles`, lihat komentar di NavItem.
+ * Menu dari hak akses role yang sedang aktif (User.permissions dari login dan /auth/me), bukan dari nama role.
+ * Menu tanpa `menuKey`: Dashboard dan My Account kelihatan untuk siapa pun; Reports tetap mengikuti `roles`
+ * (lihat komentar di NavItem), jadi role buatan Super Admin tidak mendapatkannya.
  */
 export function navForPermissions(role: string | undefined, permissions: RoleMenuPermission[] | null | undefined) {
-  if (!isRole(role)) return [];
-  return NAV.filter((i) =>
-    i.menuKey ? hasPermission(permissions, i.menuKey, i.action ?? "can_read") : i.roles.includes(role),
-  ).map((item) => relabelProjects(item, role));
+  if (!role) return [];
+  return NAV.filter((i) => {
+    if (i.menuKey) return hasPermission(permissions, i.menuKey, i.action ?? "can_read");
+    return i.roles === ALL || (isRole(role) && i.roles.includes(role));
+  }).map((item) => relabelProjects(item, role));
 }

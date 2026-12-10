@@ -1,1 +1,2 @@
-export { UsersPage, RolesPage } from "./ui/users-page";
+export { UsersPage } from "./ui/users-page";
+export { RolesPage } from "./ui/roles-page";
