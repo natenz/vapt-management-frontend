@@ -40,6 +40,11 @@ const GROUPS: { label: string; keys: string[] }[] = [
   { label: "Administration", keys: ["users", "roles"] },
 ];
 
+// Hanya Super Admin yang mengurus user dan hak akses (keputusan user, 10 Des 2026): role lain tidak bisa diberi hak
+// di Users dan Role Permissions, dan Super Admin tidak mengurus proyek. BE menolak kalau dilanggar.
+const ADMIN_MENUS = ["users", "roles"];
+const SUPER_ADMIN_MENUS = ["dashboard", ...ADMIN_MENUS];
+
 /** Hak yang menjaga Super Admin tetap bisa mengurus akses; BE menolak kalau dicabut. */
 const LOCKED_FOR_SUPER_ADMIN: Record<string, ActionKey[]> = {
   users: ["can_read"],
@@ -69,7 +74,9 @@ export function RoleDetailPanel({ role, onDeleted }: { role: RoleDetail; onDelet
 
   const isSystem = Boolean(role.is_system);
   const locked = role.role_name === "super_admin" ? LOCKED_FOR_SUPER_ADMIN : {};
-  const rows = permissions.data ?? [];
+  const rows = (permissions.data ?? []).filter((r) =>
+    role.role_name === "super_admin" ? SUPER_ADMIN_MENUS.includes(r.menu_key) : !ADMIN_MENUS.includes(r.menu_key),
+  );
   const changeCount = rows.reduce((n, row) => n + (edits[row.menu_key] ? differs(edits[row.menu_key]!, row) : 0), 0);
 
   const refresh = () => {

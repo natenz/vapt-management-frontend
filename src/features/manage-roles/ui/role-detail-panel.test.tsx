@@ -107,6 +107,26 @@ describe("RoleDetailPanel: matriks hak", () => {
   });
 });
 
+describe("RoleDetailPanel: menu yang bisa diatur per role", () => {
+  it("role selain Super Admin tidak punya bagian Administration: Users dan Role Permissions tidak bisa diberikan", async () => {
+    show(custom);
+    await screen.findByRole("checkbox", { name: "Catalog read" });
+    expect(screen.queryByText("Administration")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Users read" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Role Permissions read" })).not.toBeInTheDocument();
+  });
+
+  it("Super Admin hanya punya Dashboard, Users, dan Role Permissions: menu kerja tidak ditampilkan", async () => {
+    show(superAdmin);
+    await screen.findByRole("checkbox", { name: "Users read" });
+    expect(screen.getByRole("checkbox", { name: "Dashboard read" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Role Permissions read" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Projects read" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Catalog read" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Library")).not.toBeInTheDocument();
+  });
+});
+
 describe("RoleDetailPanel: kepala role", () => {
   it("role bawaan: tanda Built-in, cakupan hanya teks, tanpa tombol hapus", async () => {
     show(pentester);
