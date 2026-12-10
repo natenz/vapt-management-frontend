@@ -20,7 +20,6 @@ import { ProjectsPage } from "@/pages/projects";
 import { ReportPage, ReportsIndexPage } from "@/pages/reports";
 import { ResourcesPage } from "@/pages/resources";
 import { RolesPage, UsersPage } from "@/pages/users";
-import { WORK_ROLES } from "@/shared/config/roles";
 
 export const routes: RouteObject[] = [
   {
@@ -42,7 +41,7 @@ export const routes: RouteObject[] = [
       {
         path: "/projects",
         element: (
-          <RequireAuth roles={WORK_ROLES}>
+          <RequireAuth menu="projects">
             <ProjectsPage />
           </RequireAuth>
         ),
@@ -50,7 +49,7 @@ export const routes: RouteObject[] = [
       {
         path: "/projects/new",
         element: (
-          <RequireAuth roles={["tech_lead"]}>
+          <RequireAuth menu="projects" action="can_create">
             <ProjectNewPage />
           </RequireAuth>
         ),
@@ -58,7 +57,7 @@ export const routes: RouteObject[] = [
       {
         path: "/projects/:projectId",
         element: (
-          <RequireAuth roles={WORK_ROLES}>
+          <RequireAuth menu="projects">
             <ProjectLayout />
           </RequireAuth>
         ),
@@ -74,7 +73,7 @@ export const routes: RouteObject[] = [
       {
         path: "/projects/:projectId/findings/new",
         element: (
-          <RequireAuth roles={["pentester"]}>
+          <RequireAuth menu="findings" action="can_create">
             <FindingFormPage />
           </RequireAuth>
         ),
@@ -83,7 +82,7 @@ export const routes: RouteObject[] = [
       {
         path: "/resources",
         element: (
-          <RequireAuth roles={["tech_lead"]}>
+          <RequireAuth menu="resources">
             <ResourcesPage />
           </RequireAuth>
         ),
@@ -91,7 +90,7 @@ export const routes: RouteObject[] = [
       {
         path: "/calendar",
         element: (
-          <RequireAuth roles={["tech_lead", "project_manager", "pentester"]}>
+          <RequireAuth menu="calendar">
             <CalendarPage />
           </RequireAuth>
         ),
@@ -99,7 +98,7 @@ export const routes: RouteObject[] = [
       {
         path: "/reports",
         element: (
-          <RequireAuth roles={WORK_ROLES}>
+          <RequireAuth menu="report">
             <ReportsIndexPage />
           </RequireAuth>
         ),
@@ -107,7 +106,7 @@ export const routes: RouteObject[] = [
       {
         path: "/catalog",
         element: (
-          <RequireAuth roles={WORK_ROLES}>
+          <RequireAuth menu="catalog">
             <CatalogPage />
           </RequireAuth>
         ),
@@ -115,7 +114,7 @@ export const routes: RouteObject[] = [
       {
         path: "/users",
         element: (
-          <RequireAuth roles={["super_admin"]}>
+          <RequireAuth menu="users">
             <UsersPage />
           </RequireAuth>
         ),
@@ -123,7 +122,7 @@ export const routes: RouteObject[] = [
       {
         path: "/roles",
         element: (
-          <RequireAuth roles={["super_admin"]}>
+          <RequireAuth menu="roles">
             <RolesPage />
           </RequireAuth>
         ),

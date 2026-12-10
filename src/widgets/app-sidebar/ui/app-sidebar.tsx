@@ -3,7 +3,7 @@ import trusteraLogo from "@/shared/assets/logo-trustera-red.png";
 import trusteraMark from "@/shared/assets/logo-trustera-mark.png";
 import { useSession } from "@/entities/session";
 import { CollapseToggle, useSidebarStore } from "@/features/toggle-sidebar";
-import { navFor } from "@/shared/config/roles";
+import { navForPermissions } from "@/shared/config/roles";
 import { cn } from "@/shared/lib/cn";
 
 function Brand({ collapsed }: { collapsed: boolean }) {
@@ -31,7 +31,8 @@ export function AppSidebar() {
   const collapsed = useSidebarStore((s) => s.collapsed);
   const { user } = useSession();
   const roleName = user?.role?.role_name;
-  const items = navFor(roleName);
+  // permissions diisi backend saat login/me (lihat shared/api/schemas.ts): tidak perlu query terpisah.
+  const items = navForPermissions(roleName, user?.permissions);
 
   const sections = [
     { id: "operasi", label: "Operations", items: items.filter((i) => i.section === "operasi") },

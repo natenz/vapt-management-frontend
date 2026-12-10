@@ -10,6 +10,8 @@ import {
   Users,
   UsersRound,
 } from "lucide-react";
+import type { RoleMenuPermission } from "@/shared/api/schemas";
+import { hasPermission, type PermissionAction } from "@/shared/lib/permissions";
 
 export const ROLES = [
   "super_admin",
@@ -39,7 +41,15 @@ export type NavItem = {
   label: string;
   to: string;
   icon: LucideIcon;
+  /** Dipakai navFor() dan sebagai cadangan navForPermissions() saat hak akses belum termuat. */
   roles: readonly RoleName[];
+  /**
+   * Kunci menu di sys_menus (BE). Diisi kalau menu ini punya padanan di tabel hak akses, supaya
+   * navForPermissions() mengikuti can_read dari API, bukan nama role. Kosongkan untuk menu yang belum
+   * punya baris sys_menus sendiri (Reports) atau yang memang selalu kelihatan (Dashboard, My Account).
+   */
+  menuKey?: string;
+  action?: PermissionAction;
   section: NavSection;
 };
 
@@ -51,13 +61,21 @@ export const WORK_ROLES: readonly RoleName[] = ["tech_lead", "project_manager", 
 // Menu per role. Mengikuti mockup Figma "VAPT Command Center" dan aturan akses di BE.
 export const NAV: readonly NavItem[] = [
   { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard, roles: ALL, section: "operasi" },
-  { label: "Project", to: "/projects", icon: FolderKanban, roles: WORK_ROLES, section: "operasi" },
-  { label: "Resource", to: "/resources", icon: Users, roles: ["tech_lead"], section: "operasi" },
-  { label: "Calendar", to: "/calendar", icon: CalendarDays, roles: ["tech_lead", "project_manager", "pentester"], section: "operasi" },
+  { label: "Project", to: "/projects", icon: FolderKanban, roles: WORK_ROLES, menuKey: "projects", section: "operasi" },
+  { label: "Resource", to: "/resources", icon: Users, roles: ["tech_lead"], menuKey: "resources", section: "operasi" },
+  {
+    label: "Calendar",
+    to: "/calendar",
+    icon: CalendarDays,
+    roles: ["tech_lead", "project_manager", "pentester"],
+    menuKey: "calendar",
+    section: "operasi",
+  },
+  // Reports index belum punya baris sys_menus sendiri (cuma tab "report" di dalam proyek): tetap berdasar role.
   { label: "Reports", to: "/reports", icon: ClipboardCheck, roles: ["technical_writer", "project_manager"], section: "operasi" },
-  { label: "Catalog", to: "/catalog", icon: FileText, roles: WORK_ROLES, section: "operasi" },
-  { label: "Manage Users", to: "/users", icon: UsersRound, roles: ["super_admin"], section: "akun" },
-  { label: "Role Permissions", to: "/roles", icon: Lock, roles: ["super_admin"], section: "akun" },
+  { label: "Catalog", to: "/catalog", icon: FileText, roles: WORK_ROLES, menuKey: "catalog", section: "operasi" },
+  { label: "Manage Users", to: "/users", icon: UsersRound, roles: ["super_admin"], menuKey: "users", section: "akun" },
+  { label: "Role Permissions", to: "/roles", icon: Lock, roles: ["super_admin"], menuKey: "roles", section: "akun" },
   { label: "My Account", to: "/account", icon: UserCog, roles: ALL, section: "akun" },
 ];
 
@@ -65,12 +83,27 @@ export function isRole(name: string | undefined | null): name is RoleName {
   return ALL.some((r) => r === name);
 }
 
+/** "Project" dipanggil "Projects" buat role yang kerja di proyek. */
+function relabelProjects(item: NavItem, role: RoleName): NavItem {
+  return (role === "tech_lead" || role === "project_manager" || role === "pentester" || role === "technical_writer") &&
+    item.to === "/projects"
+    ? { ...item, label: "Projects" }
+    : item;
+}
+
+/** Menu dari nama role saja. Dipakai sebagai cadangan di navForPermissions() selagi hak akses belum termuat. */
 export function navFor(role: string | undefined) {
   if (!isRole(role)) return [];
+  return NAV.filter((i) => i.roles.includes(role)).map((item) => relabelProjects(item, role));
+}
 
-  return NAV.filter((i) => i.roles.includes(role)).map((item) =>
-    (role === "tech_lead" || role === "project_manager" || role === "pentester" || role === "technical_writer") && item.to === "/projects"
-      ? { ...item, label: "Projects" }
-      : item,
-  );
+/**
+ * Menu dari hak akses role yang sedang aktif (GET /roles/:id/permissions), bukan dari nama role. Menu
+ * tanpa `menuKey` (Dashboard, Reports, My Account) tetap mengikuti `roles`, lihat komentar di NavItem.
+ */
+export function navForPermissions(role: string | undefined, permissions: RoleMenuPermission[] | null | undefined) {
+  if (!isRole(role)) return [];
+  return NAV.filter((i) =>
+    i.menuKey ? hasPermission(permissions, i.menuKey, i.action ?? "can_read") : i.roles.includes(role),
+  ).map((item) => relabelProjects(item, role));
 }

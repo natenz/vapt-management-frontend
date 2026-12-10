@@ -3,7 +3,48 @@ import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
+import type { RoleMenuPermission } from "@/shared/api/schemas";
 import { routes } from "@/app/router";
+
+// sys_user_id tiap role demo (urutan seed BE: super_admin, tech_lead, project_manager, pentester, technical_writer).
+const ROLE_IDS: Record<string, number> = {
+  super_admin: 1,
+  tech_lead: 2,
+  project_manager: 3,
+  pentester: 4,
+  technical_writer: 5,
+};
+
+// Hak tiap role per menu, disalin dari defaultGrants di internal/database/rbac.go (BE), kolomnya
+// urut: super_admin, tech_lead, project_manager, pentester, technical_writer.
+const GRANTS: Record<string, [string, string, string, string, string]> = {
+  dashboard: ["R", "R", "R", "R", "R"],
+  projects: ["", "RCUDA", "RU", "R", "R"],
+  findings: ["", "RCUD", "R", "RCUDA", "RUA"],
+  report: ["", "RAP", "RAP", "RP", "RAP"],
+  resources: ["", "R", "", "", ""],
+  calendar: ["", "R", "R", "R", ""],
+  catalog: ["", "RCUDA", "R", "RC", "R"],
+  users: ["RCUD", "", "", "", ""],
+  roles: ["RU", "", "", "", ""],
+};
+
+function permissionsForRole(roleId: number): RoleMenuPermission[] {
+  const idx = roleId - 1;
+  return Object.entries(GRANTS).map(([menu_key, letters]) => {
+    const letter = letters[idx] ?? "";
+    return {
+      menu_key,
+      menu_name: menu_key,
+      can_read: letter.includes("R"),
+      can_create: letter.includes("C"),
+      can_update: letter.includes("U"),
+      can_delete: letter.includes("D"),
+      can_approve: letter.includes("A"),
+      can_print: letter.includes("P"),
+    };
+  });
+}
 
 const mockProject = {
   project_id: 1,
@@ -73,6 +114,7 @@ vi.mock("@/entities/user", async (importOriginal) => {
     ...actual,
     listUsers: async () => [],
     listRoles: async () => [],
+    getRolePermissions: async (roleId: number) => permissionsForRole(roleId),
   };
 });
 
@@ -95,7 +137,8 @@ beforeAll(() => {
 describe("Router Pages Smoke Tests", () => {
   let queryClient: QueryClient;
 
-  const signInAs = (role: string) =>
+  const signInAs = (role: string) => {
+    const roleId = ROLE_IDS[role] ?? 1;
     useSession.getState().setSession({
       access_token: "smoke-test-token",
       expires_at: new Date(Date.now() + 86400000).toISOString(),
@@ -103,11 +146,14 @@ describe("Router Pages Smoke Tests", () => {
         sys_user_id: 1,
         username: "smoke",
         email: "smoke@vapt.local",
-        role_id: 1,
-        role: { role_id: 1, role_name: role },
+        role_id: roleId,
+        role: { role_id: roleId, role_name: role },
         profile: { user_id: 1, full_name: "Smoke User" },
+        // Diisi backend sungguhan saat login/me (lihat shared/api/schemas.ts): disalin di sini juga.
+        permissions: permissionsForRole(roleId),
       },
     });
+  };
 
   beforeEach(() => {
     queryClient = new QueryClient({

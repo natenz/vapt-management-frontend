@@ -43,21 +43,7 @@ const profileSchema = z.object({
   department: z.string().optional().nullable(),
 });
 
-export const userSchema = z.object({
-  sys_user_id: z.number(),
-  username: z.string(),
-  email: z.string(),
-  role_id: z.number(),
-  /** Di sesi: role yang sedang aktif. Di daftar user: role utama. */
-  role: roleSchema.optional().nullable(),
-  /** Semua role orang ini; kosong pada data yang hanya membawa role utama. */
-  roles: z.array(roleSchema).optional().nullable(),
-  default_role_id: z.number().optional().nullable(),
-  profile: profileSchema.optional().nullable(),
-});
-export type User = z.infer<typeof userSchema>;
-
-/** Hak satu role di satu menu (GET /roles/:id/permissions). */
+/** Hak satu role di satu menu (GET /roles/:id/permissions, dan disalin di login/me untuk role aktif). */
 export const roleMenuPermissionSchema = z.object({
   menu_key: z.string(),
   menu_name: z.string(),
@@ -69,6 +55,22 @@ export const roleMenuPermissionSchema = z.object({
   can_print: z.boolean(),
 });
 export type RoleMenuPermission = z.infer<typeof roleMenuPermissionSchema>;
+
+export const userSchema = z.object({
+  sys_user_id: z.number(),
+  username: z.string(),
+  email: z.string(),
+  role_id: z.number(),
+  /** Di sesi: role yang sedang aktif. Di daftar user: role utama. */
+  role: roleSchema.optional().nullable(),
+  /** Semua role orang ini; kosong pada data yang hanya membawa role utama. */
+  roles: z.array(roleSchema).optional().nullable(),
+  default_role_id: z.number().optional().nullable(),
+  profile: profileSchema.optional().nullable(),
+  /** Hak role yang sedang aktif di tiap menu; diisi backend saat login, switch-role, dan /auth/me. */
+  permissions: z.array(roleMenuPermissionSchema).optional().nullable(),
+});
+export type User = z.infer<typeof userSchema>;
 
 export const statusSchema = z.object({ status_process_id: z.number(), status_name: z.string() });
 export type ProjectStatus = z.infer<typeof statusSchema>;

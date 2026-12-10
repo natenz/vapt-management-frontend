@@ -5,7 +5,7 @@ import trusteraMark from "@/shared/assets/logo-trustera-mark.png";
 import { useSession } from "@/entities/session";
 import { RoleSwitcher } from "@/features/switch-role";
 import { ThemeToggle } from "@/features/toggle-theme";
-import { navFor } from "@/shared/config/roles";
+import { navForPermissions } from "@/shared/config/roles";
 import { cn } from "@/shared/lib/cn";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Breadcrumb } from "@/shared/ui/breadcrumb";
@@ -24,7 +24,8 @@ export function AppHeader() {
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const roleName = user?.role?.role_name;
-  const items = navFor(roleName);
+  // permissions diisi backend saat login/me (lihat shared/api/schemas.ts): tidak perlu query terpisah.
+  const items = navForPermissions(roleName, user?.permissions);
   const name = user?.profile?.full_name ?? user?.username ?? "User";
   const initials = name
     .split(/\s+/)
