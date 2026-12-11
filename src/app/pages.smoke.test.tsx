@@ -115,6 +115,7 @@ vi.mock("@/entities/user", async (importOriginal) => {
     listUsers: async () => [],
     listRoles: async () => [],
     getRolePermissions: async (roleId: number) => permissionsForRole(roleId),
+    listPermissionRoutes: async () => [],
   };
 });
 

@@ -4,6 +4,7 @@ import { roleMenuPermissionSchema } from "@/shared/api/schemas";
 import {
   userSchema,
   roleDetailSchema,
+  permissionRouteSchema,
   type CreateRoleInput,
   type CreateUserInput,
   type RolePermissionInput,
@@ -35,6 +36,9 @@ export const getRolePermissions = async (roleId: number) =>
 /** Ganti semua role seseorang; role default dipakai saat masuk. */
 export const setUserRoles = async (userId: number, body: { role_ids: number[]; default_role_id: number }) =>
   (await apiRequest(`/users/${userId}/roles`, { method: "PUT", body }, userSchema)).data;
+
+export const listPermissionRoutes = async () =>
+  (await apiRequest("/permission-routes", { method: "GET" }, z.array(permissionRouteSchema))).data;
 
 export const createRole = async (body: CreateRoleInput) =>
   (await apiRequest("/roles", { method: "POST", body }, roleDetailSchema)).data;

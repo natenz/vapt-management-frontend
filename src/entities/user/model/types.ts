@@ -34,6 +34,15 @@ export const roleDetailSchema = z.object({
 });
 export type RoleDetail = z.infer<typeof roleDetailSchema>;
 
+/** Satu endpoint yang dibuka sebuah hak (GET /permission-routes); path-nya di bawah /api/v1. */
+export const permissionRouteSchema = z.object({
+  method: z.string(),
+  path: z.string(),
+  menu_key: z.string(),
+  action: z.string(),
+});
+export type PermissionRoute = z.infer<typeof permissionRouteSchema>;
+
 export type CreateRoleInput = {
   role_name: string;
   description?: string;
