@@ -5,13 +5,14 @@
 import { Bug, CalendarDays, FileText, LayoutDashboard, Server } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router";
+import { useAccess } from "@/entities/session";
 import { cn } from "@/shared/lib/cn";
 
 const TABS = [
   { path: "", label: "Summary", icon: LayoutDashboard },
-  { path: "assets", label: "Asset", icon: Server },
-  { path: "schedule", label: "Schedule", icon: CalendarDays },
-  { path: "findings", label: "Findings", icon: Bug },
+  { path: "assets", label: "Asset", icon: Server, menu: "assets" },
+  { path: "schedule", label: "Schedule", icon: CalendarDays, menu: "schedule" },
+  { path: "findings", label: "Findings", icon: Bug, menu: "findings" },
   { path: "report", label: "Report", icon: FileText },
 ] as const;
 
@@ -27,6 +28,9 @@ export function ProjectTabs({
 }) {
   const navRef = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
+  const access = useAccess();
+  // Tab Report punya aturan sendiri (hak dan tahap proyek); yang lain mengikuti hak read menunya.
+  const tabs = TABS.filter((t) => (t.path === "report" ? canOpenReport : !("menu" in t) || access.can(t.menu)));
 
   // Di layar sempit tab di ujung kanan bisa tersembunyi, misalnya saat dibuka dari tautan.
   useEffect(() => {
@@ -36,7 +40,7 @@ export function ProjectTabs({
   return (
     <nav ref={navRef} aria-label="Project sections" className="[scrollbar-width:none] overflow-x-auto border-b border-border pb-3">
       <ul className="flex w-max gap-2 p-0.5">
-        {TABS.filter((t) => t.path !== "report" || canOpenReport).map((t) => (
+        {tabs.map((t) => (
           <li key={t.label}>
             <NavLink
               to={t.path ? `/projects/${projectId}/${t.path}` : `/projects/${projectId}`}

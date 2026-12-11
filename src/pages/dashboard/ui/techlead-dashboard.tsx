@@ -33,6 +33,10 @@ export interface TechLeadDashboardProps {
   detailsError?: unknown;
   /** Jumlah kerentanan baku di katalog; null bila belum termuat. */
   approvedCount?: number | null;
+  /** false bila role ini tidak punya hak membuka catalog. */
+  showCatalog?: boolean;
+  /** false bila role ini tidak punya hak melihat exposure: kartunya tidak ditampilkan. */
+  showExposure?: boolean;
   /** GET /dashboard/exposure. */
   exposure?: Exposure | null;
   exposureLoading?: boolean;
@@ -43,6 +47,8 @@ export function TechLeadDashboard({
   projects,
   catalogQueue,
   isLoading,
+  showCatalog = true,
+  showExposure = true,
   exposure,
   exposureLoading = false,
   exposureError,
@@ -66,25 +72,27 @@ export function TechLeadDashboard({
           fill="brand"
           loading={isLoading}
         />
-        <SummaryTile
-          label="Catalog Proposals"
-          value={isLoading ? null : catalogQueue.length}
-          unit="Proposals"
-          icon={<BookCheck />}
-          loading={isLoading}
-          action={
-            <Button
-              asChild
-              variant="outline"
-              className="h-7 gap-1 border-ink-inverse/30 bg-transparent px-2.5 text-caption font-medium text-ink-inverse hover:border-ink-inverse hover:bg-ink-inverse/15 hover:text-ink-inverse"
-            >
-              <Link to="/catalog">
-                <span>Review</span>
-                <ArrowRight className="size-3" aria-hidden="true" />
-              </Link>
-            </Button>
-          }
-        />
+        {showCatalog ? (
+          <SummaryTile
+            label="Catalog Proposals"
+            value={isLoading ? null : catalogQueue.length}
+            unit="Proposals"
+            icon={<BookCheck />}
+            loading={isLoading}
+            action={
+              <Button
+                asChild
+                variant="outline"
+                className="h-7 gap-1 border-ink-inverse/30 bg-transparent px-2.5 text-caption font-medium text-ink-inverse hover:border-ink-inverse hover:bg-ink-inverse/15 hover:text-ink-inverse"
+              >
+                <Link to="/catalog">
+                  <span>Review</span>
+                  <ArrowRight className="size-3" aria-hidden="true" />
+                </Link>
+              </Button>
+            }
+          />
+        ) : null}
       </section>
 
       <BentoGrid aria-label="Tech Lead dashboard grid">
@@ -92,7 +100,7 @@ export function TechLeadDashboard({
         <RunningProjectsCard rows={running} isLoading={isLoading} colSpan={12} />
 
         {/* Exposure vulnerability lintas proyek */}
-        {exposureError ? null : (
+        {!showExposure || exposureError ? null : (
           <>
             <SeverityCard totals={totals} isLoading={exposureLoading} failed={0} />
             <RiskiestProjectsCard rows={risky} isLoading={exposureLoading} failed={0} />
@@ -102,7 +110,7 @@ export function TechLeadDashboard({
         <CompletedProjectsCard projects={completed} isLoading={isLoading} />
       </BentoGrid>
 
-      {exposureError ? (
+      {showExposure && exposureError ? (
         <Alert tone="error" title="Vulnerability exposure could not be loaded">
           {exposureError instanceof Error ? exposureError.message : "Try reloading the page."}
         </Alert>

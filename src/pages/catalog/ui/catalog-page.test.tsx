@@ -5,7 +5,9 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import type { PermissionAction } from "@/shared/lib/permissions";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -65,10 +67,10 @@ function NavigationProbe() {
   );
 }
 
-async function mount(role: "pentester" | "tech_lead", url = "/catalog") {
+async function mount(role: "pentester" | "tech_lead", url = "/catalog", off: PermissionAction[] = []) {
   useSession.setState({
     token: "tok",
-    user: sessionUserFor(role as BuiltInRole, role === "pentester" ? 4 : 2),
+    user: withoutRights(sessionUserFor(role as BuiltInRole, role === "pentester" ? 4 : 2), "catalog", ...off),
   });
   const { CatalogPage } = await import("./catalog-page");
   const qc = new QueryClient({
@@ -94,6 +96,25 @@ beforeEach(() => {
   api.createCatalog.mockResolvedValue(pendingItem);
   api.getNvdStatus.mockResolvedValue({ enabled: false });
   api.reviewCatalog.mockResolvedValue({ ...pendingItem, status: "approved" });
+});
+
+describe("Tombol catalog ikut hak akses", () => {
+  it("Edit, Delete, dan Import CSV mengikuti hak update dan delete, bukan approve", async () => {
+    await mount("tech_lead", "/catalog", ["can_update", "can_delete"]);
+    expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Import CSV/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Add to catalog/ })).toBeInTheDocument();
+  });
+
+  it("tanpa hak create tidak ada tombol tambah, tombol lain tetap", async () => {
+    await mount("tech_lead", "/catalog", ["can_create"]);
+    expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add to catalog|Propose to catalog/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Import CSV/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete SQL Injection" })).toBeInTheDocument();
+  });
 });
 
 describe("Submenu Catalog", () => {

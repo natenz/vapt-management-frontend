@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { z } from "zod";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import {
   createUser,
   deleteUser,
@@ -140,6 +140,10 @@ export function UsersPage() {
 
   const queryClient = useQueryClient();
   const currentSysUserId = useSession((s) => s.user?.sys_user_id);
+  const access = useAccess();
+  const canCreate = access.can("users", "can_create");
+  const canUpdate = access.can("users", "can_update");
+  const canDelete = access.can("users", "can_delete");
 
   const usersQuery = useQuery({
     queryKey: ["users"],
@@ -359,46 +363,52 @@ export function UsersPage() {
 
           return (
             <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="quiet"
-                className="h-8 px-2 text-ink-secondary hover:text-ink"
-                title="Edit user data"
-                aria-label={`Edit ${u.username}`}
-                onClick={() => setEditUser(u)}
-              >
-                <Pencil className="size-3.5" aria-hidden />
-                <span className="sr-only sm:not-sr-only sm:text-caption">Edit</span>
-              </Button>
-              <Button
-                type="button"
-                variant="quiet"
-                className="h-8 px-2 text-error hover:bg-error-bg"
-                title={isSelf ? "You cannot delete your own account" : "Delete user"}
-                aria-label={`Delete ${u.username}`}
-                disabled={isSelf || deleteMutation.isPending}
-                onClick={() => setDeleteUserTarget(u)}
-              >
-                <Trash2 className="size-3.5" aria-hidden />
-                <span className="sr-only sm:not-sr-only sm:text-caption">Delete</span>
-              </Button>
+              {canUpdate ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  className="h-8 px-2 text-ink-secondary hover:text-ink"
+                  title="Edit user data"
+                  aria-label={`Edit ${u.username}`}
+                  onClick={() => setEditUser(u)}
+                >
+                  <Pencil className="size-3.5" aria-hidden />
+                  <span className="sr-only sm:not-sr-only sm:text-caption">Edit</span>
+                </Button>
+              ) : null}
+              {canDelete ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  className="h-8 px-2 text-error hover:bg-error-bg"
+                  title={isSelf ? "You cannot delete your own account" : "Delete user"}
+                  aria-label={`Delete ${u.username}`}
+                  disabled={isSelf || deleteMutation.isPending}
+                  onClick={() => setDeleteUserTarget(u)}
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                  <span className="sr-only sm:not-sr-only sm:text-caption">Delete</span>
+                </Button>
+              ) : null}
             </div>
           );
         },
       },
     ],
-    [currentSysUserId, deleteMutation.isPending],
+    [currentSysUserId, deleteMutation.isPending, canUpdate, canDelete],
   );
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Manage Users"
-        description="Click a user to set their roles."
+        description={canUpdate ? "Click a user to set their roles." : undefined}
         action={
-          <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
-            Add User
-          </Button>
+          canCreate ? (
+            <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
+              Add User
+            </Button>
+          ) : undefined
         }
       />
 
@@ -418,7 +428,7 @@ export function UsersPage() {
         />
 
         <DataTable
-          columns={columns}
+          columns={canUpdate || canDelete ? columns : columns.filter((c) => c.id !== "actions")}
           data={filteredUsers}
           noun="users"
           caption="VAPT system user accounts"
@@ -427,8 +437,8 @@ export function UsersPage() {
           pageSizeOptions={PAGE_SIZE_OPTIONS}
           onPageSizeChange={setPageSize}
           getRowId={(u) => String(u.sys_user_id)}
-          onRowClick={(u) => setRolesUser(u)}
-          getRowAriaLabel={(u) => `Manage roles of ${u.username}`}
+          onRowClick={canUpdate ? (u) => setRolesUser(u) : undefined}
+          getRowAriaLabel={canUpdate ? (u) => `Manage roles of ${u.username}` : undefined}
           emptyState={
             isFiltered ? (
               <EmptyState

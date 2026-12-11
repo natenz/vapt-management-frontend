@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
 import type { RoleDetail, User } from "@/entities/user";
+import { sessionUserFor } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 import { UsersPage } from "./users-page";
 
 const mockUsers: User[] = [
@@ -76,14 +78,7 @@ describe("UsersPage", () => {
     useSession.getState().setSession({
       access_token: "token",
       expires_at: new Date(Date.now() + 86400000).toISOString(),
-      user: {
-        sys_user_id: 1,
-        username: "superadmin",
-        email: "superadmin@vapt.local",
-        role_id: 1,
-        role: { role_id: 1, role_name: "super_admin" },
-        profile: { user_id: 1, full_name: "Super Admin" },
-      },
+      user: { ...sessionUserFor("super_admin"), username: "superadmin", profile: { user_id: 1, full_name: "Super Admin" } },
     });
   });
 
@@ -95,6 +90,17 @@ describe("UsersPage", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
+
+  it("tombol Add, Edit, Delete, dan panel role mengikuti hak di menu Users", async () => {
+    useSession.setState({ user: withoutRights(useSession.getState().user!, "users", "can_create", "can_update", "can_delete") });
+    const user = userEvent.setup();
+    renderComponent();
+    await user.click(await screen.findByText("Budi Santoso"));
+    expect(screen.queryByRole("button", { name: /add user/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 
   it("merender daftar pengguna beserta role dan aksinya", async () => {
     renderComponent();

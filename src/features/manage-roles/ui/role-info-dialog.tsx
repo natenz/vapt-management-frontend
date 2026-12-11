@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useAccess } from "@/entities/session";
 import { deleteRole, updateRole, type DataScope, type RoleDetail } from "@/entities/user";
 import { roleLabel } from "@/shared/config/roles";
 import { plural } from "@/shared/lib/plural";
@@ -29,6 +30,7 @@ export function RoleInfoDialog({ role, open, onClose, onEdit }: Props) {
 function RoleInfo({ role, onClose, onEdit }: { role: RoleDetail; onClose: () => void; onEdit: (role: RoleDetail) => void }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  const canDelete = useAccess().can("roles", "can_delete");
   const users = role.user_count ?? 0;
   const scope = (role.data_scope ?? "assigned") as DataScope;
   const scopeId = `scope-${role.role_id}`;
@@ -116,7 +118,7 @@ function RoleInfo({ role, onClose, onEdit }: { role: RoleDetail; onClose: () => 
         </>
       ) : (
         <>
-          {users > 0 ? (
+          {canDelete && users > 0 ? (
             <p className="text-caption text-ink-muted">
               <span>{plural(users, "user")} still have this role.</span> <span>Change their roles first to delete it.</span>
             </p>
@@ -125,9 +127,11 @@ function RoleInfo({ role, onClose, onEdit }: { role: RoleDetail; onClose: () => 
             <Button variant="quiet" leadingIcon={<Pencil />} onClick={() => onEdit(role)}>
               Edit details
             </Button>
-            <Button variant="quiet" className="text-error hover:bg-error-bg" leadingIcon={<Trash2 />} disabled={users > 0} onClick={() => setConfirming(true)}>
-              Delete role
-            </Button>
+            {canDelete ? (
+              <Button variant="quiet" className="text-error hover:bg-error-bg" leadingIcon={<Trash2 />} disabled={users > 0} onClick={() => setConfirming(true)}>
+                Delete role
+              </Button>
+            ) : null}
           </DialogFooter>
         </>
       )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RoleMenuPermission } from "@/shared/api/schemas";
-import { navFor, navForPermissions } from "./roles";
+import { homePath, navFor, navForPermissions } from "./roles";
 
 const labels = (role: string) => navFor(role).map((i) => i.label);
 
@@ -17,6 +17,7 @@ const perm = (menu_key: string, can_read: boolean): RoleMenuPermission => ({
 
 /** Hak tech_lead sesuai defaultGrants BE (internal/database/rbac.go), dipakai berulang di bawah. */
 const techLeadPermissions: RoleMenuPermission[] = [
+  perm("dashboard", true),
   perm("projects", true),
   perm("resources", true),
   perm("calendar", true),
@@ -54,7 +55,7 @@ describe("navFor: Super Admin", () => {
 });
 
 describe("navForPermissions: menu ikut hak akses dari API, bukan nama role", () => {
-  it("menu yang punya padanan di sys_menus (projects, resources, calendar, catalog, users, roles) ikut can_read", () => {
+  it("tiap menu ikut can_read di sys_menus, termasuk Dashboard", () => {
     const labelsOf = (permissions: RoleMenuPermission[]) =>
       navForPermissions("tech_lead", permissions).map((i) => i.label);
     expect(labelsOf(techLeadPermissions)).toEqual(["Dashboard", "Projects", "Resource", "Calendar", "Catalog", "My Account"]);
@@ -62,23 +63,38 @@ describe("navForPermissions: menu ikut hak akses dari API, bukan nama role", () 
     // Role yang sama, tapi haknya dicabut: menu yang terkait ikut hilang.
     const noResource = techLeadPermissions.map((p) => (p.menu_key === "resources" ? { ...p, can_read: false } : p));
     expect(labelsOf(noResource)).not.toContain("Resource");
+
+    const noDashboard = techLeadPermissions.map((p) => (p.menu_key === "dashboard" ? { ...p, can_read: false } : p));
+    expect(labelsOf(noDashboard)).toEqual(["Projects", "Resource", "Calendar", "Catalog", "My Account"]);
   });
 
-  it("Dashboard, Reports, dan My Account tetap berdasar role: sys_menus belum punya baris untuk itu", () => {
-    // Reports (menu `report`) cuma ada sebagai tab di dalam proyek, belum punya baris sys_menus sendiri,
-    // jadi menu sidebarnya tetap mengikuti role, bukan can_read pada "report".
-    expect(navForPermissions("project_manager", []).map((i) => i.label)).toContain("Reports");
-    expect(navForPermissions("tech_lead", []).map((i) => i.label)).not.toContain("Reports");
-    expect(navForPermissions("tech_lead", []).map((i) => i.label)).toEqual(["Dashboard", "My Account"]);
+  it("Reports hanya untuk Technical Writer dan PM, dan hilang kalau hak read report dimatikan", () => {
+    const labelsOf = (role: string, permissions: RoleMenuPermission[]) => navForPermissions(role, permissions).map((i) => i.label);
+    expect(labelsOf("project_manager", [perm("report", true)])).toContain("Reports");
+    expect(labelsOf("technical_writer", [perm("report", true)])).toContain("Reports");
+    expect(labelsOf("project_manager", [perm("report", false)])).not.toContain("Reports");
+    // Role lain punya hak report untuk tab di dalam proyek, bukan untuk menu ini.
+    expect(labelsOf("tech_lead", [perm("report", true)])).not.toContain("Reports");
+    expect(labelsOf("Auditor", [perm("report", true)])).not.toContain("Reports");
   });
 
-  it("role buatan Super Admin (bukan bawaan) dapat menu dari haknya, plus Dashboard dan My Account", () => {
+  it("tanpa hak apa pun tinggal My Account", () => {
+    expect(navForPermissions("tech_lead", []).map((i) => i.label)).toEqual(["My Account"]);
+  });
+
+  it("role buatan Super Admin (bukan bawaan) dapat menu dari haknya, plus My Account", () => {
     const labelsOf = (permissions: RoleMenuPermission[]) => navForPermissions("Auditor", permissions).map((i) => i.label);
-    expect(labelsOf([perm("projects", true), perm("catalog", true)])).toEqual(["Dashboard", "Projects", "Catalog", "My Account"]);
-    // Reports tidak punya baris sys_menus: hanya role bawaan Technical Writer dan PM yang melihatnya.
-    expect(labelsOf([perm("projects", true)])).not.toContain("Reports");
-    expect(labelsOf([])).toEqual(["Dashboard", "My Account"]);
+    expect(labelsOf([perm("dashboard", true), perm("projects", true), perm("catalog", true)])).toEqual(["Dashboard", "Projects", "Catalog", "My Account"]);
+    expect(labelsOf([perm("projects", true)])).toEqual(["Projects", "My Account"]);
     // Tanpa nama role sama sekali (sesi belum termuat) tidak ada menu.
     expect(navForPermissions(undefined, [perm("projects", true)])).toEqual([]);
+  });
+});
+
+describe("homePath: halaman pertama yang boleh dibuka", () => {
+  it("Dashboard kalau boleh, kalau tidak menu pertama yang boleh, terakhir My Account", () => {
+    expect(homePath("tech_lead", techLeadPermissions)).toBe("/dashboard");
+    expect(homePath("tech_lead", [perm("dashboard", false), perm("projects", true)])).toBe("/projects");
+    expect(homePath("tech_lead", [])).toBe("/account");
   });
 });

@@ -57,6 +57,8 @@ export function projectAccess(p: ProjectDetail, access: Access, sysUserId?: numb
     canOpenReport: access.can("report") && (isReportReviewer(access) || statusBetween(current, "Initial Report", "Done")),
     // PM pemilik mengelola asset di seluruh status proyek.
     canEditAssets: pmOwner && access.can("assets", "can_update"),
+    canAddAssets: pmOwner && access.can("assets", "can_create"),
+    canDeleteAssets: pmOwner && access.can("assets", "can_delete"),
     // Assign pentester per aset: urusan PM pemilik proyek saja (TL hanya buat template dan tim).
     canAssign: pmOwner && access.can("schedule", "can_create"),
     canEditSchedule: current !== "Done" && access.can("schedule", "can_update") && manages(p, access, sysUserId),

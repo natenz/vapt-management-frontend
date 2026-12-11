@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { TeamCalendar } from "@/entities/calendar";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -61,10 +62,11 @@ const calendar: TeamCalendar = {
   ],
 };
 
-async function mount(role: string, path = "/calendar") {
+async function mount(role: string, path = "/calendar", withoutRead: string[] = []) {
+  const user = sessionUserFor(role as BuiltInRole, 2);
   useSession.setState({
     token: "t",
-    user: sessionUserFor(role as BuiltInRole, 2),
+    user: { ...user, permissions: user.permissions!.map((p) => (withoutRead.includes(p.menu_key) ? { ...p, can_read: false } : p)) },
   });
   const { CalendarPage } = await import("./calendar-page");
   render(
@@ -88,6 +90,21 @@ describe("CalendarPage", () => {
     api.createHoliday.mockResolvedValue({ holiday_id: 2, date: "2026-12-31", name: "Tutup buku", conflicts: [] });
   });
   afterEach(() => vi.useRealTimers());
+
+  it("tombol hapus libur mengikuti hak delete, bukan create", async () => {
+    await mount("tech_lead", "/calendar?tab=libur");
+    useSession.setState({ user: withoutRights(useSession.getState().user!, "holidays", "can_delete") });
+    expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Remove / })).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Add holiday" })).toBeInTheDocument();
+  });
+
+  it("tanpa hak read Holidays tidak ada tab hari libur, lewat alamat pun", async () => {
+    await mount("tech_lead", "/calendar?tab=libur", ["holidays"]);
+    expect(await screen.findByTestId("calendar-gantt")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Holidays" })).not.toBeInTheDocument();
+    expect(api.listHolidays).not.toHaveBeenCalled();
+  });
 
   it("memuat jadwal bulan berjalan sebagai Gantt harian, tanpa bagian cuti", async () => {
     await mount("tech_lead");

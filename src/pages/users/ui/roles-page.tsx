@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useAccess } from "@/entities/session";
 import { listRoles } from "@/entities/user";
 import { PermissionMatrix, RoleFormDialog } from "@/features/manage-roles";
 import { Alert } from "@/shared/ui/alert";
@@ -13,6 +14,7 @@ export function RolesPage() {
   const { data, isLoading, error } = useQuery({ queryKey: ["roles"], queryFn: listRoles });
   const [createOpen, setCreateOpen] = useState(false);
   const roles = data ?? [];
+  const canCreate = useAccess().can("roles", "can_create");
 
   return (
     <div className="flex flex-col gap-6">
@@ -20,9 +22,11 @@ export function RolesPage() {
         title="Role Permissions"
         description="Tick which roles can use each action. Changes apply on the next request."
         action={
-          <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
-            New role
-          </Button>
+          canCreate ? (
+            <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
+              New role
+            </Button>
+          ) : undefined
         }
       />
       {error ? (

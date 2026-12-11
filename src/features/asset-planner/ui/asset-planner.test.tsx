@@ -62,11 +62,11 @@ const project = {
   ],
 } as unknown as ProjectDetail;
 
-async function mount(p = project, canAssign = true) {
+async function mount(p = project, canAssign = true, rights: { canAdd?: boolean; canDelete?: boolean } = {}) {
   const { AssetPlanner } = await import("./asset-planner");
   const ui = (proj: ProjectDetail) => (
     <QueryClientProvider client={client}>
-      <AssetPlanner project={proj} canAssign={canAssign} />
+      <AssetPlanner project={proj} canAssign={canAssign} {...rights} />
     </QueryClientProvider>
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -355,5 +355,16 @@ describe("AssetPlanner", () => {
       10,
       expect.objectContaining({ asset_id: 99, pentester_id: 5, allocated_mandays: 5 }),
     );
+  });
+});
+
+describe("AssetPlanner ikut hak akses", () => {
+  const saved = { ...project, assets: [{ assets_id: 1, asset_name: "Lama", asset_type: "web", mandays: 5, project_id: 10 }] } as unknown as ProjectDetail;
+
+  it("tanpa hak create tidak ada Add asset, tanpa hak delete asset tersimpan tidak bisa dihapus", async () => {
+    await mount(saved, true, { canAdd: false, canDelete: false });
+    expect(await screen.findByRole("button", { name: "Edit asset Lama" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add asset" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete asset Lama" })).not.toBeInTheDocument();
   });
 });

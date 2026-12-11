@@ -47,7 +47,17 @@ const shortDate = (iso: string) =>
  * sebagai kartu ringkasan di daftar. Semua perubahan hanya ada di state (draf) sampai tombol "Simpan"
  * ditekan. Mandays tiap pentester = mandays aset dibagi jumlah pentester (bisa diisi manual).
  */
-export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; canAssign: boolean }) {
+export function AssetPlanner({
+  project,
+  canAssign,
+  canAdd = true,
+  canDelete = true,
+}: {
+  project: ProjectDetail;
+  canAssign: boolean;
+  canAdd?: boolean;
+  canDelete?: boolean;
+}) {
   const qc = useQueryClient();
   const server = useMemo(() => fromServer(project), [project]);
   const serverTw = useMemo(
@@ -307,9 +317,11 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
           </p>
         </div>
         <span className="flex gap-2">
-          <Button type="button" leadingIcon={<Plus />} onClick={addAsset}>
-            Add asset
-          </Button>
+          {canAdd ? (
+            <Button type="button" leadingIcon={<Plus />} onClick={addAsset}>
+              Add asset
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -388,7 +400,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
       ) : null}
 
       {shown.length === 0 ? (
-        <p className="text-body-sm text-ink-muted">No assets yet. Press "Add asset".</p>
+        <p className="text-body-sm text-ink-muted">{canAdd ? 'No assets yet. Press "Add asset".' : "No assets yet."}</p>
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Assets under test">
           {shown.map((a, idx) => {
@@ -418,7 +430,7 @@ export function AssetPlanner({ project, canAssign }: { project: ProjectDetail; c
                     <Button type="button" variant="quiet" aria-label={`Edit asset ${label}`} onClick={() => editAsset(a)}>
                       <Pencil />
                     </Button>
-                    {a.id == null || canDeleteSavedAssets ? <Button
+                    {a.id == null || (canDelete && canDeleteSavedAssets) ? <Button
                       type="button"
                       variant="quiet"
                       aria-label={a.name ? `Delete asset ${a.name}` : "Delete new asset"}

@@ -3,6 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoleDetail } from "@/entities/user";
+import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 import { RolesPage } from "./roles-page";
 
 const api = vi.hoisted(() => ({
@@ -24,6 +27,7 @@ beforeEach(() => {
   api.getRolePermissions.mockReset().mockResolvedValue([{ menu_key: "catalog", menu_name: "Catalog", ...none, can_read: true }]);
   api.listPermissionRoutes.mockReset().mockResolvedValue([]);
   api.createRole.mockReset();
+  useSession.setState({ token: "t", user: sessionUserFor("super_admin") });
 });
 
 function show() {
@@ -55,6 +59,13 @@ describe("RolesPage", () => {
     await person.click(screen.getByRole("button", { name: "Create role" }));
     await waitFor(() => expect(api.createRole).toHaveBeenCalled());
     expect(await screen.findByRole("columnheader", { name: /Trainee/ })).toBeInTheDocument();
+  });
+
+  it("tanpa hak membuat role tidak ada tombol New role", async () => {
+    useSession.setState({ user: withoutRights(sessionUserFor("super_admin"), "roles", "can_create") });
+    show();
+    await screen.findByRole("columnheader", { name: /Pentester/ });
+    expect(screen.queryByRole("button", { name: "New role" })).not.toBeInTheDocument();
   });
 
   it("menampilkan pesan kalau daftar role gagal dimuat", async () => {

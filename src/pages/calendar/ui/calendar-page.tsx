@@ -5,16 +5,14 @@ import { SegmentedTabsList, SegmentedTabsTrigger, Tabs, TabsContent } from "@/sh
 import { CalendarTab } from "./calendar-tab";
 import { HolidayTab } from "./holiday-tab";
 
-const TABS = ["kalender", "libur"] as const;
-type Tab = (typeof TABS)[number];
+type Tab = "kalender" | "libur";
 
 /** Kalender tim berbentuk Gantt dan daftar hari libur. */
 export function CalendarPage() {
   const [sp, setSp] = useSearchParams();
-  const raw = sp.get("tab");
-  const tab: Tab = (TABS as readonly string[]).includes(raw ?? "") ? (raw as Tab) : "kalender";
   const access = useAccess();
-  const isAdmin = access.can("holidays", "can_create");
+  const canSeeHolidays = access.can("holidays");
+  const tab: Tab = sp.get("tab") === "libur" && canSeeHolidays ? "libur" : "kalender";
   // Yang hanya menjangkau proyek yang ditugaskan kepadanya melihat kalender kerjanya sendiri.
   const isPentester = access.scope === "assigned";
 
@@ -39,16 +37,20 @@ export function CalendarPage() {
         }
       />
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-5">
-        <SegmentedTabsList aria-label="Calendar sections" className="self-start">
-          <SegmentedTabsTrigger value="kalender">Calendar</SegmentedTabsTrigger>
-          <SegmentedTabsTrigger value="libur">Holidays</SegmentedTabsTrigger>
-        </SegmentedTabsList>
+        {canSeeHolidays ? (
+          <SegmentedTabsList aria-label="Calendar sections" className="self-start">
+            <SegmentedTabsTrigger value="kalender">Calendar</SegmentedTabsTrigger>
+            <SegmentedTabsTrigger value="libur">Holidays</SegmentedTabsTrigger>
+          </SegmentedTabsList>
+        ) : null}
         <TabsContent value="kalender" className="mt-0">
           <CalendarTab isPentester={isPentester} />
         </TabsContent>
-        <TabsContent value="libur" className="mt-0">
-          <HolidayTab canManage={isAdmin} />
-        </TabsContent>
+        {canSeeHolidays ? (
+          <TabsContent value="libur" className="mt-0">
+            <HolidayTab canAdd={access.can("holidays", "can_create")} canDelete={access.can("holidays", "can_delete")} />
+          </TabsContent>
+        ) : null}
       </Tabs>
     </div>
   );

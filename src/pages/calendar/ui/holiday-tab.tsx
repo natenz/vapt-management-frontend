@@ -10,7 +10,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-export function HolidayTab({ canManage }: { canManage: boolean }) {
+export function HolidayTab({ canAdd, canDelete }: { canAdd: boolean; canDelete: boolean }) {
   const [sp, setSp] = useSearchParams();
   const year = Number(sp.get("tahun")) || new Date().getFullYear();
   const setYear = (y: number) =>
@@ -29,7 +29,7 @@ export function HolidayTab({ canManage }: { canManage: boolean }) {
       <p className="text-body-sm text-ink-muted">
         Saturdays and Sundays are never working days. Holidays here reduce every pentester's effective working days and are shaded in the calendar.
       </p>
-      {canManage ? <AddHolidayForm /> : null}
+      {canAdd ? <AddHolidayForm /> : null}
       <div className="flex items-center gap-2">
         <Button type="button" variant="outline" aria-label="Previous year" onClick={() => setYear(year - 1)}>
           <ChevronLeft className="size-4" aria-hidden />
@@ -53,7 +53,7 @@ export function HolidayTab({ canManage }: { canManage: boolean }) {
             <TableRow>
               <TableHead>Date</TableHead>
               <TableHead>Name</TableHead>
-              {canManage ? <TableHead>Actions</TableHead> : null}
+              {canDelete ? <TableHead>Actions</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -61,7 +61,7 @@ export function HolidayTab({ canManage }: { canManage: boolean }) {
               <TableRow key={h.holiday_id}>
                 <TableCell>{fmtDate(h.date)}</TableCell>
                 <TableCell>{h.name}</TableCell>
-                {canManage ? (
+                {canDelete ? (
                   <TableCell>
                     <DeleteHolidayButton holiday={h} />
                   </TableCell>

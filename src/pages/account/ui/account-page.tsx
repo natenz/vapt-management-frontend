@@ -4,7 +4,7 @@ import { Eye, EyeOff, Lock, ShieldCheck, User as UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import { updateUser, type User } from "@/entities/user";
 import { changePassword, me } from "@/features/auth";
 import { ROLE_LABEL, isRole, type RoleName } from "@/shared/config/roles";
@@ -71,7 +71,8 @@ export function AccountPage() {
   });
 
   const currentUser = meUser ?? sessionUser;
-  const isSuperAdmin = currentUser?.role?.role_name === "super_admin";
+  // Mengubah profil memakai PUT /users/:id, jadi mengikuti hak ubah user.
+  const canEditProfile = useAccess().can("users", "can_update");
 
   const roleName = currentUser?.role?.role_name as RoleName | undefined;
   const roleLabel = roleName && isRole(roleName) ? ROLE_LABEL[roleName] : (currentUser?.role?.role_name ?? "User");
@@ -212,7 +213,7 @@ export function AccountPage() {
               <h3 className="text-title-sm text-ink">User Information</h3>
             </div>
 
-            {isSuperAdmin ? (
+            {canEditProfile ? (
               <form
                 noValidate
                 onSubmit={handleSubmitProfile((v) => profileMutation.mutate(v))}

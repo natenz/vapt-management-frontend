@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { permissionsFor } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +14,7 @@ const mockSuperadmin: User = {
   email: "superadmin@vapt.local",
   role_id: 1,
   role: { role_id: 1, role_name: "super_admin" },
+  permissions: permissionsFor("super_admin"),
   profile: { user_id: 1, full_name: "Super Admin", department: "IT Security", phone_number: "0811111111" },
 };
 
@@ -64,6 +67,13 @@ describe("AccountPage", () => {
     expect(screen.getByText("@superadmin")).toBeInTheDocument();
     expect(screen.getByText("Superadmin")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /save changes/i })).toBeInTheDocument();
+  });
+
+  it("form profil mengikuti hak ubah user, bukan nama role", async () => {
+    useSession.setState({ user: withoutRights(mockSuperadmin, "users", "can_update") });
+    renderComponent();
+    expect(await screen.findByText("Super Admin")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Super Admin")?.closest("form")?.querySelector('button[type="submit"]') ?? null).toBeNull();
   });
 
   it("mengizinkan Superadmin mengedit informasi profil", async () => {

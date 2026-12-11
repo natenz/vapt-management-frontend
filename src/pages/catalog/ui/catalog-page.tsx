@@ -196,8 +196,10 @@ export function CatalogPage() {
   const access = useAccess();
   // Yang boleh approve menambah dan meninjau langsung; yang boleh membuat tanpa approve hanya mengusulkan.
   const canApprove = access.can("catalog", "can_approve");
-  const canPropose = access.can("catalog", "can_create") && !canApprove;
-  const canSubmit = canApprove || canPropose;
+  const canCreate = access.can("catalog", "can_create");
+  const canUpdate = access.can("catalog", "can_update");
+  const canDelete = access.can("catalog", "can_delete");
+  const canPropose = canCreate && !canApprove;
 
   const approved = useQuery({
     queryKey: ["catalog", "approved"],
@@ -298,7 +300,7 @@ export function CatalogPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <span className="flex items-center gap-2">
-            <EditButton entry={row.original} onEdit={setEditing} />
+            {canUpdate ? <EditButton entry={row.original} onEdit={setEditing} /> : null}
             <Button
               type="button"
               variant="solid"
@@ -325,7 +327,7 @@ export function CatalogPage() {
         ),
       },
     ],
-    [pendingColumns, review],
+    [pendingColumns, review, canUpdate],
   );
 
   const editableColumns = useMemo<ColumnDef<CatalogVulna>[]>(
@@ -337,21 +339,23 @@ export function CatalogPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <span className="flex flex-wrap items-center gap-1">
-            <EditButton entry={row.original} onEdit={setEditing} />
-            <Button
-              type="button"
-              variant="quiet"
-              leadingIcon={<Trash2 />}
-              aria-label={`Delete ${row.original.title}`}
-              onClick={() => setDeleting(row.original)}
-            >
-              Delete
-            </Button>
+            {canUpdate ? <EditButton entry={row.original} onEdit={setEditing} /> : null}
+            {canDelete ? (
+              <Button
+                type="button"
+                variant="quiet"
+                leadingIcon={<Trash2 />}
+                aria-label={`Delete ${row.original.title}`}
+                onClick={() => setDeleting(row.original)}
+              >
+                Delete
+              </Button>
+            ) : null}
           </span>
         ),
       },
     ],
-    [],
+    [baseColumns, canUpdate, canDelete],
   );
 
   const error = approved.error ?? pending.error;
@@ -361,20 +365,22 @@ export function CatalogPage() {
       <PageHeader
         title="Catalog"
         action={
-          canSubmit ? (
+          canCreate || canUpdate ? (
             <div className="flex flex-wrap gap-2">
-              {canApprove ? (
+              {canUpdate ? (
                 <Button variant="outline" leadingIcon={<Upload />} onClick={() => setImporting(true)}>
                   Import CSV
                 </Button>
               ) : null}
-              <Button
-                variant="solid"
-                leadingIcon={<Plus />}
-                onClick={() => setOpen(true)}
-              >
-                {canApprove ? "Add to catalog" : "Propose to catalog"}
-              </Button>
+              {canCreate ? (
+                <Button
+                  variant="solid"
+                  leadingIcon={<Plus />}
+                  onClick={() => setOpen(true)}
+                >
+                  {canApprove ? "Add to catalog" : "Propose to catalog"}
+                </Button>
+              ) : null}
             </div>
           ) : undefined
         }
@@ -516,7 +522,7 @@ export function CatalogPage() {
 
             <DataTable
               key="table-approved"
-              columns={canApprove ? editableColumns : baseColumns}
+              columns={canUpdate || canDelete ? editableColumns : baseColumns}
               data={filteredApproved}
               noun="vulnerabilities"
               caption="Approved vulnerability catalog"

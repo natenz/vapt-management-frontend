@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ProjectReport } from "@/entities/finding";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 
 const downloadReportDocx = vi.hoisted(() => vi.fn(() => Promise.resolve(new Blob())));
 
@@ -89,7 +90,8 @@ vi.mock("@/entities/project", async (importOriginal) => {
   };
 });
 
-async function renderReport() {
+async function renderReport(off: "can_print"[] = []) {
+  useSession.setState({ token: "token", user: withoutRights(sessionUserFor("project_manager", 1), "report", ...off) });
   const { ReportPage } = await import("./reports-page");
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -113,6 +115,13 @@ beforeAll(() => {
 });
 
 describe("ReportPage", () => {
+  it("tanpa hak print tidak ada pratinjau atau unduhan DOCX", async () => {
+    await renderReport(["can_print"]);
+    await screen.findByRole("table", { name: "Project findings" });
+    expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /preview/i })).not.toBeInTheDocument();
+  });
+
   it("menampilkan temuan sebagai tabel, urut dari yang paling parah, tanpa membuka detailnya", async () => {
     await renderReport();
     const table = await screen.findByRole("table", { name: "Project findings" });

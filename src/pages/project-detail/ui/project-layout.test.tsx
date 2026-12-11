@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -173,6 +173,17 @@ describe("Sub menu proyek", () => {
     for (const link of links) {
       expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     }
+  });
+});
+
+describe("Sub menu proyek ikut hak akses", () => {
+  it("tab yang hak read-nya dimatikan tidak ditampilkan", async () => {
+    mount("tech_lead", 1, status("Remediasi"));
+    const user = useSession.getState().user!;
+    const off = ["assets", "schedule", "findings"];
+    act(() => useSession.setState({ user: { ...user, permissions: user.permissions!.map((p) => (off.includes(p.menu_key) ? { ...p, can_read: false } : p)) } }));
+    await findTabBar();
+    expect(within(tabBar()).getAllByRole("link").map((a) => a.textContent)).toEqual(["Summary", "Report"]);
   });
 });
 

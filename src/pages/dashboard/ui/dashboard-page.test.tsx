@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
 import { stageIndexForStatus, statusBetween } from "@/entities/project";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 
 const p = (id: number, name: string, status: string) => ({
   project_id: id,
@@ -90,8 +92,12 @@ vi.mock("@/entities/finding", async (importOriginal) => ({
   getExposure: api.getExposure,
 }));
 
-async function mount(role: string) {
-  useSession.setState({ token: "t", user: { sys_user_id: 4, username: "u", email: "u@t", role_id: 4, role: { role_id: 4, role_name: role } } });
+async function mount(role: string, withoutRead: string[] = []) {
+  const user = sessionUserFor(role as BuiltInRole, 4);
+  useSession.setState({
+    token: "t",
+    user: { ...user, username: "u", permissions: user.permissions!.map((p) => (withoutRead.includes(p.menu_key) ? { ...p, can_read: false } : p)) },
+  });
   const { DashboardPage } = await import("./dashboard-page");
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -144,6 +150,37 @@ describe("DashboardPage", () => {
     const severitySec = screen.getByRole("region", { name: "Open Findings by Severity" });
     expect((await within(severitySec).findAllByText("7")).length).toBeGreaterThanOrEqual(1);
     expect(api.getExposure).toHaveBeenCalled();
+  });
+
+  it("tombol dan kartu tech lead mengikuti hak, bukan nama role", async () => {
+    await mount("tech_lead");
+    const off = withoutRights(withoutRights(useSession.getState().user!, "projects", "can_create"), "catalog", "can_read");
+    useSession.setState({ user: off });
+    const summary = await screen.findByRole("region", { name: "Tech Lead Operations Summary" });
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Create Project Template" })).not.toBeInTheDocument());
+    expect(within(summary).queryByText("Catalog Proposals")).not.toBeInTheDocument();
+  });
+
+  it("project manager tanpa hak report tidak mendapat tombol Report", async () => {
+    await mount("project_manager", ["report"]);
+    await screen.findByRole("region", { name: "Project Manager Overview" });
+    expect(screen.queryByRole("link", { name: /^Report$/ })).not.toBeInTheDocument();
+  });
+
+  it("tanpa hak membuka Projects, dashboard tidak meminta data proyek", async () => {
+    api.projectsRequested.mockClear();
+    await mount("pentester", ["projects"]);
+    expect(await screen.findByText("You do not have access to projects")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My Projects" })).not.toBeInTheDocument();
+    expect(api.projectsRequested).not.toHaveBeenCalled();
+  });
+
+  it("tech lead tanpa hak exposure: kartunya tidak ada dan endpoint tidak dipanggil", async () => {
+    api.getExposure.mockClear();
+    await mount("tech_lead", ["dashboard_exposure"]);
+    await screen.findByRole("region", { name: "Tech Lead Operations Summary" });
+    expect(screen.queryByRole("region", { name: "Open Findings by Severity" })).not.toBeInTheDocument();
+    expect(api.getExposure).not.toHaveBeenCalled();
   });
 
   it("role selain tech lead tidak memanggil endpoint exposure", async () => {

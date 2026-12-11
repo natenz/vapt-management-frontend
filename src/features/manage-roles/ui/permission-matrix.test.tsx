@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoleDetail } from "@/entities/user";
 import { ApiError } from "@/shared/api";
+import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 import { PermissionMatrix } from "./permission-matrix";
 
 const api = vi.hoisted(() => ({
@@ -54,6 +57,7 @@ beforeEach(() => {
   api.setRolePermissions.mockReset().mockResolvedValue([]);
   api.updateRole.mockReset().mockResolvedValue(auditor);
   api.deleteRole.mockReset().mockResolvedValue(undefined);
+  useSession.setState({ token: "t", user: sessionUserFor("super_admin") });
 });
 
 async function show(roles = [superAdmin, techLead, auditor]) {
@@ -165,6 +169,15 @@ describe("PermissionMatrix: detail role lewat tombol di kolomnya", () => {
     await person.click(await screen.findByRole("button", { name: "Edit details" }));
     expect(await screen.findByRole("dialog", { name: "Edit role" })).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Auditor");
+  });
+
+  it("tanpa hak hapus role tidak ada tombol Delete role", async () => {
+    useSession.setState({ user: withoutRights(sessionUserFor("super_admin"), "roles", "can_delete") });
+    const person = await show();
+    await person.click(screen.getByRole("button", { name: "Auditor details" }));
+    const dialog = await screen.findByRole("dialog", { name: "Auditor" });
+    expect(within(dialog).queryByRole("button", { name: "Delete role" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Edit details" })).toBeInTheDocument();
   });
 
   it("role bawaan hanya bisa dilihat", async () => {

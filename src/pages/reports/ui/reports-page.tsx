@@ -202,6 +202,8 @@ export function ReportsIndexPage() {
 /** Tab Laporan di halaman proyek: data laporan dan aksi DOCX untuk proyek maupun asset. */
 export function ReportPage() {
   const { projectId } = useParams();
+  // Pratinjau juga mengambil file DOCX, jadi keduanya butuh hak print.
+  const canPrint = useAccess().can("report", "can_print");
   const id = Number(projectId);
   const { data, isLoading, error } = useQuery({ queryKey: ["report", id], queryFn: () => getReport(id) });
   const [downloadingAssetId, setDownloadingAssetId] = useState<number | null | undefined>(undefined);
@@ -242,12 +244,14 @@ export function ReportPage() {
             {fmtRange(data.project.start_date, data.project.end_date)} · created {fmtDate(data.generated_at)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ReportPreview projectId={id} name={data.project.project_name} />
-          <Button onClick={() => void downloadDocx()} disabled={downloadingAssetId !== undefined} leadingIcon={<Download />}>
-            {downloadingAssetId === null ? "Preparing DOCX..." : "Download DOCX"}
-          </Button>
-        </div>
+        {canPrint ? (
+          <div className="flex flex-wrap gap-2">
+            <ReportPreview projectId={id} name={data.project.project_name} />
+            <Button onClick={() => void downloadDocx()} disabled={downloadingAssetId !== undefined} leadingIcon={<Download />}>
+              {downloadingAssetId === null ? "Preparing DOCX..." : "Download DOCX"}
+            </Button>
+          </div>
+        ) : null}
       </header>
       {downloadError ? <Alert tone="error" title="Report download failed">{downloadError}</Alert> : null}
       <section className="flex flex-wrap gap-2" aria-label="Severity summary">
@@ -287,17 +291,19 @@ export function ReportPage() {
                   {SEVERITIES.map((s) => (<SeverityBadge key={s} severity={toSeverityKey(s)} count={bySeverity[s] ?? 0} />))}
                 </span>
               </header>
-              <div className="flex flex-wrap gap-2">
-                <ReportPreview projectId={id} assetId={asset.assets_id} name={asset.asset_name} />
-                <Button
-                  variant="outline"
-                  onClick={() => void downloadDocx(asset.assets_id)}
-                  disabled={downloadingAssetId !== undefined}
-                  leadingIcon={<Download />}
-                >
-                  {downloadingAssetId === asset.assets_id ? "Preparing DOCX..." : "Download asset DOCX"}
-                </Button>
-              </div>
+              {canPrint ? (
+                <div className="flex flex-wrap gap-2">
+                  <ReportPreview projectId={id} assetId={asset.assets_id} name={asset.asset_name} />
+                  <Button
+                    variant="outline"
+                    onClick={() => void downloadDocx(asset.assets_id)}
+                    disabled={downloadingAssetId !== undefined}
+                    leadingIcon={<Download />}
+                  >
+                    {downloadingAssetId === asset.assets_id ? "Preparing DOCX..." : "Download asset DOCX"}
+                  </Button>
+                </div>
+              ) : null}
               {findings.length === 0 ? (
                 <p className="text-body-sm text-ink-muted">No findings on this asset.</p>
               ) : (

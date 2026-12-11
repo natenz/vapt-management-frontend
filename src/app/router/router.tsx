@@ -37,7 +37,14 @@ export const routes: RouteObject[] = [
       </RequireAuth>
     ),
     children: [
-      { path: "/dashboard", element: <DashboardPage /> },
+      {
+        path: "/dashboard",
+        element: (
+          <RequireAuth menu="dashboard">
+            <DashboardPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: "/projects",
         element: (
@@ -63,9 +70,30 @@ export const routes: RouteObject[] = [
         ),
         children: [
           { index: true, element: <ProjectSummaryTab /> },
-          { path: "assets", element: <ProjectAssetsTab /> },
-          { path: "schedule", element: <ProjectScheduleTab /> },
-          { path: "findings", element: <ProjectFindingsTab /> },
+          {
+            path: "assets",
+            element: (
+              <RequireAuth menu="assets">
+                <ProjectAssetsTab />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "schedule",
+            element: (
+              <RequireAuth menu="schedule">
+                <ProjectScheduleTab />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "findings",
+            element: (
+              <RequireAuth menu="findings">
+                <ProjectFindingsTab />
+              </RequireAuth>
+            ),
+          },
           // Halaman report disusun di sini agar pages/project-detail tidak mengimpor pages/reports.
           { path: "report", element: <ReportPage /> },
         ],

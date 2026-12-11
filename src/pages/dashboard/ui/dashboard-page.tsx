@@ -22,7 +22,7 @@ import {
   ProjectStatusBadge,
   type Project,
 } from "@/entities/project";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import { listUsers } from "@/entities/user";
 import { ROLE_LABEL, isRole } from "@/shared/config/roles";
 import { cn } from "@/shared/lib/cn";
@@ -143,12 +143,15 @@ function ProjectTable({ rows, next, openCount }: { rows: Project[]; next: Record
 
 export function DashboardPage() {
   const user = useSession((s) => s.user);
+  const access = useAccess();
   const role = user?.role?.role_name ?? "";
   const view = VIEWS[role] ?? VIEWS.tech_lead!;
   const isSuperAdmin = role === "super_admin";
   // Key sama dengan halaman /projects (listAllProjects menangani paging BE > 100 proyek).
   // Super Admin tidak punya akses proyek, jadi tidak diminta.
-  const projects = useQuery({ queryKey: ["projects", "all"], queryFn: listAllProjects, enabled: !isSuperAdmin });
+  const canProjects = access.can("projects");
+  const canCatalog = access.can("catalog");
+  const projects = useQuery({ queryKey: ["projects", "all"], queryFn: listAllProjects, enabled: !isSuperAdmin && canProjects });
 
   const active = (projects.data?.data ?? [])
     .filter((p) => p.status?.status_name !== "Done")
@@ -196,22 +199,23 @@ export function DashboardPage() {
   const approved = useQuery({
     queryKey: ["catalog", "approved"],
     queryFn: () => listCatalog({ status: "approved" }),
-    enabled: isTechLead,
+    enabled: isTechLead && canCatalog,
   });
 
   // Tech Lead: data antrean katalog
   const pending = useQuery({
     queryKey: ["catalog", "pending"],
     queryFn: () => listCatalog({ status: "pending" }),
-    enabled: isTechLead,
+    enabled: isTechLead && canCatalog,
   });
   const pendingRows = [...(pending.data ?? [])].sort((a, b) => b.vulna_id - a.vulna_id);
 
-  // Tech Lead: temuan Open lintas proyek, dihitung BE.
+  // Tech Lead: temuan Open lintas proyek, dihitung BE. Haknya bisa dimatikan di Role Permissions.
+  const showExposure = isTechLead && access.can("dashboard_exposure");
   const exposure = useQuery({
     queryKey: ["exposure"],
     queryFn: getExposure,
-    enabled: isTechLead,
+    enabled: showExposure,
   });
 
   return (
@@ -221,27 +225,35 @@ export function DashboardPage() {
         description={`Hello ${name}${isRole(role) ? ` (${ROLE_LABEL[role]})` : ""}.`}
         action={
           isSuperAdmin ? (
-            <Button asChild variant="solid" leadingIcon={<UserPlus />}>
-              <Link to="/users">Add User</Link>
-            </Button>
+            access.can("users", "can_create") ? (
+              <Button asChild variant="solid" leadingIcon={<UserPlus />}>
+                <Link to="/users">Add User</Link>
+              </Button>
+            ) : undefined
           ) : isTechLead ? (
-            <Button asChild variant="solid" leadingIcon={<Plus />}>
-              <Link to="/projects/new">Create Project Template</Link>
-            </Button>
+            access.can("projects", "can_create") ? (
+              <Button asChild variant="solid" leadingIcon={<Plus />}>
+                <Link to="/projects/new">Create Project Template</Link>
+              </Button>
+            ) : undefined
           ) : isPentester || isWriter || isPm ? (
             <div className="flex items-center gap-2">
               {isPentester ? (
-                <Button asChild variant="outline" leadingIcon={<BookOpen />}>
-                  <Link to="/catalog">Vulnerability Catalog</Link>
-                </Button>
-              ) : (
+                canCatalog ? (
+                  <Button asChild variant="outline" leadingIcon={<BookOpen />}>
+                    <Link to="/catalog">Vulnerability Catalog</Link>
+                  </Button>
+                ) : null
+              ) : access.can("report") ? (
                 <Button asChild variant="outline" leadingIcon={<FileText />}>
                   <Link to="/reports">Report</Link>
                 </Button>
-              )}
-              <Button asChild variant="solid" leadingIcon={<FolderKanban />}>
-                <Link to="/projects">{isPm ? "Projects" : "My Projects"}</Link>
-              </Button>
+              ) : null}
+              {canProjects ? (
+                <Button asChild variant="solid" leadingIcon={<FolderKanban />}>
+                  <Link to="/projects">{isPm ? "Projects" : "My Projects"}</Link>
+                </Button>
+              ) : null}
             </div>
           ) : undefined
         }
@@ -251,6 +263,9 @@ export function DashboardPage() {
 
       {isSuperAdmin ? (
         <SuperAdminDashboard />
+      ) : !canProjects ? (
+        // Semua isi dashboard kerja berasal dari data proyek.
+        <EmptyState icon={<FolderKanban />} title="You do not have access to projects" description="Ask your Super Admin if you need it." />
       ) : isTechLead ? (
         <TechLeadDashboard
           projects={projects.data?.data ?? []}
@@ -262,6 +277,8 @@ export function DashboardPage() {
           detailsLoading={details.isLoading}
           detailsError={details.error}
           approvedCount={approved.data ? approved.data.length : null}
+          showCatalog={canCatalog}
+          showExposure={showExposure}
           exposure={exposure.data}
           exposureLoading={exposure.isLoading}
           exposureError={exposure.error}

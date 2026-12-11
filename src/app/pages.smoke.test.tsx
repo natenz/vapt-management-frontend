@@ -19,6 +19,9 @@ const ROLE_IDS: Record<string, number> = {
 // urut: super_admin, tech_lead, project_manager, pentester, technical_writer.
 const GRANTS: Record<string, [string, string, string, string, string]> = {
   dashboard: ["R", "R", "R", "R", "R"],
+  dashboard_exposure: ["", "R", "", "", ""],
+  schedule: ["", "RCUD", "RCUD", "R", "R"],
+  holidays: ["", "RCD", "R", "R", "R"],
   projects: ["", "RCUDA", "RU", "R", "R"],
   findings: ["", "RCUD", "R", "RCUDA", "RUA"],
   report: ["", "RAP", "RAP", "RP", "RAP"],
