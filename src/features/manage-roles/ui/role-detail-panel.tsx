@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
 import { DATA_SCOPE_LABEL, DATA_SCOPE_OPTIONS } from "../model/data-scope";
+import { menuHasAction } from "../model/menu-actions";
 import { RoleFormDialog } from "./role-form-dialog";
 
 const ACTIONS = [
@@ -229,18 +230,27 @@ export function RoleDetailPanel({ role, onDeleted }: { role: RoleDetail; onDelet
                           {row.menu_name}
                         </th>
                         {ACTIONS.map(([key, word]) => {
-                          const isLocked = locked[row.menu_key]?.includes(key) ?? false;
+                          const available = menuHasAction(row.menu_key, key);
+                          const isLocked = available && (locked[row.menu_key]?.includes(key) ?? false);
                           return (
-                            <td key={key} className="px-2 py-1.5 text-center">
-                              <span className="inline-flex items-center justify-center gap-1">
+                            <td key={key} className="px-2 py-1.5">
+                              {/* Gembok ditaruh di luar alur supaya kotaknya tetap sejajar di tengah kolom. */}
+                              <span className="relative mx-auto flex size-4">
                                 <Checkbox
                                   aria-label={`${row.menu_name} ${word}`}
-                                  checked={shown[key]}
-                                  disabled={isLocked}
-                                  title={isLocked ? "Always on for Super Admin, so someone can always manage access" : undefined}
+                                  checked={available && shown[key]}
+                                  disabled={!available || isLocked}
+                                  title={
+                                    !available
+                                      ? `${row.menu_name} has no ${word} action`
+                                      : isLocked
+                                        ? "Always on for Super Admin, so someone can always manage access"
+                                        : undefined
+                                  }
+                                  className={available ? undefined : "disabled:border-border disabled:bg-border"}
                                   onCheckedChange={() => toggle(row, key)}
                                 />
-                                {isLocked ? <Lock className="size-3 text-ink-muted" aria-hidden /> : null}
+                                {isLocked ? <Lock className="absolute top-0.5 left-full ml-1 size-3 text-ink-muted" aria-hidden /> : null}
                               </span>
                             </td>
                           );

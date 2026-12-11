@@ -127,6 +127,36 @@ describe("RoleDetailPanel: menu yang bisa diatur per role", () => {
   });
 });
 
+describe("RoleDetailPanel: aksi yang tidak ada di sebuah menu", () => {
+  it("kotaknya diblokir: Dashboard cuma bisa Read", async () => {
+    show(custom);
+    expect(await screen.findByRole("checkbox", { name: "Dashboard read" })).toBeEnabled();
+    for (const action of ["create", "update", "delete", "approve", "print"]) {
+      expect(screen.getByRole("checkbox", { name: `Dashboard ${action}` })).toBeDisabled();
+    }
+    expect(screen.getByRole("checkbox", { name: "Projects approve" })).toBeEnabled();
+    expect(screen.getByRole("checkbox", { name: "Projects print" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Catalog print" })).toBeDisabled();
+  });
+
+  it("kotak yang diblokir tampil kosong walaupun datanya tercentang, dan tidak bisa diubah", async () => {
+    api.getRolePermissions.mockResolvedValue([{ menu_key: "dashboard", menu_name: "Dashboard", ...none, can_read: true, can_create: true }]);
+    const person = userEvent.setup();
+    show(custom);
+    const box = await screen.findByRole("checkbox", { name: "Dashboard create" });
+    expect(box).not.toBeChecked();
+    await person.click(box);
+    expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument();
+  });
+
+  it("berlaku juga untuk Super Admin", async () => {
+    show(superAdmin);
+    expect(await screen.findByRole("checkbox", { name: "Users approve" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Role Permissions print" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Dashboard create" })).toBeDisabled();
+  });
+});
+
 describe("RoleDetailPanel: kepala role", () => {
   it("role bawaan: tanda Built-in, cakupan hanya teks, tanpa tombol hapus", async () => {
     show(pentester);
