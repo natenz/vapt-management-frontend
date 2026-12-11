@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateProjectScope, type ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { EditProjectScope } from "./edit-project-scope";
 
 vi.mock("@/entities/project", async (load) => ({ ...await load<typeof import("@/entities/project")>(), updateProjectScope: vi.fn() }));
@@ -14,8 +15,8 @@ const project = (status = "Assessment", extra: Partial<ProjectDetail> = {}): Pro
   status: { status_process_id: 10, status_name: status }, resources: [], assets: [], mandays: [], stages: [], ...extra,
 });
 
-function mount(p: ProjectDetail, role = "project_manager", id = 3) {
-  useSession.setState({ user: { sys_user_id: id, username: "qa", email: "qa@example.test", role_id: 3, role: { role_id: 3, role_name: role } } });
+function mount(p: ProjectDetail, role: BuiltInRole = "project_manager", id = 3) {
+  useSession.setState({ user: sessionUserFor(role, id) });
   const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   qc.setQueryData(["project", 7], p);
   render(<QueryClientProvider client={qc}><EditProjectScope project={p} /></QueryClientProvider>);

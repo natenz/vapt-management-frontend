@@ -4,7 +4,7 @@ import { useProject } from "../model/use-project";
 
 /** Tab Jadwal: timeline pengujian dan hari libur proyek. */
 export function ProjectScheduleTab() {
-  const { project, role, sysUserId } = useProject();
+  const { project, access, sysUserId } = useProject();
   if (!project.data) return null;
-  return <ProjectGanttSection project={project.data} canEdit={projectAccess(project.data, role, sysUserId).canEditSchedule} />;
+  return <ProjectGanttSection project={project.data} canEdit={projectAccess(project.data, access, sysUserId).canEditSchedule} />;
 }

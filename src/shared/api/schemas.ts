@@ -34,7 +34,12 @@ export type ProjectStatusName = (typeof PROJECT_STATUSES)[number];
 export const FINDING_STATUSES = ["open", "closed", "closed_with_note"] as const;
 export type FindingStatus = (typeof FINDING_STATUSES)[number];
 
-const roleSchema = z.object({ role_id: z.number(), role_name: z.string() });
+const roleSchema = z.object({
+  role_id: z.number(),
+  role_name: z.string(),
+  /** Cakupan proyek role ini: "all", "own_pm", atau "assigned". */
+  data_scope: z.string().optional().nullable(),
+});
 
 const profileSchema = z.object({
   user_id: z.number(),

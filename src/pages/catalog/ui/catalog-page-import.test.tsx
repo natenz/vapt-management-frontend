@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogImport } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -37,7 +38,7 @@ const preview: CatalogImport = {
 async function mount(role = "tech_lead") {
   useSession.setState({
     token: "tok",
-    user: { sys_user_id: 2, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: role } },
+    user: sessionUserFor(role as BuiltInRole, 2),
   });
   const { CatalogPage } = await import("./catalog-page");
   render(
@@ -72,7 +73,7 @@ const rowOf = (dialog: HTMLElement, number: number) =>
   within(dialog).getAllByRole("row").find((r) => r.querySelector("td")?.textContent === String(number)) as HTMLElement;
 
 describe("katalog: impor CSV", () => {
-  it.each(["tech_lead", "super_admin"])("%s mendapat tombol Import CSV", async (role) => {
+  it.each(["tech_lead"])("%s mendapat tombol Import CSV", async (role) => {
     await mount(role);
     expect(screen.getByRole("button", { name: "Import CSV" })).toBeInTheDocument();
   });

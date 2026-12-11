@@ -15,7 +15,11 @@ import {
   NetworkFindingFields,
   networkFindingSchema,
   networkFindingInput,
+  canDeleteFinding,
+  canEditFinding,
+  canEditFindingCode,
   canEditFindingStatus,
+  canRecordFindings,
   deleteFinding,
   listFindings,
   updateFinding,
@@ -26,7 +30,7 @@ import {
   type Finding,
   type FindingStatus,
 } from "@/entities/finding";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import type { ProjectDetail } from "@/entities/project";
 import { CreateFindingForm } from "@/features/create-finding";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
@@ -35,6 +39,7 @@ import { Field, Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
 import { refineCvss } from "@/shared/lib/cvss";
+import type { Access } from "@/shared/lib/access";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
@@ -67,8 +72,8 @@ type EditValues = z.infer<typeof editSchema>;
 
 // BE: hanya pentester dan technical writer yang mengubah status temuan; PM dan Tech Lead cuma melihat.
 
-export function allowedFindingStatuses(f: Finding, projectStatus: string, role: string): FindingStatus[] {
-  if (canEditFindingStatus(role, projectStatus)) {
+export function allowedFindingStatuses(f: Finding, projectStatus: string, access: Access): FindingStatus[] {
+  if (canEditFindingStatus(access, projectStatus)) {
     return [...FINDING_STATUSES];
   }
   return FINDING_STATUSES.includes(f.status as FindingStatus) ? [f.status as FindingStatus] : ["open"];
@@ -146,8 +151,8 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
   const network = kind === "network";
   const application = kind === "mobile" || kind === "application";
   const detailed = network || application;
-  const role = useSession((s) => s.user?.role?.role_name ?? "");
-  const canEditCode = role === "technical_writer";
+  const access = useAccess();
+  const canEditCode = canEditFindingCode(access);
   const catalog = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => listCatalog({ status: "approved" }) });
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
   const categoryOptions = approvedCatalog.filter((c) => catalogAppliesTo(c, asset?.asset_type));
@@ -230,9 +235,9 @@ function EditFinding({ f, onDone, asset, projectStatus }: { f: Finding; onDone: 
       />
       {detailed ? <>
         <Field label="Pentest Status">{(x) => <select {...x} className={selectClass} {...register("status")}>
-          {allowedFindingStatuses(f, projectStatus, role).map((s) => <option key={s} value={s}>{findingStatusLabel(s)}</option>)}
+          {allowedFindingStatuses(f, projectStatus, access).map((s) => <option key={s} value={s}>{findingStatusLabel(s)}</option>)}
         </select>}</Field>
-        {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(role, projectStatus)} />}</Field> : null}
+        {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(access, projectStatus)} />}</Field> : null}
         {network ? <NetworkFindingFields register={register} errors={errors} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} />}
       </> : <Field label="Endpoint">{(x) => <Input {...x} {...register("endpoint")} />}</Field>}
       <div className="flex gap-2">
@@ -250,18 +255,16 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [notingId, setNotingId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
-  const role = user?.role?.role_name ?? "";
+  const access = useAccess();
   const statusOpen = EDITABLE_STATUSES.includes(project.status?.status_name ?? "");
   // Pencatatan tersedia di seluruh stage; perubahan status finding mengikuti aturan terpisah.
-  const canRecord = statusOpen && ["pentester", "super_admin"].includes(role);
+  const canRecord = statusOpen && canRecordFindings(access);
   const projectStatus = project.status?.status_name ?? "";
   const isOwner = (f: Finding) => f.pentester_id === user?.sys_user_id;
-  const canEdit = (f: Finding) =>
-    statusOpen && (["super_admin", "tech_lead", "technical_writer"].includes(role) || (role === "pentester" && isOwner(f)));
+  const canEdit = (f: Finding) => statusOpen && canEditFinding(access, isOwner(f));
   // Catatan hanya ada di status "Ditutup dengan catatan"; yang boleh mengubah status juga boleh mengubah catatannya.
-  const canNote = (f: Finding) => f.status === "closed_with_note" && allowedFindingStatuses(f, projectStatus, role).length > 1;
-  const canDelete = (f: Finding) =>
-    ["Assessment", "Retesting"].includes(projectStatus) && (["super_admin", "tech_lead"].includes(role) || (role === "pentester" && isOwner(f)));
+  const canNote = (f: Finding) => f.status === "closed_with_note" && allowedFindingStatuses(f, projectStatus, access).length > 1;
+  const canDelete = (f: Finding) => ["Assessment", "Retesting"].includes(projectStatus) && canDeleteFinding(access, isOwner(f));
   const remove = useMutation({
     mutationFn: (id: number) => deleteFinding(id),
     onSuccess: () => {
@@ -324,7 +327,7 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 <SeverityBadge severity={toSeverityKey(f.severity)} />
-                <StatusSelect f={f} options={allowedFindingStatuses(f, projectStatus, role)} onNeedNote={() => setNotingId(f.vulna_id)} />
+                <StatusSelect f={f} options={allowedFindingStatuses(f, projectStatus, access)} onNeedNote={() => setNotingId(f.vulna_id)} />
                 {canNote(f) && notingId !== f.vulna_id ? (
                   <Button type="button" onClick={() => setNotingId(f.vulna_id)}>Edit note</Button>
                 ) : null}

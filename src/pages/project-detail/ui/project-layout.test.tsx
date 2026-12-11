@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { ProjectAssetsTab } from "./assets-tab";
 import { ProjectFindingsTab } from "./findings-tab";
 import { ProjectLayout } from "./project-layout";
@@ -137,7 +138,7 @@ function mount(role: string, sysUserId: number, project: Partial<ProjectDetail> 
   mockProjectDetail = { ...baseProjectDetail, ...project } as ProjectDetail;
   useSession.setState({
     token: "t",
-    user: { sys_user_id: sysUserId, username: "u", email: "u@t", role_id: 1, role: { role_id: 1, role_name: role } },
+    user: sessionUserFor(role as BuiltInRole, sysUserId),
   });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

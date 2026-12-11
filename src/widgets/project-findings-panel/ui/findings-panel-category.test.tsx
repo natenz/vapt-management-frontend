@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 import { FindingsPanel } from "./findings-panel";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
@@ -33,7 +34,7 @@ afterEach(() => {
 });
 
 async function openEdit(catalogId: number | null, extra: Record<string, unknown> = {}) {
-  useSession.setState({ user: { sys_user_id: 2, username: "tl", email: "t@example.com", role_id: 2, role: { role_id: 2, role_name: "tech_lead" } } });
+  useSession.setState({ user: sessionUserFor("tech_lead", 2) });
   const project: ProjectDetail = {
     project_id: 5, project_name: "HRIS", client_name: "Client", pm_id: 7, total_mandays: 0, projected_mandays: 0,
     status: { status_process_id: 1, status_name: "Done" },

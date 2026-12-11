@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { ProjectReport } from "@/entities/finding";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 
 const downloadReportDocx = vi.hoisted(() => vi.fn(() => Promise.resolve(new Blob())));
 
@@ -215,13 +216,7 @@ describe("ReportsIndexPage", () => {
   it("menampilkan judul Reports tanpa deskripsi untuk Project Manager", async () => {
     useSession.setState({
       token: "token",
-      user: {
-        sys_user_id: 1,
-        username: "pm.andi",
-        email: "pm.andi@vapt.local",
-        role_id: 3,
-        role: { role_id: 3, role_name: "project_manager" },
-      },
+      user: sessionUserFor("project_manager", 1),
     });
     const { ReportsIndexPage } = await import("./reports-page");
     render(
@@ -237,13 +232,7 @@ describe("ReportsIndexPage", () => {
   it("merender tabel proyek siap report beserta toolbar dan aksinya", async () => {
     useSession.setState({
       token: "token",
-      user: {
-        sys_user_id: 8,
-        username: "writer.eka",
-        email: "eka@vapt.local",
-        role_id: 5,
-        role: { role_id: 5, role_name: "technical_writer" },
-      },
+      user: sessionUserFor("technical_writer", 8),
     });
     const { ReportsIndexPage } = await import("./reports-page");
     render(

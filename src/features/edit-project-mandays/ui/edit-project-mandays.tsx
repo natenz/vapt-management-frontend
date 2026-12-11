@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { updateProjectMandays, type ProjectDetail } from "@/entities/project";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
@@ -11,6 +11,7 @@ import { notify } from "@/shared/ui/toast";
 
 export function EditProjectMandays({ project }: { project: ProjectDetail }) {
   const user = useSession((s) => s.user);
+  const access = useAccess();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
@@ -25,7 +26,8 @@ export function EditProjectMandays({ project }: { project: ProjectDetail }) {
       setOpen(false);
     },
   });
-  if (user?.role?.role_name !== "project_manager" || user.sys_user_id !== project.pm_id) return null;
+  // Jatah mandays: urusan role berkecakupan PM di proyek miliknya, dengan hak update di Projects.
+  if (access.scope !== "own_pm" || !access.can("projects", "can_update") || user?.sys_user_id !== project.pm_id) return null;
 
   const onOpenChange = (next: boolean) => {
     if (save.isPending) return;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { userSchema, type User } from "@/shared/api/schemas";
+import { DATA_SCOPES, type DataScope } from "@/shared/lib/access";
 
 export { userSchema };
 export type { User };
@@ -18,8 +19,7 @@ export const profileSchema = z.object({
 });
 export type Profile = z.infer<typeof profileSchema>;
 
-export const DATA_SCOPES = ["assigned", "own_pm", "all"] as const;
-export type DataScope = (typeof DATA_SCOPES)[number];
+export { DATA_SCOPES, type DataScope };
 
 export const roleDetailSchema = z.object({
   role_id: z.number(),

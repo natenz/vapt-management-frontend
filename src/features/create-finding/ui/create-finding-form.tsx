@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog } from "@/entities/catalog";
-import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, toFindingCvssPayload, type Finding } from "@/entities/finding";
+import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, canRecordFindings, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import { refineCvss } from "@/shared/lib/cvss";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -67,8 +67,9 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const [savedFinding, setSavedFinding] = useState<Finding | null>(null);
   const sessionUser = useSession((s) => s.user);
   // Pentester hanya boleh mencatat temuan di aset yang ditugaskan ke dia (baris mandays).
-  const isPentester = sessionUser?.role?.role_name === "pentester";
-  const canEditCode = sessionUser?.role?.role_name === "technical_writer";
+  const access = useAccess();
+  const isPentester = canRecordFindings(access);
+  const canEditCode = canEditFindingCode(access);
   const assignedIds = new Set(
     (project.mandays ?? []).filter((m) => m.pentester_id === sessionUser?.sys_user_id).map((m) => m.asset_id),
   );
@@ -81,7 +82,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const kind = findingKind(selectedAsset?.asset_type);
   const application = kind === "mobile" || kind === "application";
   const detailed = network || application;
-  const canSetStatus = canEditFindingStatus(sessionUser?.role?.role_name ?? "", project.status?.status_name ?? "");
+  const canSetStatus = canEditFindingStatus(access, project.status?.status_name ?? "");
 
   const mutation = useMutation({
     mutationFn: async (v: Values) => {

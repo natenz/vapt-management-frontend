@@ -7,3 +7,4 @@ export * from "./model/schedule-trend";
 export * from "./model/load";
 export * from "./api";
 export * from "./ui/project-status-badge";
+export * from "./model/report-access";

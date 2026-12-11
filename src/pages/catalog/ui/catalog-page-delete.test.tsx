@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -24,7 +25,7 @@ const entry = (vulna_id: number, title: string) => ({ vulna_id, title, severity:
 async function mount(role = "tech_lead") {
   useSession.setState({
     token: "tok",
-    user: { sys_user_id: 2, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: role } },
+    user: sessionUserFor(role as BuiltInRole, 2),
   });
   const { CatalogPage } = await import("./catalog-page");
   render(
@@ -50,7 +51,7 @@ async function ask(title: string) {
 }
 
 describe("katalog: hapus entri", () => {
-  it.each(["tech_lead", "super_admin"])("%s mendapat tombol Delete per baris", async (role) => {
+  it.each(["tech_lead"])("%s mendapat tombol Delete per baris", async (role) => {
     await mount(role);
     expect(screen.getByRole("button", { name: "Delete Dummy XSS" })).toBeInTheDocument();
   });

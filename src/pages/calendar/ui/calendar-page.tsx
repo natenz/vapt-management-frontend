@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router";
-import { useSession } from "@/entities/session";
+import { useAccess } from "@/entities/session";
 import { PageHeader } from "@/shared/ui/page-header";
 import { SegmentedTabsList, SegmentedTabsTrigger, Tabs, TabsContent } from "@/shared/ui/tabs";
 import { CalendarTab } from "./calendar-tab";
@@ -13,10 +13,10 @@ export function CalendarPage() {
   const [sp, setSp] = useSearchParams();
   const raw = sp.get("tab");
   const tab: Tab = (TABS as readonly string[]).includes(raw ?? "") ? (raw as Tab) : "kalender";
-  const user = useSession((s) => s.user);
-  const role = user?.role?.role_name ?? "";
-  const isAdmin = role === "super_admin" || role === "tech_lead";
-  const isPentester = role === "pentester";
+  const access = useAccess();
+  const isAdmin = access.can("holidays", "can_create");
+  // Yang hanya menjangkau proyek yang ditugaskan kepadanya melihat kalender kerjanya sendiri.
+  const isPentester = access.scope === "assigned";
 
   const setTab = (next: string) =>
     setSp(

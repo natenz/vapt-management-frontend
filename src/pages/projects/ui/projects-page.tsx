@@ -9,7 +9,7 @@ import {
   ProjectStatusBadge,
   type Project,
 } from "@/entities/project";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import { ProjectMetricsSection, type ScheduleView } from "@/widgets/project-metrics-section";
 import { ProjectTimeline } from "@/widgets/project-timeline";
 import { fmtDate } from "@/shared/lib/format";
@@ -60,13 +60,14 @@ export function ProjectsPage() {
     );
 
   const navigate = useNavigate();
-  const role = useSession((s) => s.user?.role?.role_name);
+  const access = useAccess();
   const currentUserId = useSession((s) => s.user?.sys_user_id);
-  const usesProjectsLabel = role === "tech_lead" || role === "project_manager" || role === "pentester" || role === "technical_writer";
-  const hidesProjectDescription = role === "pentester" || role === "technical_writer";
-  const projectLabel = usesProjectsLabel ? "Projects" : "Project";
+  // Yang bekerja di proyek menyebutnya "Projects"; kolom PM tidak perlu bagi PM sendiri; yang cuma melihat proyek
+  // yang ditugaskan kepadanya (cakupan assigned) tidak butuh keterangan "Projects you can open".
+  const projectLabel = access.can("projects") ? "Projects" : "Project";
+  const hidesProjectDescription = access.scope === "assigned";
   const projectNoun = "projects";
-  const includePm = role !== "project_manager";
+  const includePm = access.scope !== "own_pm";
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["projects", "all"],
@@ -195,7 +196,7 @@ export function ProjectsPage() {
         title={projectLabel}
         description={hidesProjectDescription ? undefined : "Projects you can open."}
         action={
-          role === "tech_lead" || role === "super_admin" ? (
+          access.can("projects", "can_create") ? (
             <Button asChild variant="solid" leadingIcon={<Plus />}>
               <Link to="/projects/new">Create Project Template</Link>
             </Button>

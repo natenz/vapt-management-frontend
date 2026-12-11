@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canEditProjectScope, hasAuthorization, scopeWarning, testMethodLabel, TEST_METHODS } from "./scope";
+import { accessFor } from "@/shared/testing/default-access";
 import type { ProjectDetail } from "./types";
 
 const project = (status: string, extra: Partial<ProjectDetail> = {}): ProjectDetail => ({
@@ -19,27 +20,30 @@ describe("metode pengujian", () => {
 });
 
 describe("canEditProjectScope (cermin aturan BE)", () => {
-  it("tech lead dan super admin hanya di Draft dan Scoping", () => {
-    for (const role of ["tech_lead", "super_admin"]) {
-      expect(canEditProjectScope(project("Draft"), role, 1)).toBe(true);
-      expect(canEditProjectScope(project("Scoping"), role, 1)).toBe(true);
-      expect(canEditProjectScope(project("Assessment"), role, 1)).toBe(false);
-      expect(canEditProjectScope(project("Done"), role, 1)).toBe(false);
-    }
+  it("tech lead hanya di Draft dan Scoping", () => {
+    const access = accessFor("tech_lead");
+    expect(canEditProjectScope(project("Draft"), access, 1)).toBe(true);
+    expect(canEditProjectScope(project("Scoping"), access, 1)).toBe(true);
+    expect(canEditProjectScope(project("Assessment"), access, 1)).toBe(false);
+    expect(canEditProjectScope(project("Done"), access, 1)).toBe(false);
+  });
+
+  it("super admin tidak mengurus proyek (hanya user dan hak akses)", () => {
+    expect(canEditProjectScope(project("Draft"), accessFor("super_admin"), 1)).toBe(false);
   });
 
   it("PM pemilik di semua status sebelum Done", () => {
     for (const status of ["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation"]) {
-      expect(canEditProjectScope(project(status), "project_manager", 3), status).toBe(true);
+      expect(canEditProjectScope(project(status), accessFor("project_manager"), 3), status).toBe(true);
     }
-    expect(canEditProjectScope(project("Done"), "project_manager", 3)).toBe(false);
+    expect(canEditProjectScope(project("Done"), accessFor("project_manager"), 3)).toBe(false);
   });
 
   it("PM proyek lain, pentester, dan technical writer tidak bisa mengubah", () => {
-    expect(canEditProjectScope(project("Assessment"), "project_manager", 4)).toBe(false);
-    expect(canEditProjectScope(project("Draft"), "pentester", 3)).toBe(false);
-    expect(canEditProjectScope(project("Draft"), "technical_writer", 3)).toBe(false);
-    expect(canEditProjectScope(project("Draft"), "project_manager", undefined)).toBe(false);
+    expect(canEditProjectScope(project("Assessment"), accessFor("project_manager"), 4)).toBe(false);
+    expect(canEditProjectScope(project("Draft"), accessFor("pentester"), 3)).toBe(false);
+    expect(canEditProjectScope(project("Draft"), accessFor("technical_writer"), 3)).toBe(false);
+    expect(canEditProjectScope(project("Draft"), accessFor("project_manager"), undefined)).toBe(false);
   });
 });
 

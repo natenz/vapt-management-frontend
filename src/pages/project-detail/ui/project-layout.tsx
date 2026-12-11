@@ -9,14 +9,14 @@ import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
-import { advanceBlockReason, NEXT, projectAccess } from "../model/access";
+import { advanceBlockReason, canAdvanceStatus, NEXT, projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
 import { ProjectTabs } from "./project-tabs";
 import { projectStatusLabel } from "@/shared/lib/status-label";
 
 /** Kerangka halaman proyek: judul, tombol status, dan sub menu tetap tampil; isi tab di bawahnya. */
 export function ProjectLayout() {
-  const { id, project, role, sysUserId } = useProject();
+  const { id, project, access, sysUserId } = useProject();
   const queryClient = useQueryClient();
   const statuses = useQuery({ queryKey: ["statuses"], queryFn: listStatuses });
   // Hanya membaca cache untuk label tab; yang memuat daftarnya tab Temuan.
@@ -37,11 +37,11 @@ export function ProjectLayout() {
   }
 
   const p = project.data;
-  const { current, ownsAsPm, canOpenReport } = projectAccess(p, role, sysUserId);
+  const { current, canOpenReport } = projectAccess(p, access, sysUserId);
   const next = NEXT[current];
   const nextStatus = statuses.data?.find((s) => s.status_name === next?.to);
   const backStatus = statuses.data?.find((s) => s.status_name === next?.back?.to);
-  const canAdvance = Boolean(next && nextStatus && next.roles.includes(role) && ownsAsPm);
+  const canAdvance = Boolean(next && nextStatus && canAdvanceStatus(p, access, sysUserId));
   const blockReason = advanceBlockReason(p, current);
 
   return (

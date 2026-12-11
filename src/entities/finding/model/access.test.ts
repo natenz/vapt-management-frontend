@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { buildAccess } from "@/shared/lib/access";
+import { accessFor, BUILT_IN_ROLES } from "@/shared/testing/default-access";
+import { canDeleteFinding, canEditFinding, canEditFindingCode, canRecordFindings } from "./access";
+import { canEditFindingStatus, FINDING_STATUS_STAGES } from "./network-finding";
+
+// Aturan lama berdasar nama role, dipertahankan sebagai acuan. Super Admin dilewati: tidak membuka proyek lagi.
+const old = {
+  record: (role: string) => role === "pentester",
+  edit: (role: string, owner: boolean) => ["tech_lead", "technical_writer"].includes(role) || (role === "pentester" && owner),
+  remove: (role: string, owner: boolean) => role === "tech_lead" || (role === "pentester" && owner),
+  code: (role: string) => role === "technical_writer",
+  status: (role: string, stage: string) => ["pentester", "technical_writer"].includes(role) && FINDING_STATUS_STAGES.includes(stage),
+};
+
+describe("aturan temuan berbasis hak = aturan lama berbasis role (lima role bawaan)", () => {
+  for (const role of BUILT_IN_ROLES.filter((r) => r !== "super_admin")) {
+    const access = accessFor(role);
+    it(`${role}: catat, ubah, hapus, kode manual`, () => {
+      expect(canRecordFindings(access), "catat").toBe(old.record(role));
+      expect(canEditFindingCode(access), "kode manual").toBe(old.code(role));
+      for (const owner of [true, false]) {
+        expect(canEditFinding(access, owner), `ubah, pemilik=${owner}`).toBe(old.edit(role, owner));
+        expect(canDeleteFinding(access, owner), `hapus, pemilik=${owner}`).toBe(old.remove(role, owner));
+      }
+    });
+    it(`${role}: ubah status di tiap tahap`, () => {
+      for (const stage of ["Draft", "Scoping", "Assessment", "Analysis", "Initial Report", "Remediasi", "Retesting", "Final Report Drafting", "Final Presentation", "Done"]) {
+        expect(canEditFindingStatus(access, stage), stage).toBe(old.status(role, stage));
+      }
+    });
+  }
+});
+
+describe("role buatan Super Admin", () => {
+  const rights = (findings: string[], scope: string) =>
+    buildAccess(
+      [{ menu_key: "findings", menu_name: "Findings", can_read: findings.includes("r"), can_create: findings.includes("c"), can_update: findings.includes("u"), can_delete: findings.includes("d"), can_approve: findings.includes("a"), can_print: false }],
+      scope,
+    );
+
+  it("pencatat yang berkecakupan assigned hanya mengubah dan menghapus temuannya sendiri", () => {
+    const recorder = rights(["r", "c", "u", "d"], "assigned");
+    expect(canRecordFindings(recorder)).toBe(true);
+    expect(canEditFinding(recorder, true)).toBe(true);
+    expect(canEditFinding(recorder, false)).toBe(false);
+    expect(canDeleteFinding(recorder, false)).toBe(false);
+  });
+
+  it("peninjau (update tanpa create) mengubah temuan siapa pun", () => {
+    const reviewer = rights(["r", "u"], "assigned");
+    expect(canRecordFindings(reviewer)).toBe(false);
+    expect(canEditFinding(reviewer, false)).toBe(true);
+  });
+
+  it("tanpa hak update atau delete tidak ada tombolnya", () => {
+    const reader = rights(["r"], "all");
+    expect(canEditFinding(reader, true)).toBe(false);
+    expect(canDeleteFinding(reader, true)).toBe(false);
+    expect(canEditFindingStatus(reader, "Assessment")).toBe(false);
+  });
+
+  it("role yang menjangkau semua proyek menghapus temuan siapa pun kalau punya hak delete", () => {
+    expect(canDeleteFinding(rights(["r", "d"], "all"), false)).toBe(true);
+  });
+});

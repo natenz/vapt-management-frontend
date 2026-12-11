@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Access } from "@/shared/lib/access";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
 
 export const isNetworkAsset = (type?: string | null) =>
@@ -32,5 +33,6 @@ export function networkFindingInput(values: Partial<Record<keyof NetworkFindingV
 }
 
 export const FINDING_STATUS_STAGES = ["Assessment", "Analysis", "Initial Report", "Retesting", "Final Report Drafting"];
-export const canEditFindingStatus = (role: string, stage: string) =>
-  ["pentester", "technical_writer"].includes(role) && FINDING_STATUS_STAGES.includes(stage);
+/** Status temuan diputuskan yang boleh approve di Findings (pentester dan technical writer), hanya di tahap terbuka. */
+export const canEditFindingStatus = (access: Access, stage: string) =>
+  access.can("findings", "can_approve") && FINDING_STATUS_STAGES.includes(stage);

@@ -17,7 +17,7 @@ import { plural } from "@/shared/lib/plural";
 
 /** Tab Ringkasan: angka pokok proyek, stage yang berjalan, serta tim dan mandays-nya. */
 export function ProjectSummaryTab() {
-  const { project, role, sysUserId } = useProject();
+  const { project, access, sysUserId } = useProject();
   const pData = project.data;
 
   const pmProfile = useMemo(
@@ -44,7 +44,7 @@ export function ProjectSummaryTab() {
   if (!pData) return null;
 
   const p = pData;
-  const { current } = projectAccess(p, role, sysUserId);
+  const { current } = projectAccess(p, access, sysUserId);
   const statusIndex = Math.max(0, PROJECT_STATUSES.indexOf(current as (typeof PROJECT_STATUSES)[number]));
   const next = NEXT[current];
   const blockReason = advanceBlockReason(p, current);

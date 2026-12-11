@@ -3,6 +3,7 @@
  * Aturan ubah di sini mencerminkan BE (service/project_service.go projectUpdateStatuses); BE tetap sumber kebenaran.
  * Isian ini hanya pengingat: tidak ada yang menahan perpindahan status karena RoE kosong.
  */
+import type { Access } from "@/shared/lib/access";
 import type { ProjectDetail, TestMethod } from "./types";
 
 export const TEST_METHODS: readonly { value: TestMethod; label: string }[] = [
@@ -19,13 +20,15 @@ export function testMethodLabel(value: string | null | undefined): string {
 const currentStatus = (p: ProjectDetail) => p.status?.status_name ?? "Draft";
 
 /**
- * Tech lead dan super admin: hanya di Draft dan Scoping. PM pemilik: di semua status sebelum Done,
- * karena surat izin dan batasan bisa berubah selama pengujian.
+ * Perlu hak update di Projects. Role yang menjangkau semua proyek (tech lead): hanya di Draft dan Scoping. Role
+ * berkecakupan PM, di proyek miliknya: di semua status sebelum Done, karena surat izin dan batasan bisa berubah
+ * selama pengujian.
  */
-export function canEditProjectScope(p: ProjectDetail, role: string, sysUserId?: number): boolean {
+export function canEditProjectScope(p: ProjectDetail, access: Access, sysUserId?: number): boolean {
+  if (!access.can("projects", "can_update")) return false;
   const status = currentStatus(p);
-  if (role === "tech_lead" || role === "super_admin") return status === "Draft" || status === "Scoping";
-  if (role === "project_manager") return sysUserId !== undefined && p.pm_id === sysUserId && status !== "Done";
+  if (access.scope === "all") return status === "Draft" || status === "Scoping";
+  if (access.scope === "own_pm") return sysUserId !== undefined && p.pm_id === sysUserId && status !== "Done";
   return false;
 }
 

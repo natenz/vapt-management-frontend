@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -33,7 +34,7 @@ const noCvss: CatalogVulna = { vulna_id: 3, title: "Verbose Error", severity: "L
 async function mount(role: "tech_lead" | "pentester" = "tech_lead") {
   useSession.setState({
     token: "tok",
-    user: { sys_user_id: 2, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: role } },
+    user: sessionUserFor(role, 2),
   });
   const { CatalogPage } = await import("./catalog-page");
   render(

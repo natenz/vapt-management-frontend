@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -67,13 +68,7 @@ function NavigationProbe() {
 async function mount(role: "pentester" | "tech_lead", url = "/catalog") {
   useSession.setState({
     token: "tok",
-    user: {
-      sys_user_id: role === "pentester" ? 4 : 2,
-      username: role === "pentester" ? "pentester.budi" : "techlead",
-      email: "u@test",
-      role_id: role === "pentester" ? 4 : 2,
-      role: { role_id: role === "pentester" ? 4 : 2, role_name: role },
-    },
+    user: sessionUserFor(role as BuiltInRole, role === "pentester" ? 4 : 2),
   });
   const { CatalogPage } = await import("./catalog-page");
   const qc = new QueryClient({

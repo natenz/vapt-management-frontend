@@ -4,6 +4,7 @@ import type React from "react";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 import { ProjectsPage } from "./projects-page";
 
 const mockResources = [
@@ -123,16 +124,7 @@ vi.mock("@/entities/project", async (importOriginal) => ({
 function renderPage(roleName: "super_admin" | "tech_lead" | "project_manager" | "pentester" | "technical_writer" = "super_admin") {
   useSession.setState({
     token: "token",
-    user: {
-      sys_user_id: 1,
-      username: "admin",
-      email: "admin@vapt.local",
-      role_id: 1,
-      role: {
-        role_id: roleName === "tech_lead" ? 2 : roleName === "project_manager" ? 3 : roleName === "pentester" ? 4 : roleName === "technical_writer" ? 5 : 1,
-        role_name: roleName,
-      },
-    },
+    user: sessionUserFor(roleName, 1),
   });
 
   return render(
@@ -354,13 +346,7 @@ describe("ProjectsPage", () => {
   it("pada role project_manager, menampilkan kolom Resources dengan avatar anggota selain PM dan popover detail", async () => {
     useSession.setState({
       token: "token",
-      user: {
-        sys_user_id: 300,
-        username: "pm.sari",
-        email: "pm.sari@vapt.local",
-        role_id: 3,
-        role: { role_id: 3, role_name: "project_manager" },
-      },
+      user: sessionUserFor("project_manager", 300),
     });
 
     const { container } = render(

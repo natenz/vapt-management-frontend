@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateProjectMandays, type ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { EditProjectMandays } from "./edit-project-mandays";
 
 vi.mock("@/entities/project", async (load) => ({ ...await load<typeof import("@/entities/project")>(), updateProjectMandays: vi.fn() }));
@@ -11,8 +12,8 @@ const project: ProjectDetail = {
   total_mandays: 30, projected_mandays: 50,
   status: { status_process_id: 10, status_name: "Done" }, resources: [], assets: [], mandays: [], stages: [],
 };
-function mount(role = "project_manager", id = 3) {
-  useSession.setState({ user: { sys_user_id: id, username: "qa", email: "qa@example.test", role_id: 3, role: { role_id: 3, role_name: role } } });
+function mount(role: BuiltInRole = "project_manager", id = 3) {
+  useSession.setState({ user: sessionUserFor(role, id) });
   const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   qc.setQueryData(["project", 7], project);
   render(<QueryClientProvider client={qc}><EditProjectMandays project={project} /></QueryClientProvider>);
@@ -41,7 +42,7 @@ describe("Edit project mandays", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(/Enter mandays|Project mandays must be at least/);
     expect(updateProjectMandays).not.toHaveBeenCalled();
   });
-  it.each(["pentester", "technical_writer", "tech_lead", "super_admin"])("%s tidak mendapat kontrol edit PM", (role) => {
+  it.each(["pentester", "technical_writer", "tech_lead", "super_admin"] as const)("%s tidak mendapat kontrol edit PM", (role) => {
     mount(role);
     expect(screen.queryByRole("button", { name: "Edit project mandays" })).not.toBeInTheDocument();
   });

@@ -27,7 +27,7 @@ import {
   type CatalogVulna,
 } from "@/entities/catalog";
 import { SeverityChip, severityRank } from "@/entities/finding";
-import { useSession } from "@/entities/session";
+import { useAccess } from "@/entities/session";
 import { CatalogEntryDialog, DeleteCatalogDialog, ImportCatalogDialog } from "@/features/manage-catalog";
 import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
@@ -193,10 +193,10 @@ export function CatalogPage() {
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<CatalogVulna | null>(null);
   const queryClient = useQueryClient();
-  const user = useSession((s) => s.user);
-  const role = user?.role?.role_name;
-  const canApprove = role === "super_admin" || role === "tech_lead";
-  const canPropose = role === "pentester";
+  const access = useAccess();
+  // Yang boleh approve menambah dan meninjau langsung; yang boleh membuat tanpa approve hanya mengusulkan.
+  const canApprove = access.can("catalog", "can_approve");
+  const canPropose = access.can("catalog", "can_create") && !canApprove;
   const canSubmit = canApprove || canPropose;
 
   const approved = useQuery({

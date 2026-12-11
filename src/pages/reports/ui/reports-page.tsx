@@ -13,8 +13,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { groupByAsset } from "../model/report-views";
 import { Tabs, TabsContent, TabsList, TabChip } from "@/shared/ui/tabs";
 import { downloadReportDocx, getReport, SeverityBadge, SEVERITIES } from "@/entities/finding";
-import { assetIdentity, assetTypeLabel, listProjects, ProjectStatusBadge, statusBetween, type Project } from "@/entities/project";
-import { useSession } from "@/entities/session";
+import { assetIdentity, assetTypeLabel, isReportReviewer, listProjects, ProjectStatusBadge, statusBetween, type Project } from "@/entities/project";
+import { useAccess } from "@/entities/session";
 import { fmtDate, fmtRange, toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -43,8 +43,9 @@ import { plural } from "@/shared/lib/plural";
 export function ReportsIndexPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const isProjectManager = useSession((state) => state.user?.role?.role_name === "project_manager");
-  const isTechnicalWriter = useSession((state) => state.user?.role?.role_name === "technical_writer");
+  const access = useAccess();
+  const isProjectManager = access.scope === "own_pm";
+  const isTechnicalWriter = isReportReviewer(access);
   const filters = useMemo(() => parseReportFilters(searchParams), [searchParams]);
   const pageSize = parsePageSize(searchParams);
 

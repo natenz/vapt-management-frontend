@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna, CweResult } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -43,7 +44,7 @@ async function mount(entries: CatalogVulna[] = [ssrf, plain]) {
   api.listCatalog.mockImplementation(async (q: { status?: string } = {}) => (q.status === "approved" ? entries : []));
   useSession.setState({
     token: "tok",
-    user: { sys_user_id: 2, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: "tech_lead" } },
+    user: sessionUserFor("tech_lead", 2),
   });
   const { CatalogPage } = await import("./catalog-page");
   render(

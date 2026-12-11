@@ -9,7 +9,7 @@ import {
   type ProjectScopeInput,
   type TestMethod,
 } from "@/entities/project";
-import { useSession } from "@/entities/session";
+import { useAccess, useSession } from "@/entities/session";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
@@ -23,6 +23,7 @@ const selectClass = "h-10 w-full rounded-sm border border-border-control bg-surf
 /** Tombol dan dialog ubah ruang lingkup + otorisasi proyek. Tidak tampil bagi yang tidak boleh mengubah. */
 export function EditProjectScope({ project }: { project: ProjectDetail }) {
   const user = useSession((s) => s.user);
+  const access = useAccess();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<ProjectScopeInput>(initial(project));
@@ -39,7 +40,7 @@ export function EditProjectScope({ project }: { project: ProjectDetail }) {
     },
   });
 
-  if (!canEditProjectScope(project, user?.role?.role_name ?? "", user?.sys_user_id)) return null;
+  if (!canEditProjectScope(project, access, user?.sys_user_id)) return null;
 
   const onOpenChange = (next: boolean) => {
     if (save.isPending) return;

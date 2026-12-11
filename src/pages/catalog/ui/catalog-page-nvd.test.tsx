@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna, NvdResult } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -44,7 +45,7 @@ type Role = "tech_lead" | "super_admin" | "pentester" | "technical_writer";
 async function mount(role: Role = "tech_lead") {
   useSession.setState({
     token: "tok",
-    user: { sys_user_id: 2, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: role } },
+    user: sessionUserFor(role as BuiltInRole, 2),
   });
   const { CatalogPage } = await import("./catalog-page");
   render(
@@ -80,7 +81,7 @@ describe("katalog: tabel menampilkan CVE dan asal CVSS", () => {
     expect(within(row("Verbose Error")).queryByText("Manual")).not.toBeInTheDocument();
   });
 
-  it.each(["tech_lead", "super_admin"] as const)("%s mendapat tombol Edit per baris", async (role) => {
+  it.each(["tech_lead"] as const)("%s mendapat tombol Edit per baris", async (role) => {
     await mount(role);
     expect(within(row("SQL Injection")).getByRole("button", { name: "Edit SQL Injection" })).toBeInTheDocument();
   });

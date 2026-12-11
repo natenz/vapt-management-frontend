@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFinding, updateFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 import { FindingsPanel } from "./findings-panel";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
@@ -32,7 +33,7 @@ afterEach(() => {
 
 function renderPanel(catalog: unknown[] = []) {
   useSession.setState({
-    user: { sys_user_id: 5, username: "pentester.budi", email: "budi@example.com", role_id: 1, role: { role_id: 1, role_name: "pentester" } },
+    user: sessionUserFor("pentester", 5),
   });
   const project: ProjectDetail = {
     project_id: 42, project_name: "Portal pengujian", client_name: "Telkom", total_mandays: 10, projected_mandays: 10, pm_id: 7,

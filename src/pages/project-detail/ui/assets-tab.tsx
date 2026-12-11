@@ -11,7 +11,7 @@ import { useProject } from "../model/use-project";
 
 /** Tab Asset: pengisian asset oleh PM, lalu daftar asset beserta pentester dan peringatan jadwalnya. */
 export function ProjectAssetsTab() {
-  const { id, project, role, sysUserId } = useProject();
+  const { id, project, access, sysUserId } = useProject();
   const pData = project.data;
 
   // Peringatan bentrok per penugasan (proyek lain, MD > hari kerja). Hanya peringatan, tidak memblokir.
@@ -20,7 +20,7 @@ export function ProjectAssetsTab() {
   const schedule = useQuery({
     queryKey: ["calendar", "project", id, scheduleFrom, scheduleTo],
     queryFn: () => getCalendar({ from: scheduleFrom!, to: scheduleTo!, project_id: id }),
-    enabled: Boolean(scheduleFrom && scheduleTo) && ["super_admin", "tech_lead", "project_manager", "pentester"].includes(role),
+    enabled: Boolean(scheduleFrom && scheduleTo) && access.can("calendar"),
     retry: false,
   });
   const warningsByMandays = useMemo(() => {
@@ -34,7 +34,7 @@ export function ProjectAssetsTab() {
   if (!pData) return null;
 
   const p = pData;
-  const { canEditAssets, canAssign } = projectAccess(p, role, sysUserId);
+  const { canEditAssets, canAssign } = projectAccess(p, access, sysUserId);
 
   return (
     <div className="flex flex-col gap-6">

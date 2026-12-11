@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar } from "@/entities/calendar";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -63,7 +64,7 @@ const calendar: TeamCalendar = {
 async function mount(role: string, path = "/calendar") {
   useSession.setState({
     token: "t",
-    user: { sys_user_id: 2, username: "u", email: "u@t", role_id: 1, role: { role_id: 1, role_name: role } },
+    user: sessionUserFor(role as BuiltInRole, 2),
   });
   const { CalendarPage } = await import("./calendar-page");
   render(

@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -41,7 +42,7 @@ function Url() {
 async function mount(role: "tech_lead" | "pentester") {
   useSession.setState({
     token: "tok",
-    user: { sys_user_id: 4, username: "u", email: "u@test", role_id: 2, role: { role_id: 2, role_name: role } },
+    user: sessionUserFor(role, 4),
   });
   const { CatalogPage } = await import("./catalog-page");
   render(

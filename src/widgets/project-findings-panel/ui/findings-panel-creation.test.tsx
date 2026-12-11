@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { FindingsPanel } from "./findings-panel";
 
 beforeEach(() => {
@@ -17,16 +18,8 @@ afterEach(() => {
   useSession.getState().clear();
 });
 
-function renderPanel(status: string, role = "pentester", assetType = "web", extraAssetType?: string) {
-  useSession.setState({
-    user: {
-      sys_user_id: 5,
-      username: "pentester.budi",
-      email: "budi@example.com",
-      role_id: 1,
-      role: { role_id: 1, role_name: role },
-    },
-  });
+function renderPanel(status: string, role: BuiltInRole = "pentester", assetType = "web", extraAssetType?: string) {
+  useSession.setState({ user: sessionUserFor(role, 5) });
   const project: ProjectDetail = {
     project_id: 42,
     project_name: "Portal pengujian",
@@ -69,14 +62,14 @@ describe("Add finding", () => {
     },
   );
 
-  it.each(["project_manager", "technical_writer"])("%s tidak mendapat tombol pencatatan", (role) => {
+  it.each(["project_manager", "technical_writer", "tech_lead"] as const)("%s tidak mendapat tombol pencatatan", (role) => {
     renderPanel("Assessment", role);
     expect(screen.queryByRole("button", { name: "Add finding" })).not.toBeInTheDocument();
   });
 
-  it("super admin tetap bisa mencatat findings", () => {
+  it("super admin tidak mendapat tombol pencatatan: ia hanya mengurus user dan akses", () => {
     renderPanel("Final Report Drafting", "super_admin");
-    expect(screen.getByRole("button", { name: "Add finding" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add finding" })).not.toBeInTheDocument();
   });
 });
 
@@ -257,7 +250,7 @@ it("menyunting detail network tanpa menimpa category atau alasan penutupan", asy
   })));
 });
 
-it.each(["pentester", "tech_lead", "super_admin"])("%s tidak dapat mengubah kode meskipun nilai input dimanipulasi", async (role) => {
+it.each(["pentester", "tech_lead"] as const)("%s tidak dapat mengubah kode meskipun nilai input dimanipulasi", async (role) => {
   const { updateFinding } = await import("@/entities/finding");
   vi.mocked(updateFinding).mockResolvedValue({} as Awaited<ReturnType<typeof updateFinding>>);
   const client = renderPanel("Analysis", role);
