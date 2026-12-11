@@ -32,7 +32,8 @@ export function AppSidebar() {
   const { user } = useSession();
   const roleName = user?.role?.role_name;
   // permissions diisi backend saat login/me (lihat shared/api/schemas.ts): tidak perlu query terpisah.
-  const items = navForPermissions(roleName, user?.permissions);
+  // My Account hanya lewat menu avatar di header (yang juga ada di HP), supaya tidak dobel.
+  const items = navForPermissions(roleName, user?.permissions).filter((i) => i.to !== "/account");
 
   const sections = [
     { id: "operasi", label: "Operations", items: items.filter((i) => i.section === "operasi") },
