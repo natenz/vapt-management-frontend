@@ -33,7 +33,7 @@ import {
 import { useAccess, useSession } from "@/entities/session";
 import type { ProjectDetail } from "@/entities/project";
 import { CreateFindingForm } from "@/features/create-finding";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -254,7 +254,9 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [notingId, setNotingId] = useState<number | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  // Temuan yang akan dihapus disimpan terpisah dari status buka popup, supaya isinya tidak hilang saat popup menutup.
+  const [deleting, setDeleting] = useState<Finding | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const access = useAccess();
   const statusOpen = EDITABLE_STATUSES.includes(project.status?.status_name ?? "");
   // Pencatatan tersedia di seluruh stage; perubahan status finding mengikuti aturan terpisah.
@@ -268,11 +270,10 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
   const remove = useMutation({
     mutationFn: (id: number) => deleteFinding(id),
     onSuccess: () => {
-      setConfirmDeleteId(null);
+      setDeleteOpen(false);
       void qc.invalidateQueries({ queryKey: ["findings", project.project_id] });
       notify.success("Finding deleted");
     },
-    onError: (e) => notify.info("The finding could not be deleted yet", { description: e.message }),
   });
   const { data, isLoading, error } = useQuery({
     queryKey: ["findings", project.project_id],
@@ -332,33 +333,20 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                   <Button type="button" onClick={() => setNotingId(f.vulna_id)}>Edit note</Button>
                 ) : null}
                 {canEdit(f) && editingId !== f.vulna_id ? <Button type="button" onClick={() => setEditingId(f.vulna_id)}>Edit</Button> : null}
-                {canDelete(f) && (
-                  confirmDeleteId === f.vulna_id ? (
-                    <span className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="solid"
-                        loading={remove.isPending && remove.variables === f.vulna_id}
-                        disabled={remove.isPending}
-                        onClick={() => remove.mutate(f.vulna_id)}
-                      >
-                        Really delete
-                      </Button>
-                      <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => setConfirmDeleteId(null)}>
-                        Cancel
-                      </Button>
-                    </span>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="quiet"
-                      aria-label={`Delete finding ${f.custom_title}`}
-                      onClick={() => setConfirmDeleteId(f.vulna_id)}
-                    >
-                      <Trash2 />
-                    </Button>
-                  )
-                )}
+                {canDelete(f) ? (
+                  <Button
+                    type="button"
+                    leadingIcon={<Trash2 />}
+                    aria-label={`Delete finding ${f.custom_title}`}
+                    onClick={() => {
+                      remove.reset();
+                      setDeleting(f);
+                      setDeleteOpen(true);
+                    }}
+                  >
+                    Delete
+                  </Button>
+                ) : null}
               </span>
               {editingId !== f.vulna_id ? <FindingDetails finding={f} assetType={f.asset?.asset_type ?? project.assets.find((a) => a.assets_id === f.asset_id)?.asset_type} /> : null}
               {(f.evidences ?? []).some((evidence) => evidence.s3_bucket === "local") ? (
@@ -374,6 +362,28 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
           ))}
         </ul>
       )}
+      <Dialog open={deleteOpen} onOpenChange={(open) => !remove.isPending && setDeleteOpen(open)}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Delete finding?</DialogTitle>
+          </DialogHeader>
+          {deleting ? (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-sm border border-border px-3 py-2">
+              <span className="flex min-w-0 flex-col">
+                <span className="break-words text-title-sm text-ink">{deleting.custom_title}</span>
+                {deleting.finding_code ? <span className="text-caption text-ink-muted tabular">{deleting.finding_code}</span> : null}
+              </span>
+              <SeverityBadge severity={toSeverityKey(deleting.severity)} />
+            </div>
+          ) : null}
+          <DialogDescription className="mt-3">The finding and its evidence photos will be deleted. This cannot be undone.</DialogDescription>
+          {remove.error ? <Alert tone="error" title="Could not delete the finding" compact>{remove.error.message}</Alert> : null}
+          <DialogFooter>
+            <Button type="button" variant="quiet" disabled={remove.isPending} onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button type="button" variant="solid" loading={remove.isPending} onClick={() => deleting && remove.mutate(deleting.vulna_id)}>Delete finding</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
