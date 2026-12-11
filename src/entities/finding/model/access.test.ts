@@ -4,7 +4,8 @@ import { accessFor, BUILT_IN_ROLES } from "@/shared/testing/default-access";
 import { canDeleteFinding, canEditFinding, canEditFindingCode, canRecordFindings } from "./access";
 import { canEditFindingStatus, FINDING_STATUS_STAGES } from "./network-finding";
 
-// Aturan lama berdasar nama role, dipertahankan sebagai acuan. Super Admin dilewati: tidak membuka proyek lagi.
+// Aturan lama berdasar nama role, dipertahankan sebagai acuan untuk hak bawaan. Super Admin dilewati: tidak membuka
+// proyek lagi.
 const old = {
   record: (role: string) => role === "pentester",
   edit: (role: string, owner: boolean) => ["tech_lead", "technical_writer"].includes(role) || (role === "pentester" && owner),
@@ -62,5 +63,14 @@ describe("role buatan Super Admin", () => {
 
   it("role yang menjangkau semua proyek menghapus temuan siapa pun kalau punya hak delete", () => {
     expect(canDeleteFinding(rights(["r", "d"], "all"), false)).toBe(true);
+  });
+
+  it("centang create memberi tombol catat temuan, apa pun cakupannya", () => {
+    for (const scope of ["all", "own_pm", "assigned"]) expect(canRecordFindings(rights(["r", "c"], scope)), scope).toBe(true);
+  });
+
+  it("peninjau yang dicentang delete menghapus temuan siapa pun", () => {
+    expect(canDeleteFinding(rights(["r", "d"], "assigned"), false)).toBe(true);
+    expect(canDeleteFinding(rights(["r", "d"], "own_pm"), false)).toBe(true);
   });
 });

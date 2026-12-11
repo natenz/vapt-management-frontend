@@ -4,9 +4,10 @@ import { accessFor, BUILT_IN_ROLES } from "@/shared/testing/default-access";
 import { buildAccess } from "@/shared/lib/access";
 import { canAdvanceStatus, NEXT, projectAccess } from "./access";
 
-// Aturan lama berdasar nama role. Dibiarkan di sini sebagai acuan: aturan berbasis hak harus memberi hasil yang
-// sama untuk lima role bawaan. Super Admin dilewati: sejak 10 Des 2026 ia tidak punya hak proyek dan tidak bisa
-// membuka halaman proyek, jadi aturan lama untuknya tidak pernah terpakai.
+// Aturan lama berdasar nama role. Dibiarkan di sini sebagai acuan: dengan hak bawaan, aturan berbasis centang harus
+// memberi hasil yang sama untuk lima role bawaan. Super Admin dilewati: sejak 10 Des 2026 ia tidak punya hak proyek
+// dan tidak bisa membuka halaman proyek, jadi aturan lama untuknya tidak pernah terpakai.
+// Satu yang berubah (11 Des): writer, yang punya centang Report approve, juga bisa menekan langkah laporan final.
 const OLD_NEXT_ROLES: Record<string, string[]> = {
   Draft: ["tech_lead"],
   Scoping: ["project_manager"],
@@ -15,7 +16,7 @@ const OLD_NEXT_ROLES: Record<string, string[]> = {
   "Initial Report": ["technical_writer", "project_manager"],
   Remediasi: ["project_manager"],
   Retesting: ["project_manager"],
-  "Final Report Drafting": ["project_manager"],
+  "Final Report Drafting": ["technical_writer", "project_manager"],
   "Final Presentation": ["technical_writer", "project_manager"],
 };
 
@@ -82,7 +83,7 @@ describe("role buatan Super Admin", () => {
   });
 
   it("cakupan PM dengan hak PM mendapat tombol PM di proyek miliknya saja", () => {
-    const leadLike = rights({ projects: ["read", "update"], assets: ["read", "update"], schedule: ["read", "create", "update"], report: ["read", "approve"] }, "own_pm");
+    const leadLike = rights({ projects: ["read", "update"], project_stages: ["update"], assets: ["read", "update"], schedule: ["read", "create", "update"], report: ["read", "approve"] }, "own_pm");
     expect(projectAccess(project("Scoping", ME), leadLike, ME).canEditAssets).toBe(true);
     expect(projectAccess(project("Scoping", ME + 1), leadLike, ME).canEditAssets).toBe(false);
     expect(canAdvanceStatus(project("Scoping", ME), leadLike, ME)).toBe(true);
@@ -92,6 +93,37 @@ describe("role buatan Super Admin", () => {
   it("langkah kickoff cukup dengan hak approve di Projects, berapa pun cakupannya", () => {
     const approver = rights({ projects: ["read", "approve"] }, "own_pm");
     expect(canAdvanceStatus(project("Draft", 9), approver, ME)).toBe(true);
+  });
+
+  it("mencentang hak asset dan jadwal memberi tombolnya, apa pun cakupannya", () => {
+    for (const scope of ["all", "assigned"]) {
+      const helper = rights({ assets: ["read", "create", "update", "delete"], schedule: ["read", "create"] }, scope);
+      const early = projectAccess(project("Scoping", 9), helper, ME);
+      expect(early.canAddAssets, scope).toBe(true);
+      expect(early.canEditAssets, scope).toBe(true);
+      expect(early.canDeleteAssets, scope).toBe(true);
+      expect(early.canAssign, scope).toBe(true);
+      // BE: di luar PM proyek, asset hanya bisa diubah di Draft dan Scoping, penugasan sampai sebelum Done.
+      const running = projectAccess(project("Assessment", 9), helper, ME);
+      expect(running.canAddAssets, scope).toBe(false);
+      expect(running.canEditAssets, scope).toBe(false);
+      expect(running.canAssign, scope).toBe(true);
+      expect(projectAccess(project("Done", 9), helper, ME).canAssign, scope).toBe(false);
+    }
+  });
+
+  it("tahap dipindah oleh siapa pun yang dicentang Move project stages", () => {
+    const mover = rights({ projects: ["read"], project_stages: ["update"] }, "all");
+    expect(canAdvanceStatus(project("Assessment", 9), mover, ME)).toBe(true);
+    const editor = rights({ projects: ["read", "update"] }, "own_pm");
+    expect(canAdvanceStatus(project("Assessment", ME), editor, ME)).toBe(false);
+  });
+
+  it("mengirim laporan mengikuti centang Report approve", () => {
+    const sender = rights({ report: ["read", "approve"] }, "all");
+    expect(canAdvanceStatus(project("Initial Report", 9), sender, ME)).toBe(true);
+    expect(canAdvanceStatus(project("Final Report Drafting", 9), sender, ME)).toBe(true);
+    expect(canAdvanceStatus(project("Initial Report", 9), rights({ report: ["read"] }, "all"), ME)).toBe(false);
   });
 
   it("setiap tahap punya langkah berikutnya kecuali Done", () => {

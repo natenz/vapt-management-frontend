@@ -26,8 +26,11 @@ export function EditProjectMandays({ project }: { project: ProjectDetail }) {
       setOpen(false);
     },
   });
-  // Jatah mandays: urusan role berkecakupan PM di proyek miliknya, dengan hak update di Projects.
-  if (access.scope !== "own_pm" || !access.can("projects", "can_update") || user?.sys_user_id !== project.pm_id) return null;
+  // Jatah mandays butuh centang update di Projects. BE: PM proyek mengubahnya di tahap mana pun, yang lain hanya di
+  // Draft dan Scoping.
+  const status = project.status?.status_name ?? "Draft";
+  const allowed = access.scope === "own_pm" ? user?.sys_user_id === project.pm_id : status === "Draft" || status === "Scoping";
+  if (!access.can("projects", "can_update") || !allowed) return null;
 
   const onOpenChange = (next: boolean) => {
     if (save.isPending) return;

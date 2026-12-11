@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canEditProjectScope, hasAuthorization, scopeWarning, testMethodLabel, TEST_METHODS } from "./scope";
 import { accessFor } from "@/shared/testing/default-access";
+import { buildAccess } from "@/shared/lib/access";
 import type { ProjectDetail } from "./types";
 
 const project = (status: string, extra: Partial<ProjectDetail> = {}): ProjectDetail => ({
@@ -37,6 +38,12 @@ describe("canEditProjectScope (cermin aturan BE)", () => {
       expect(canEditProjectScope(project(status), accessFor("project_manager"), 3), status).toBe(true);
     }
     expect(canEditProjectScope(project("Done"), accessFor("project_manager"), 3)).toBe(false);
+  });
+
+  it("role lain yang dicentang update di Projects bisa mengubah di Draft dan Scoping", () => {
+    const helper = buildAccess([{ menu_key: "projects", menu_name: "Projects", can_read: true, can_create: false, can_update: true, can_delete: false, can_approve: false, can_print: false }], "assigned");
+    expect(canEditProjectScope(project("Scoping"), helper, 9)).toBe(true);
+    expect(canEditProjectScope(project("Assessment"), helper, 9)).toBe(false);
   });
 
   it("PM proyek lain, pentester, dan technical writer tidak bisa mengubah", () => {

@@ -244,7 +244,7 @@ export function DashboardPage() {
                     <Link to="/catalog">Vulnerability Catalog</Link>
                   </Button>
                 ) : null
-              ) : access.can("report") ? (
+              ) : access.can("reports") ? (
                 <Button asChild variant="outline" leadingIcon={<FileText />}>
                   <Link to="/reports">Report</Link>
                 </Button>

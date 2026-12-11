@@ -12,11 +12,12 @@ const project: ProjectDetail = {
   total_mandays: 30, projected_mandays: 50,
   status: { status_process_id: 10, status_name: "Done" }, resources: [], assets: [], mandays: [], stages: [],
 };
-function mount(role: BuiltInRole = "project_manager", id = 3) {
+function mount(role: BuiltInRole = "project_manager", id = 3, status = "Done") {
   useSession.setState({ user: sessionUserFor(role, id) });
   const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  qc.setQueryData(["project", 7], project);
-  render(<QueryClientProvider client={qc}><EditProjectMandays project={project} /></QueryClientProvider>);
+  const shown = { ...project, status: { status_process_id: 10, status_name: status } };
+  qc.setQueryData(["project", 7], shown);
+  render(<QueryClientProvider client={qc}><EditProjectMandays project={shown} /></QueryClientProvider>);
   return qc;
 }
 beforeEach(() => { vi.clearAllMocks(); });
@@ -44,6 +45,13 @@ describe("Edit project mandays", () => {
   });
   it.each(["pentester", "technical_writer", "tech_lead", "super_admin"] as const)("%s tidak mendapat kontrol edit PM", (role) => {
     mount(role);
+    expect(screen.queryByRole("button", { name: "Edit project mandays" })).not.toBeInTheDocument();
+  });
+  it("role lain yang boleh mengubah proyek mendapat tombolnya di Draft dan Scoping saja", () => {
+    mount("tech_lead", 9, "Scoping");
+    expect(screen.getByRole("button", { name: "Edit project mandays" })).toBeInTheDocument();
+    cleanup();
+    mount("tech_lead", 9, "Assessment");
     expect(screen.queryByRole("button", { name: "Edit project mandays" })).not.toBeInTheDocument();
   });
   it("PM lain tidak mendapat kontrol edit", () => {

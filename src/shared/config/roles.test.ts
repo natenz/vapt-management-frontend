@@ -68,14 +68,14 @@ describe("navForPermissions: menu ikut hak akses dari API, bukan nama role", () 
     expect(labelsOf(noDashboard)).toEqual(["Projects", "Resource", "Calendar", "Catalog", "My Account"]);
   });
 
-  it("Reports hanya untuk Technical Writer dan PM, dan hilang kalau hak read report dimatikan", () => {
+  it("Reports ikut centang Reports page, untuk role apa pun", () => {
     const labelsOf = (role: string, permissions: RoleMenuPermission[]) => navForPermissions(role, permissions).map((i) => i.label);
-    expect(labelsOf("project_manager", [perm("report", true)])).toContain("Reports");
-    expect(labelsOf("technical_writer", [perm("report", true)])).toContain("Reports");
-    expect(labelsOf("project_manager", [perm("report", false)])).not.toContain("Reports");
-    // Role lain punya hak report untuk tab di dalam proyek, bukan untuk menu ini.
-    expect(labelsOf("tech_lead", [perm("report", true)])).not.toContain("Reports");
-    expect(labelsOf("Auditor", [perm("report", true)])).not.toContain("Reports");
+    for (const role of ["project_manager", "technical_writer", "tech_lead", "Auditor"]) {
+      expect(labelsOf(role, [perm("reports", true)]), role).toContain("Reports");
+      expect(labelsOf(role, [perm("reports", false)]), role).not.toContain("Reports");
+    }
+    // Hak report hanya mengatur tab Report di dalam proyek.
+    expect(labelsOf("project_manager", [perm("report", true)])).not.toContain("Reports");
   });
 
   it("tanpa hak apa pun tinggal My Account", () => {

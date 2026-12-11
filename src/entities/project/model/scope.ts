@@ -20,16 +20,14 @@ export function testMethodLabel(value: string | null | undefined): string {
 const currentStatus = (p: ProjectDetail) => p.status?.status_name ?? "Draft";
 
 /**
- * Perlu hak update di Projects. Role yang menjangkau semua proyek (tech lead): hanya di Draft dan Scoping. Role
- * berkecakupan PM, di proyek miliknya: di semua status sebelum Done, karena surat izin dan batasan bisa berubah
- * selama pengujian.
+ * Perlu centang update di Projects. Role berkecakupan PM, di proyek miliknya: di semua status sebelum Done, karena
+ * surat izin dan batasan bisa berubah selama pengujian. Role lain: hanya di Draft dan Scoping.
  */
 export function canEditProjectScope(p: ProjectDetail, access: Access, sysUserId?: number): boolean {
   if (!access.can("projects", "can_update")) return false;
   const status = currentStatus(p);
-  if (access.scope === "all") return status === "Draft" || status === "Scoping";
   if (access.scope === "own_pm") return sysUserId !== undefined && p.pm_id === sysUserId && status !== "Done";
-  return false;
+  return status === "Draft" || status === "Scoping";
 }
 
 export function hasAuthorization(p: ProjectDetail): boolean {

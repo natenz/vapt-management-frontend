@@ -126,7 +126,7 @@ export const routes: RouteObject[] = [
       {
         path: "/reports",
         element: (
-          <RequireAuth menu="report">
+          <RequireAuth menu="reports">
             <ReportsIndexPage />
           </RequireAuth>
         ),

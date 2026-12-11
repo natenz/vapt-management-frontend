@@ -12,7 +12,7 @@ export const ACTIONS: { key: PermissionAction; word: string; letter: string }[] 
 
 // Kelompok menu di tabel; menu baru yang belum terdaftar di sini masuk ke "Other".
 export const MENU_GROUPS: { label: string; keys: string[] }[] = [
-  { label: "Work", keys: ["dashboard", "dashboard_exposure", "projects", "assets", "schedule", "findings", "finding_code", "report"] },
+  { label: "Work", keys: ["dashboard", "dashboard_exposure", "projects", "project_stages", "assets", "schedule", "findings", "finding_code", "report", "reports"] },
   { label: "Planning", keys: ["resources", "calendar", "holidays"] },
   { label: "Library", keys: ["catalog"] },
   { label: "Administration", keys: ["users", "roles"] },
@@ -41,9 +41,10 @@ export const ACTION_HINTS: Record<string, string> = {
   "dashboard_exposure.read": "Total open findings card",
   "projects.read": "List and open projects",
   "projects.create": "Create a project",
-  "projects.update": "Edit a project, move its stage",
-  "projects.delete": "Delete a project",
+  "projects.update": "Edit a project",
+  "projects.delete": "Delete a project, at any stage",
   "projects.approve": "Kick off, change the PM",
+  "project_stages.update": "Move a project to the next stage",
   "assets.read": "See assets",
   "assets.create": "Add an asset",
   "assets.update": "Edit an asset",
@@ -61,6 +62,7 @@ export const ACTION_HINTS: Record<string, string> = {
   "report.read": "Open the report",
   "report.approve": "Send the report to the next stage",
   "report.print": "Download the Word file",
+  "reports.read": "Open the Reports page",
   "resources.read": "Open the Resource page",
   "calendar.read": "Open the calendar",
   "holidays.read": "See holidays",

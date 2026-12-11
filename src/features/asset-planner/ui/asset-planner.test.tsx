@@ -62,7 +62,7 @@ const project = {
   ],
 } as unknown as ProjectDetail;
 
-async function mount(p = project, canAssign = true, rights: { canAdd?: boolean; canDelete?: boolean } = {}) {
+async function mount(p = project, canAssign = true, rights: { canAdd?: boolean; canEdit?: boolean; canDelete?: boolean } = {}) {
   const { AssetPlanner } = await import("./asset-planner");
   const ui = (proj: ProjectDetail) => (
     <QueryClientProvider client={client}>
@@ -366,5 +366,11 @@ describe("AssetPlanner ikut hak akses", () => {
     expect(await screen.findByRole("button", { name: "Edit asset Lama" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add asset" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete asset Lama" })).not.toBeInTheDocument();
+  });
+
+  it("tanpa hak update asset dan tanpa hak assign, asset tersimpan tidak bisa dibuka untuk diubah", async () => {
+    await mount(saved, false, { canEdit: false });
+    expect(await screen.findByRole("button", { name: "Add asset" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit asset Lama" })).not.toBeInTheDocument();
   });
 });

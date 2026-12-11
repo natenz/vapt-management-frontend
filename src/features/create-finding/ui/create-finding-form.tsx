@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog } from "@/entities/catalog";
-import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, canRecordFindings, toFindingCvssPayload, type Finding } from "@/entities/finding";
+import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
 import { useAccess, useSession } from "@/entities/session";
@@ -66,14 +66,15 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const [photos, setPhotos] = useState<File[]>([]);
   const [savedFinding, setSavedFinding] = useState<Finding | null>(null);
   const sessionUser = useSession((s) => s.user);
-  // Pentester hanya boleh mencatat temuan di aset yang ditugaskan ke dia (baris mandays).
   const access = useAccess();
-  const isPentester = canRecordFindings(access);
+  // Pentester hanya memilih asset yang ditugaskan kepadanya (baris mandays). Hanya pentester yang bisa ditugaskan ke
+  // asset, jadi role lain yang dicentang mencatat temuan memilih dari semua asset.
+  const onlyMyAssets = sessionUser?.role?.role_name === "pentester";
   const canEditCode = canEditFindingCode(access);
   const assignedIds = new Set(
     (project.mandays ?? []).filter((m) => m.pentester_id === sessionUser?.sys_user_id).map((m) => m.asset_id),
   );
-  const assets = (project.assets ?? []).filter((a) => !isPentester || assignedIds.has(a.assets_id));
+  const assets = (project.assets ?? []).filter((a) => !onlyMyAssets || assignedIds.has(a.assets_id));
   const selectedAssetId = watch("asset_id");
   const selectedAsset = assets.find((a) => String(a.assets_id) === selectedAssetId);
   const assetKind = normalizeAssetType(selectedAsset?.asset_type);
@@ -121,7 +122,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
       {savedFinding && mutation.error ? <Alert tone="info" title="The finding is already saved" compact>Photos that failed to upload are still here. Click Retry upload to continue without creating a new finding.</Alert> : null}
       <fieldset disabled={mutation.isPending || Boolean(savedFinding)} className="flex min-w-0 flex-col gap-4">
         <FieldGroup>
-          <Field label="Asset" error={errors.asset_id?.message} helper={isPentester && assets.length === 0 ? "No asset is assigned to you in this project yet. Ask the PM to assign you through Assign Pentester." : "Select an asset to show the fields for Mobile, Web/API, or Network/Infra."}>
+          <Field label="Asset" error={errors.asset_id?.message} helper={onlyMyAssets && assets.length === 0 ? "No asset is assigned to you in this project yet. Ask the PM to assign you through Assign Pentester." : "Select an asset to show the fields for Mobile, Web/API, or Network/Infra."}>
             {(f) => (
               <select className={selectClass} defaultValue="" {...f} {...register("asset_id", { onChange: (event) => {
                 const asset = assets.find((a) => String(a.assets_id) === event.target.value);

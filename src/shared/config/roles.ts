@@ -46,8 +46,6 @@ export type NavItem = {
   /** Kunci menu di sys_menus (BE): menu tampil kalau role aktif punya haknya. Kosong hanya untuk My Account. */
   menuKey?: string;
   action?: PermissionAction;
-  /** Menu ini juga dibatasi `roles`, karena hak yang sama dipakai di tempat lain. */
-  onlyRoles?: boolean;
   section: NavSection;
 };
 
@@ -69,14 +67,13 @@ export const NAV: readonly NavItem[] = [
     menuKey: "calendar",
     section: "operasi",
   },
-  // Hak `report` juga mengatur tab Report di dalam proyek, jadi daftar report ini tetap hanya untuk dua role.
+  // Daftar report punya centang sendiri; hak `report` mengatur tab Report di dalam proyek.
   {
     label: "Reports",
     to: "/reports",
     icon: ClipboardCheck,
     roles: ["technical_writer", "project_manager"],
-    menuKey: "report",
-    onlyRoles: true,
+    menuKey: "reports",
     section: "operasi",
   },
   { label: "Catalog", to: "/catalog", icon: FileText, roles: WORK_ROLES, menuKey: "catalog", section: "operasi" },
@@ -106,10 +103,9 @@ export function navFor(role: string | undefined) {
  */
 export function navForPermissions(role: string | undefined, permissions: RoleMenuPermission[] | null | undefined) {
   if (!role) return [];
-  return NAV.filter((i) => {
-    if (i.onlyRoles && !(isRole(role) && i.roles.includes(role))) return false;
-    return !i.menuKey || hasPermission(permissions, i.menuKey, i.action ?? "can_read");
-  }).map((item) => relabelProjects(item, role));
+  return NAV.filter((i) => !i.menuKey || hasPermission(permissions, i.menuKey, i.action ?? "can_read")).map((item) =>
+    relabelProjects(item, role),
+  );
 }
 
 /** Halaman pertama yang boleh dibuka role ini; dipakai kalau Dashboard-nya dimatikan. */

@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 import { CreateFindingForm } from "./create-finding-form";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
@@ -77,6 +78,21 @@ const entry = (vulna_id: number, title: string, asset_types: string[]) => ({ vul
 const CATALOG = [entry(1, "SQL Injection", ["web", "api"]), entry(2, "Penyimpanan tidak aman", ["mobile"]), entry(3, "Pesan error", [])];
 const category = () => screen.getByLabelText("Category") as HTMLSelectElement;
 const categoryOptions = () => Array.from(category().options).map((o) => o.textContent);
+
+const assetOptions = () => Array.from((screen.getByLabelText("Asset") as HTMLSelectElement).options).map((o) => o.value).filter(Boolean);
+
+it("pentester hanya memilih asset yang ditugaskan kepadanya", () => {
+  useSession.setState({ user: sessionUserFor("pentester", 5) });
+  renderForm("web");
+  expect(assetOptions()).toEqual([]);
+});
+
+it("role lain yang dicentang mencatat temuan memilih dari semua asset", () => {
+  const lead = sessionUserFor("tech_lead", 5);
+  useSession.setState({ user: { ...lead, permissions: lead.permissions!.map((p) => (p.menu_key === "findings" ? { ...p, can_create: true } : p)) } });
+  renderForm("web");
+  expect(assetOptions()).toEqual(["8", "9", "10", "11"]);
+});
 
 it("Category hanya menawarkan entri untuk tipe asset yang dipilih", () => {
   renderForm("web", undefined, CATALOG);

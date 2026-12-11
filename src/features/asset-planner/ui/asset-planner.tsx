@@ -51,11 +51,13 @@ export function AssetPlanner({
   project,
   canAssign,
   canAdd = true,
+  canEdit = true,
   canDelete = true,
 }: {
   project: ProjectDetail;
   canAssign: boolean;
   canAdd?: boolean;
+  canEdit?: boolean;
   canDelete?: boolean;
 }) {
   const qc = useQueryClient();
@@ -427,9 +429,12 @@ export function AssetPlanner({
                   </span>
                   <span className="flex items-center gap-1">
                     <span className="mr-2 text-body-sm text-ink-secondary tabular">{fmt(md)} md</span>
-                    <Button type="button" variant="quiet" aria-label={`Edit asset ${label}`} onClick={() => editAsset(a)}>
-                      <Pencil />
-                    </Button>
+                    {/* Draf baru selalu bisa diubah; asset tersimpan butuh hak update, atau hak assign untuk mengisi pentester. */}
+                    {a.id == null || canEdit || canAssign ? (
+                      <Button type="button" variant="quiet" aria-label={`Edit asset ${label}`} onClick={() => editAsset(a)}>
+                        <Pencil />
+                      </Button>
+                    ) : null}
                     {a.id == null || (canDelete && canDeleteSavedAssets) ? <Button
                       type="button"
                       variant="quiet"

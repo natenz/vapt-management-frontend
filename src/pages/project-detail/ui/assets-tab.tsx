@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
 
-/** Tab Asset: pengisian asset oleh PM, lalu daftar asset beserta pentester dan peringatan jadwalnya. */
+/** Tab Asset: pengisian asset (yang dicentang boleh), lalu daftar asset beserta pentester dan peringatan jadwalnya. */
 export function ProjectAssetsTab() {
   const { id, project, access, sysUserId } = useProject();
   const pData = project.data;
@@ -38,7 +38,9 @@ export function ProjectAssetsTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      {canEditAssets ? <AssetPlanner project={p} canAssign={canAssign} canAdd={canAddAssets} canDelete={canDeleteAssets} /> : null}
+      {canEditAssets || canAddAssets || canDeleteAssets || canAssign ? (
+        <AssetPlanner project={p} canAssign={canAssign} canAdd={canAddAssets} canEdit={canEditAssets} canDelete={canDeleteAssets} />
+      ) : null}
 
       <section aria-label="Asset">
         <div className="flex flex-col gap-3 rounded-md border border-border bg-surface p-6">

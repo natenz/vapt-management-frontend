@@ -161,8 +161,8 @@ describe("DashboardPage", () => {
     expect(within(summary).queryByText("Catalog Proposals")).not.toBeInTheDocument();
   });
 
-  it("project manager tanpa hak report tidak mendapat tombol Report", async () => {
-    await mount("project_manager", ["report"]);
+  it("project manager tanpa centang Reports page tidak mendapat tombol Report", async () => {
+    await mount("project_manager", ["reports"]);
     await screen.findByRole("region", { name: "Project Manager Overview" });
     expect(screen.queryByRole("link", { name: /^Report$/ })).not.toBeInTheDocument();
   });
