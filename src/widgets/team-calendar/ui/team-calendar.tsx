@@ -164,7 +164,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Legend />
-        <Button type="button" variant="quiet" onClick={handleToday} className="h-9 gap-1.5 px-3 text-xs">
+        <Button type="button" variant="quiet" onClick={handleToday}>
           <CalendarCheck aria-hidden />
           Today
         </Button>

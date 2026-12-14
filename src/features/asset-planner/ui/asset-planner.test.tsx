@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDetail } from "@/entities/project";
+import { pickRowAction, rowActionLabels } from "@/shared/testing/row-actions";
 
 const api = vi.hoisted(() => ({
   createAsset: vi.fn(),
@@ -242,7 +243,7 @@ describe("AssetPlanner", () => {
       mandays: [],
     } as unknown as ProjectDetail;
     await mount(p);
-    await u.click(screen.getByRole("button", { name: "Delete asset Lama" }));
+    await pickRowAction("asset Lama", "Delete");
     expect(api.deleteAsset).not.toHaveBeenCalled();
     expect(screen.getByText(/will be deleted on save/)).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Save" }));
@@ -316,7 +317,7 @@ describe("AssetPlanner", () => {
     await mount(p);
 
     expect(screen.getByText("Web Portal")).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Edit asset Web Portal" }));
+    await pickRowAction("asset Web Portal", "Edit");
 
     expect(screen.getByRole("heading", { name: "Edit asset Web Portal" })).toBeInTheDocument();
     const nameInput = screen.getByLabelText("Asset name");
@@ -365,9 +366,9 @@ describe("AssetPlanner ikut hak akses", () => {
 
   it("tanpa hak create tidak ada Add asset, tanpa hak delete asset tersimpan tidak bisa dihapus", async () => {
     await mount(saved, true, { canAdd: false, canDelete: false });
-    expect(await screen.findByRole("button", { name: "Edit asset Lama" })).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Actions for asset Lama" });
     expect(screen.queryByRole("button", { name: "Add asset" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete asset Lama" })).not.toBeInTheDocument();
+    expect(await rowActionLabels("asset Lama")).toEqual(["Edit"]);
   });
 
   it("tanpa hak update dan delete jadwal, penugasan tersimpan tidak bisa diubah atau dilepas, isi asset juga terkunci", async () => {
@@ -376,7 +377,8 @@ describe("AssetPlanner ikut hak akses", () => {
       mandays: [{ mandays_id: 31, asset_id: 1, pentester_id: 5, allocated_mandays: 5, start_date: "2026-11-16", end_date: "2026-12-11" }],
     } as unknown as ProjectDetail;
     await mount(assigned, true, { canEdit: false, canReschedule: false, canUnassign: false });
-    await userEvent.click(await screen.findByRole("button", { name: "Edit asset Lama" }));
+    await screen.findByRole("button", { name: "Actions for asset Lama" });
+    await pickRowAction("asset Lama", "Edit");
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByLabelText("Asset name")).toBeDisabled();
     expect(dialog.getByLabelText("Pentester mandays 1")).toBeDisabled();
@@ -391,6 +393,6 @@ describe("AssetPlanner ikut hak akses", () => {
   it("tanpa hak update asset dan tanpa hak assign, asset tersimpan tidak bisa dibuka untuk diubah", async () => {
     await mount(saved, false, { canEdit: false });
     expect(await screen.findByRole("button", { name: "Add asset" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit asset Lama" })).not.toBeInTheDocument();
+    expect(await rowActionLabels("asset Lama")).not.toContain("Edit");
   });
 });

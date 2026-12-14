@@ -41,7 +41,7 @@ export function ResourcesFilterBar({
           placeholder="Search name, username, role, or department"
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
-          className="h-9 sm:w-80"
+          className="h-8 sm:w-80"
         />
         <p
           aria-live="polite"
@@ -60,7 +60,6 @@ export function ResourcesFilterBar({
             type="button"
             variant="quiet"
             onClick={() => onChange({ search: "", roles: [], month: defaultMonth })}
-            className="h-9 gap-1.5 px-2.5 text-xs"
           >
             <X aria-hidden />
             Reset filters

@@ -23,7 +23,7 @@ const isGranularity = (value: string): value is Granularity =>
  * kontainer abu-abu lembut; nilai aktif berupa chip putih berbayangan tipis,
  * tombol ikon polos seperti tab yang tidak aktif.
  */
-export const SEGMENT_GROUP = "inline-flex h-9 items-center gap-0.5 rounded-md bg-surface-subtle p-1";
+export const SEGMENT_GROUP = "inline-flex h-8 items-center gap-0.5 rounded-md bg-surface-subtle p-1";
 export const SEGMENT_CHIP =
   "focus-ring h-full rounded-sm border border-transparent bg-surface text-xs font-normal text-ink shadow-float transition-[color,background-color,box-shadow] duration-150 ease-out";
 export const SEGMENT_ICON_BUTTON =

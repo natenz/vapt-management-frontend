@@ -51,9 +51,26 @@ describe("Button", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it("memakai tinggi space-10 (40px) sesuai spec", () => {
-    render(<Button>Kirim</Button>);
-    expect(screen.getByRole("button")).toHaveClass("h-10");
+  it("ringkas 32px secara bawaan, 28px untuk baris tabel, persegi untuk ikon", () => {
+    render(
+      <>
+        <Button>Biasa</Button>
+        <Button size="sm">Kecil</Button>
+        <Button size="icon" aria-label="Ikon">x</Button>
+        <Button size="icon-sm" aria-label="Ikon kecil">x</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Biasa" })).toHaveClass("h-8", "px-3");
+    expect(screen.getByRole("button", { name: "Kecil" })).toHaveClass("h-7", "px-2.5");
+    expect(screen.getByRole("button", { name: "Ikon" })).toHaveClass("size-8", "px-0");
+    expect(screen.getByRole("button", { name: "Ikon kecil" })).toHaveClass("size-7", "px-0");
+  });
+
+  it("tombol bergaya tautan tetap tanpa tinggi dan padding, apa pun ukurannya", () => {
+    render(<Button variant="link">Lihat</Button>);
+    const link = screen.getByRole("button", { name: "Lihat" });
+    expect(link).toHaveClass("h-auto", "px-0");
+    expect(link).not.toHaveClass("h-8");
   });
 });
 

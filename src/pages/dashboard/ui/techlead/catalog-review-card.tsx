@@ -152,7 +152,7 @@ export function CatalogReviewCard({
                             variant="quiet"
                             leadingIcon={<Eye />}
                             onClick={() => setSelected(item)}
-                            className="h-8 px-2.5 text-xs"
+                            size="sm"
                           >
                             Review
                           </Button>
@@ -162,7 +162,8 @@ export function CatalogReviewCard({
                             leadingIcon={<Check />}
                             disabled={busy}
                             onClick={() => decide(item.vulna_id, "approved")}
-                            className="h-8 px-2.5 text-xs text-success"
+                            size="sm"
+                            className="text-success"
                           >
                             Approve
                           </Button>
@@ -172,7 +173,8 @@ export function CatalogReviewCard({
                             leadingIcon={<X />}
                             disabled={busy}
                             onClick={() => decide(item.vulna_id, "rejected")}
-                            className="h-8 px-2.5 text-xs text-error hover:bg-error-bg"
+                            size="sm"
+                            className="text-error hover:bg-error-bg"
                           >
                             Reject
                           </Button>

@@ -33,6 +33,7 @@ import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
+import { RowActions } from "@/shared/ui/row-actions";
 import { DataTable } from "@/shared/ui/data-table";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -162,13 +163,11 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
   },
 ];
 
-function EditButton({ entry, onEdit }: { entry: CatalogVulna; onEdit: (c: CatalogVulna) => void }) {
-  return (
-    <Button type="button" variant="quiet" leadingIcon={<Pencil />} aria-label={`Edit ${entry.title}`} onClick={() => onEdit(entry)}>
-      Edit
-    </Button>
-  );
-}
+const editAction = (entry: CatalogVulna, onEdit: (c: CatalogVulna) => void) => ({
+  label: "Edit",
+  icon: <Pencil aria-hidden />,
+  onSelect: () => onEdit(entry),
+});
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -300,9 +299,9 @@ export function CatalogPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <span className="flex items-center gap-2">
-            {canUpdate ? <EditButton entry={row.original} onEdit={setEditing} /> : null}
             <Button
               type="button"
+              size="sm"
               variant="solid"
               leadingIcon={<Check />}
               disabled={review.isPending}
@@ -314,6 +313,7 @@ export function CatalogPage() {
             </Button>
             <Button
               type="button"
+              size="sm"
               variant="outline"
               leadingIcon={<X />}
               disabled={review.isPending}
@@ -323,6 +323,7 @@ export function CatalogPage() {
             >
               Reject
             </Button>
+            {canUpdate ? <RowActions label={`Actions for ${row.original.title}`} actions={[editAction(row.original, setEditing)]} /> : null}
           </span>
         ),
       },
@@ -338,20 +339,15 @@ export function CatalogPage() {
         header: () => <span className="font-normal normal-case">Actions</span>,
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="flex flex-wrap items-center gap-1">
-            {canUpdate ? <EditButton entry={row.original} onEdit={setEditing} /> : null}
-            {canDelete ? (
-              <Button
-                type="button"
-                variant="quiet"
-                leadingIcon={<Trash2 />}
-                aria-label={`Delete ${row.original.title}`}
-                onClick={() => setDeleting(row.original)}
-              >
-                Delete
-              </Button>
-            ) : null}
-          </span>
+          <RowActions
+            label={`Actions for ${row.original.title}`}
+            actions={[
+              ...(canUpdate ? [editAction(row.original, setEditing)] : []),
+              ...(canDelete
+                ? [{ label: "Delete", icon: <Trash2 aria-hidden />, danger: true, onSelect: () => setDeleting(row.original) }]
+                : []),
+            ]}
+          />
         ),
       },
     ],
@@ -403,7 +399,7 @@ export function CatalogPage() {
       >
         <SegmentedTabsList
           aria-label="Catalog sections"
-          className="h-11 max-w-full self-start"
+          className="h-9 max-w-full self-start"
         >
           <SegmentedTabsTrigger value="approved" className="gap-2">
             Approved

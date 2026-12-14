@@ -68,7 +68,7 @@ function PopoverClose({
     <PopoverPrimitive.Close
       aria-label="Close"
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-sm text-ink-muted",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-ink-muted",
         "transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-ink focus-ring",
         className,
       )}

@@ -8,6 +8,7 @@ import { useSession } from "@/entities/session";
 import type { PermissionAction } from "@/shared/lib/permissions";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { withoutRights } from "@/shared/testing/without-rights";
+import { rowActionLabels } from "@/shared/testing/row-actions";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -103,8 +104,7 @@ describe("Tombol catalog ikut hak akses", () => {
     await mount("tech_lead", "/catalog", ["can_update", "can_delete"]);
     expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Import CSV/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Actions for / })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add to catalog/ })).toBeInTheDocument();
   });
 
@@ -113,7 +113,7 @@ describe("Tombol catalog ikut hak akses", () => {
     expect(await screen.findByText("SQL Injection")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Add to catalog|Propose to catalog/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Import CSV/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Delete SQL Injection" })).toBeInTheDocument();
+    expect(await rowActionLabels("SQL Injection")).toEqual(["Edit", "Delete"]);
   });
 });
 

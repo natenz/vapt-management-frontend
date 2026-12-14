@@ -8,6 +8,7 @@ import type { RoleDetail, User } from "@/entities/user";
 import { sessionUserFor } from "@/shared/testing/default-access";
 import { withoutRights } from "@/shared/testing/without-rights";
 import { UsersPage } from "./users-page";
+import { pickRowAction } from "@/shared/testing/row-actions";
 
 const mockUsers: User[] = [
   {
@@ -97,8 +98,7 @@ describe("UsersPage", () => {
     renderComponent();
     await user.click(await screen.findByText("Budi Santoso"));
     expect(screen.queryByRole("button", { name: /add user/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Actions for / })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe("UsersPage", () => {
     mockUpdateUser.mockResolvedValueOnce(mockUsers[1]);
     renderComponent();
     await screen.findByText("Budi Santoso");
-    await user.click(screen.getByRole("button", { name: "Edit pentester.budi" }));
+    await pickRowAction("pentester.budi", "Edit");
     const dialog = screen.getByRole("dialog", { name: /edit user/i });
     expect(within(dialog).queryByLabelText("User Role")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: /save changes/i }));
@@ -214,14 +214,16 @@ describe("UsersPage", () => {
   });
 
   it("menonaktifkan tombol hapus untuk akun diri sendiri", async () => {
+    const user = userEvent.setup();
     renderComponent();
     await screen.findByText("Super Admin");
 
-    const deleteSelfBtn = screen.getByRole("button", { name: "Delete superadmin" });
-    expect(deleteSelfBtn).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Actions for superadmin" }));
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Escape}");
 
-    const deleteOtherBtn = screen.getByRole("button", { name: "Delete pentester.budi" });
-    expect(deleteOtherBtn).not.toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Actions for pentester.budi" }));
+    expect(screen.getByRole("menuitem", { name: "Delete" })).not.toHaveAttribute("aria-disabled");
   });
 
   it("membuka konfirmasi hapus dan memanggil deleteUser saat dikonfirmasi", async () => {
@@ -231,8 +233,7 @@ describe("UsersPage", () => {
     renderComponent();
     await screen.findByText("Budi Santoso");
 
-    const deleteBtn = screen.getByRole("button", { name: "Delete pentester.budi" });
-    await user.click(deleteBtn);
+    await pickRowAction("pentester.budi", "Delete");
 
     expect(screen.getByRole("heading", { name: /delete user/i })).toBeInTheDocument();
     expect(screen.getByText(/are you sure you want to delete the account/i)).toBeInTheDocument();
@@ -257,8 +258,7 @@ describe("UsersPage", () => {
     renderComponent();
     await screen.findByText("Budi Santoso");
 
-    const editBtn = screen.getByRole("button", { name: "Edit pentester.budi" });
-    await user.click(editBtn);
+    await pickRowAction("pentester.budi", "Edit");
 
     expect(screen.getByRole("heading", { name: /edit user/i })).toBeInTheDocument();
 

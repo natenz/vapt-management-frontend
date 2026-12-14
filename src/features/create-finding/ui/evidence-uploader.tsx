@@ -77,7 +77,7 @@ export function EvidenceUploader({ files, onChange, disabled = false, label = "E
                     <p className="truncate text-body-sm text-ink" title={file.name}>{file.name}</p>
                     <p className="mt-1 text-caption text-ink-muted tabular-nums">{fileSize(file.size)}</p>
                   </div>
-                  <Button type="button" variant="quiet" className="w-10 px-0" disabled={disabled} aria-label={`Remove photo ${file.name}`}
+                  <Button type="button" variant="quiet" size="icon" disabled={disabled} aria-label={`Remove photo ${file.name}`}
                     onClick={() => { setError(""); onChange(files.filter((_, i) => i !== index)); }}>
                     <X aria-hidden />
                   </Button>

@@ -101,7 +101,7 @@ export function FindingsTable({
               <TableCell className="px-3 text-right">
                 <Button
                   variant="outline"
-                  className="h-8 px-2.5 text-xs"
+                  size="sm"
                   leadingIcon={<Eye />}
                   aria-label={`Details of ${f.custom_title}`}
                   onClick={(event) => {

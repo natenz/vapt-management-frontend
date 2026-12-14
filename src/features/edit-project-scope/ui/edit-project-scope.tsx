@@ -64,7 +64,7 @@ export function EditProjectScope({ project }: { project: ProjectDetail }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button type="button" variant="quiet" className="h-8 px-2 text-xs" leadingIcon={<Pencil />} aria-label="Edit scope">
+        <Button type="button" variant="quiet" size="sm" leadingIcon={<Pencil />} aria-label="Edit scope">
           Edit
         </Button>
       </DialogTrigger>

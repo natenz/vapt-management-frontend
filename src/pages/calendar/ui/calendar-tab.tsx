@@ -6,7 +6,7 @@ import { ScheduleRangeControls, type ScheduleRangeValue } from "@/features/sched
 import { Alert } from "@/shared/ui/alert";
 import { currentMonthSchedule, TeamCalendar, toIsoDate } from "@/widgets/team-calendar";
 
-const select = "h-9 rounded-sm border border-border-control bg-surface px-3 text-body-sm text-ink focus-ring";
+const select = "h-8 rounded-sm border border-border-control bg-surface px-3 text-body-sm text-ink focus-ring";
 
 export function CalendarTab({ isPentester }: { isPentester: boolean }) {
   const [sp, setSp] = useSearchParams();

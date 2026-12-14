@@ -54,7 +54,7 @@ export function EditProjectMandays({ project }: { project: ProjectDetail }) {
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild><Button type="button" variant="quiet" className="h-8 justify-start px-0 text-xs" leadingIcon={<Pencil />}>Edit project mandays</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="quiet" size="sm" className="justify-start px-0" leadingIcon={<Pencil />}>Edit project mandays</Button></DialogTrigger>
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Edit project mandays</DialogTitle>

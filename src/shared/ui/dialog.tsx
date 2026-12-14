@@ -63,8 +63,7 @@ function DialogContent({ className, children, size = "sm", ...props }: DialogCon
         {children}
         <DialogPrimitive.Close
           aria-label="Close"
-          // Target 40px penuh (space-10) meski ikonnya 16px.
-          className="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-ink focus-ring"
+          className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-sm text-ink-muted transition-colors duration-150 ease-out hover:bg-surface-subtle hover:text-ink focus-ring"
         >
           <X className="size-4" aria-hidden />
         </DialogPrimitive.Close>

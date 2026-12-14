@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { pickRowAction, rowActionLabels } from "@/shared/testing/row-actions";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -46,19 +47,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function ask(title: string) {
-  await userEvent.click(screen.getByRole("button", { name: `Delete ${title}` }));
+  await pickRowAction(title, "Delete");
   return screen.getByRole("dialog");
 }
 
 describe("katalog: hapus entri", () => {
   it.each(["tech_lead"])("%s mendapat tombol Delete per baris", async (role) => {
     await mount(role);
-    expect(screen.getByRole("button", { name: "Delete Dummy XSS" })).toBeInTheDocument();
+    expect(await rowActionLabels("Dummy XSS")).toContain("Delete");
   });
 
   it.each(["pentester", "technical_writer"])("%s tidak bisa menghapus", async (role) => {
     await mount(role);
-    expect(screen.queryByRole("button", { name: /^Delete / })).not.toBeInTheDocument();
+    expect(await rowActionLabels("Dummy XSS")).not.toContain("Delete");
   });
 
   it("meminta konfirmasi dulu dan menyebut akibatnya", async () => {

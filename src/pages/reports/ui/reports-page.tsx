@@ -138,7 +138,7 @@ export function ReportsIndexPage() {
         ),
         enableSorting: false,
         cell: ({ row }) => (
-          <Button asChild variant="quiet" className="h-8 px-2.5 text-xs text-brand hover:text-brand">
+          <Button asChild variant="quiet" size="sm" className="text-brand hover:text-brand">
             <Link to={`/projects/${row.original.project_id}/report`}>Open Report</Link>
           </Button>
         ),

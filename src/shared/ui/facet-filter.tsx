@@ -50,7 +50,7 @@ export function FilterTrigger({
       data-active={isActive || undefined}
       className={cn(
         // Tombol filter gelap (surface-inverse) di kedua tema
-        "inline-flex h-9 max-w-64 items-center gap-1.5 rounded-sm px-3 text-xs font-normal focus-ring transition-colors",
+        "inline-flex h-8 max-w-64 items-center gap-1.5 rounded-sm px-3 text-xs font-normal focus-ring transition-colors",
         "bg-surface-inverse text-ink-inverse hover:bg-surface-inverse-raised",
         "data-[state=open]:bg-surface-inverse-raised",
         className,
@@ -131,14 +131,14 @@ export function FacetFilter({
             placeholder={`Search ${title.toLocaleLowerCase()}...`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-9"
+            className="h-8"
           />
           <div className="scrollbar-minimal max-h-60 overflow-y-auto">
             {shown.length === 0 ? (
               <p className="px-2 py-2 text-xs text-ink-muted">{options.length === 0 ? emptyText : "No matches"}</p>
             ) : (
               shown.map((option) => (
-                <label key={option.value} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-xs px-2 text-xs text-ink hover:bg-surface-subtle">
+                <label key={option.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-xs px-2 text-xs text-ink hover:bg-surface-subtle">
                   <input
                     type="checkbox"
                     className="size-4 shrink-0 accent-brand focus-ring"
@@ -152,7 +152,7 @@ export function FacetFilter({
             )}
           </div>
           {selected.length > 0 ? (
-            <button type="button" onClick={() => onChange([])} className="h-9 rounded-xs border-t border-border text-xs text-ink-secondary focus-ring">
+            <button type="button" onClick={() => onChange([])} className="h-8 rounded-xs border-t border-border text-xs text-ink-secondary focus-ring">
               Clear selection
             </button>
           ) : null}
@@ -177,7 +177,7 @@ export function FacetFilter({
                 // Menu tetap terbuka agar beberapa opsi bisa dipilih sekaligus
                 onSelect={(e) => e.preventDefault()}
                 onCheckedChange={(checked) => toggle(option.value, checked === true)}
-                className="h-9 text-xs"
+                className="text-xs"
               >
                 <span className="min-w-0 flex-1 truncate">{option.label ?? option.value}</span>
                 {option.count === undefined ? null : (
@@ -192,7 +192,7 @@ export function FacetFilter({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() => onChange([])}
-              className="h-9 justify-center text-xs text-ink-secondary"
+              className="justify-center text-xs text-ink-secondary"
             >
               Clear selection
             </DropdownMenuItem>
@@ -245,7 +245,7 @@ export function SingleSelectFilter<T extends string>({
             key={option.value}
             checked={value === option.value}
             onCheckedChange={() => onChange(option.value)}
-            className="h-9 text-xs"
+            className="text-xs"
           >
             <span className="min-w-0 flex-1 truncate">{option.label}</span>
             {option.count === undefined ? null : (

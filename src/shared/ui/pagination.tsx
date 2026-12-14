@@ -158,7 +158,7 @@ function PageButton({
     <button
       type="button"
       className={cn(
-        "inline-flex size-10 items-center justify-center rounded-sm text-button",
+        "inline-flex size-8 items-center justify-center rounded-sm text-[13px] font-medium",
         "transition-colors duration-150 ease-out focus-ring",
         active
           ? "bg-surface-subtle text-brand"

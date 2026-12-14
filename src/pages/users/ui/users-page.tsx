@@ -34,6 +34,7 @@ import { RolePicker, UserRolesSheet, type RoleChoice } from "@/features/manage-u
 import { Alert } from "@/shared/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
+import { RowActions } from "@/shared/ui/row-actions";
 import { DataTable } from "@/shared/ui/data-table";
 import {
   Dialog,
@@ -362,35 +363,26 @@ export function UsersPage() {
           const isSelf = u.sys_user_id === currentSysUserId;
 
           return (
-            <div className="flex items-center gap-1">
-              {canUpdate ? (
-                <Button
-                  type="button"
-                  variant="quiet"
-                  className="h-8 px-2 text-ink-secondary hover:text-ink"
-                  title="Edit user data"
-                  aria-label={`Edit ${u.username}`}
-                  onClick={() => setEditUser(u)}
-                >
-                  <Pencil className="size-3.5" aria-hidden />
-                  <span className="sr-only sm:not-sr-only sm:text-caption">Edit</span>
-                </Button>
-              ) : null}
-              {canDelete ? (
-                <Button
-                  type="button"
-                  variant="quiet"
-                  className="h-8 px-2 text-error hover:bg-error-bg"
-                  title={isSelf ? "You cannot delete your own account" : "Delete user"}
-                  aria-label={`Delete ${u.username}`}
-                  disabled={isSelf || deleteMutation.isPending}
-                  onClick={() => setDeleteUserTarget(u)}
-                >
-                  <Trash2 className="size-3.5" aria-hidden />
-                  <span className="sr-only sm:not-sr-only sm:text-caption">Delete</span>
-                </Button>
-              ) : null}
-            </div>
+            <RowActions
+              label={`Actions for ${u.username}`}
+              actions={[
+                ...(canUpdate
+                  ? [{ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => setEditUser(u) }]
+                  : []),
+                ...(canDelete
+                  ? [
+                      {
+                        label: "Delete",
+                        icon: <Trash2 aria-hidden />,
+                        danger: true,
+                        disabled: isSelf || deleteMutation.isPending,
+                        title: isSelf ? "You cannot delete your own account" : undefined,
+                        onSelect: () => setDeleteUserTarget(u),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           );
         },
       },

@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { CatalogVulna, CweResult } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
+import { pickRowAction } from "@/shared/testing/row-actions";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -97,7 +98,7 @@ describe("katalog: CWE di tabel", () => {
 describe("katalog: impact, referensi, dan CWE di dialog", () => {
   it("menampilkan isi tersimpan dan mengirimnya kembali saat disimpan", async () => {
     await mount();
-    await userEvent.click(within(row("SSRF")).getByRole("button", { name: "Edit SSRF" }));
+    await pickRowAction("SSRF", "Edit");
     const dialog = screen.getByRole("dialog");
     expect(field(dialog, "CWE ID (optional)").value).toBe("CWE-918");
     expect(field(dialog, "Impact").value).toBe("Dampak SSRF");

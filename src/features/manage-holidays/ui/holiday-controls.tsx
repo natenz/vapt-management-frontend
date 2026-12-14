@@ -80,6 +80,7 @@ export function DeleteHolidayButton({ holiday }: { holiday: Holiday }) {
     <Button
       type="button"
       variant="quiet"
+      size="sm"
       leadingIcon={<Trash2 />}
       loading={remove.isPending}
       aria-label={`Remove ${holiday.name}`}

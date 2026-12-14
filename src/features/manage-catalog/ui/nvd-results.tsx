@@ -58,7 +58,7 @@ export function NvdResults({ pending, error, result, selectedKey, onPick, onCopy
         <div className="flex flex-col gap-2 rounded-sm border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-caption text-ink-secondary">{["NVD description (English)", result.cwes.join(", ")].filter(Boolean).join(" · ")}</p>
-            <Button type="button" variant="outline" className="h-8 px-2.5 text-xs" disabled={copied} onClick={onCopyDescription}>
+            <Button type="button" variant="outline" size="sm" disabled={copied} onClick={onCopyDescription}>
               Copy to description
             </Button>
           </div>

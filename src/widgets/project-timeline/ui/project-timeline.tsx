@@ -226,7 +226,7 @@ export function ProjectTimeline({
             placeholder="Search project or client name"
             value={filters.search}
             onChange={(e) => update({ search: e.target.value })}
-            className="h-9 sm:w-72"
+            className="h-8 sm:w-72"
           />
           <p
             aria-live="polite"
@@ -241,7 +241,6 @@ export function ProjectTimeline({
               type="button"
               variant="quiet"
               onClick={() => update({ search: "", statuses: [], pms: [] })}
-              className="h-9 gap-1.5 px-2.5 text-xs"
             >
               <X aria-hidden />
               Reset filters
@@ -284,7 +283,6 @@ export function ProjectTimeline({
             type="button"
             variant="quiet"
             onClick={handleToday}
-            className="h-9 gap-1.5 px-3 text-xs"
           >
             <CalendarCheck aria-hidden />
             Today
@@ -298,7 +296,7 @@ export function ProjectTimeline({
           title="Could not load the project timeline"
           action={
             onRetry ? (
-              <Button type="button" variant="quiet" onClick={onRetry} className="h-8 text-xs">
+              <Button type="button" variant="quiet" onClick={onRetry} size="sm">
                 Try again
               </Button>
             ) : undefined

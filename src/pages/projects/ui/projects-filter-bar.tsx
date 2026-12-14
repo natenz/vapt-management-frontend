@@ -46,7 +46,7 @@ export function ProjectsFilterBar({
           placeholder="Search project or client name"
           value={filters.search}
           onChange={(e) => update({ search: e.target.value })}
-          className="h-9 sm:w-72"
+          className="h-8 sm:w-72"
         />
         <p
           aria-live="polite"
@@ -65,7 +65,6 @@ export function ProjectsFilterBar({
             type="button"
             variant="quiet"
             onClick={() => onChange(EMPTY_PROJECT_FILTERS)}
-            className="h-9 gap-1.5 px-2.5 text-xs"
           >
             <X aria-hidden />
             Reset filters

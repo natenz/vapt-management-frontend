@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { CatalogVulna, NvdResult } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { pickRowAction, rowActionLabels } from "@/shared/testing/row-actions";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -83,12 +84,12 @@ describe("katalog: tabel menampilkan CVE dan asal CVSS", () => {
 
   it.each(["tech_lead"] as const)("%s mendapat tombol Edit per baris", async (role) => {
     await mount(role);
-    expect(within(row("SQL Injection")).getByRole("button", { name: "Edit SQL Injection" })).toBeInTheDocument();
+    expect(await rowActionLabels("SQL Injection")).toContain("Edit");
   });
 
   it.each(["pentester", "technical_writer"] as const)("%s tidak bisa mengedit entri", async (role) => {
     await mount(role);
-    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Actions for / })).not.toBeInTheDocument();
   });
 });
 
@@ -114,7 +115,7 @@ async function openAdd(role: Role = "tech_lead") {
 }
 
 async function openEdit(title: string) {
-  await userEvent.click(within(row(title)).getByRole("button", { name: `Edit ${title}` }));
+  await pickRowAction(title, "Edit");
   return screen.getByRole("dialog");
 }
 

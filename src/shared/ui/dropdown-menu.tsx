@@ -37,7 +37,7 @@ function DropdownMenuContent({
 }
 
 const itemClasses = [
-  "relative flex h-10 cursor-default items-center gap-3 rounded-sm px-3 text-input text-ink outline-none select-none",
+  "relative flex h-8 cursor-default items-center gap-2 rounded-sm px-2.5 text-[13px] text-ink outline-none select-none",
   "data-[highlighted]:bg-surface-subtle",
   "data-[disabled]:pointer-events-none data-[disabled]:text-ink-disabled",
   "[&_svg]:size-4 [&_svg]:shrink-0",

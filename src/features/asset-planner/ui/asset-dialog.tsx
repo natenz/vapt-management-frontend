@@ -377,7 +377,8 @@ export function AssetDialog({
                           <Button
                             type="button"
                             variant="quiet"
-                            className="size-9 shrink-0 text-ink-muted hover:text-error"
+                            size="icon"
+                            className="text-ink-muted hover:text-error"
                             aria-label={`Remove pentester ${i + 1}`}
                             onClick={() =>
                               patch({

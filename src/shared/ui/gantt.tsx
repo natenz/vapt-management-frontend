@@ -474,7 +474,7 @@ function Gantt({
             <div
               role="radiogroup"
               aria-label="Timeline scale"
-              className="inline-flex h-9 items-center rounded-sm border border-border bg-surface p-0.5"
+              className="inline-flex h-8 items-center rounded-sm border border-border bg-surface p-0.5"
             >
               {GRANULARITY_OPTIONS.map((option) => (
                 <button
@@ -500,7 +500,6 @@ function Gantt({
               disabled={!todayInRange || !api}
               title={todayInRange ? undefined : "Today is outside the project period"}
               onClick={() => api?.exec("scroll-chart", { date: new Date() })}
-              className="h-9 gap-1.5 px-3 text-xs"
             >
               <CalendarCheck aria-hidden />
               Today

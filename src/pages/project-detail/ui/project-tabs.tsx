@@ -47,7 +47,7 @@ export function ProjectTabs({
               end={t.path === ""}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-10 items-center gap-2 rounded-md border px-4 py-2 text-title-sm whitespace-nowrap focus-ring",
+                  "flex h-8 items-center gap-1.5 rounded-sm border px-3 text-[13px] font-medium whitespace-nowrap focus-ring",
                   "transition-[background-color,border-color] duration-150 ease-out",
                   isActive
                     ? "border-brand-soft bg-brand-soft text-ink"

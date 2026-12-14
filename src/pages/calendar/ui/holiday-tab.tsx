@@ -31,11 +31,11 @@ export function HolidayTab({ canAdd, canDelete }: { canAdd: boolean; canDelete: 
       </p>
       {canAdd ? <AddHolidayForm /> : null}
       <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" aria-label="Previous year" onClick={() => setYear(year - 1)}>
+        <Button type="button" variant="outline" size="icon" aria-label="Previous year" onClick={() => setYear(year - 1)}>
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
         <span className="min-w-16 text-center text-title-sm text-ink tabular-nums">{year}</span>
-        <Button type="button" variant="outline" aria-label="Next year" onClick={() => setYear(year + 1)}>
+        <Button type="button" variant="outline" size="icon" aria-label="Next year" onClick={() => setYear(year + 1)}>
           <ChevronRight className="size-4" aria-hidden />
         </Button>
       </div>

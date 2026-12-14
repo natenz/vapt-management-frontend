@@ -31,6 +31,7 @@ import {
 import { Alert } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { RowActions } from "@/shared/ui/row-actions";
 import { notify } from "@/shared/ui/toast";
 import { cn } from "@/shared/lib/cn";
 import { AssetDialog, type PentesterPerson } from "./asset-dialog";
@@ -436,19 +437,17 @@ export function AssetPlanner({
                   <span className="flex items-center gap-1">
                     <span className="mr-2 text-body-sm text-ink-secondary tabular">{fmt(md)} md</span>
                     {/* Draf baru selalu bisa diubah; asset tersimpan butuh hak update, atau hak assign untuk mengisi pentester. */}
-                    {a.id == null || canEdit || canAssign ? (
-                      <Button type="button" variant="quiet" aria-label={`Edit asset ${label}`} onClick={() => editAsset(a)}>
-                        <Pencil />
-                      </Button>
-                    ) : null}
-                    {a.id == null || (canDelete && canDeleteSavedAssets) ? <Button
-                      type="button"
-                      variant="quiet"
-                      aria-label={a.name ? `Delete asset ${a.name}` : "Delete new asset"}
-                      onClick={() => removeAsset(a)}
-                    >
-                      <Trash2 />
-                    </Button> : null}
+                    <RowActions
+                      label={a.name ? `Actions for asset ${a.name}` : "Actions for new asset"}
+                      actions={[
+                        ...(a.id == null || canEdit || canAssign
+                          ? [{ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => editAsset(a) }]
+                          : []),
+                        ...(a.id == null || (canDelete && canDeleteSavedAssets)
+                          ? [{ label: "Delete", icon: <Trash2 aria-hidden />, danger: true, onSelect: () => removeAsset(a) }]
+                          : []),
+                      ]}
+                    />
                   </span>
                 </div>
                 {canAssign ? (

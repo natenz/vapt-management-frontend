@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { CatalogVulna } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
+import { pickRowAction } from "@/shared/testing/row-actions";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -115,7 +116,7 @@ describe("katalog per tipe asset", () => {
 
   it("edit menampilkan centang tersimpan dan mengirim daftar kosong bila semua dilepas", async () => {
     await mount("tech_lead");
-    await userEvent.click(screen.getByRole("button", { name: "Edit SQL Injection" }));
+    await pickRowAction("SQL Injection", "Edit");
     const dialog = screen.getByRole("dialog");
     expect(box(dialog, "Web")).toBeChecked();
     expect(box(dialog, "API")).toBeChecked();

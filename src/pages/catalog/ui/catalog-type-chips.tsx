@@ -18,7 +18,7 @@ export function CatalogTypeChips({ selected, onSelect }: Props) {
           type="button"
           variant={selected === type ? "outline" : "quiet"}
           aria-pressed={selected === type}
-          className={cn("h-9 px-3 text-xs", selected !== type && "border border-border")}
+          className={cn(selected !== type && "border border-border")}
           onClick={() => onSelect(type)}
         >
           {type ? CATALOG_TYPE_LABEL[type] : "All"}

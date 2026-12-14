@@ -5,8 +5,10 @@
  *  quiet and text-link variants."
  *
  * Aturan yang dikodekan di sini:
- *  - Height space-10 (h-10), padding space-5 (px-5), radius-sm, label `button`,
- *    icon gap space-2.
+ *  - Ringkas (permintaan PM, 14 Des; acuan template Ticketly): 32px, padding
+ *    space-3, radius-sm, label 13px medium. Baris tabel memakai `size="sm"`
+ *    (28px), tombol ikon `size="icon"` / `"icon-sm"`. Jangan menimpa tinggi
+ *    lewat className; pilih ukurannya.
  *  - Hover outline: isi brand-tint dan label berubah ke brand-hover.
  *  - Pressed: brand-pressed. Disabled: border-strong + ink-disabled.
  *  - Loading menjaga lebar dan menukar ikon belakang dengan spinner 16px.
@@ -21,8 +23,8 @@ import { Spinner } from "@/shared/ui/spinner";
 
 const buttonVariants = cva(
   [
-    "group inline-flex h-10 shrink-0 items-center justify-center gap-2",
-    "rounded-sm px-5 text-button whitespace-nowrap",
+    "group inline-flex shrink-0 items-center justify-center gap-1.5",
+    "rounded-sm font-medium whitespace-nowrap",
     "transition-[color,background-color,border-color,box-shadow] duration-150 ease-out",
     "focus-ring",
     "disabled:cursor-not-allowed",
@@ -64,14 +66,22 @@ const buttonVariants = cva(
         ],
         /** Aksi per-card dengan penekanan visual minimal. */
         link: [
-          "h-auto gap-1 px-0 text-brand",
+          "text-brand",
           "hover:text-brand-hover",
           "active:text-brand-pressed",
           "disabled:text-ink-disabled",
         ],
       },
+      size: {
+        md: "h-8 px-3 text-[13px]",
+        sm: "h-7 px-2.5 text-xs [&_svg]:size-3.5",
+        icon: "size-8 px-0 text-[13px]",
+        "icon-sm": "size-7 px-0 text-xs [&_svg]:size-3.5",
+      },
     },
-    defaultVariants: { variant: "outline" },
+    // Tombol bergaya tautan tidak punya kotak, apa pun ukurannya.
+    compoundVariants: [{ variant: "link", className: "size-auto h-auto gap-1 px-0" }],
+    defaultVariants: { variant: "outline", size: "md" },
   },
 );
 
@@ -89,6 +99,7 @@ type ButtonProps = React.ComponentPropsWithoutRef<"button"> &
 function Button({
   className,
   variant,
+  size,
   asChild = false,
   trailingIcon,
   leadingIcon,
@@ -107,7 +118,7 @@ function Button({
     <Comp
       data-slot="button"
       data-loading={loading || undefined}
-      className={cn(buttonVariants({ variant }), className)}
+      className={cn(buttonVariants({ variant, size }), className)}
       disabled={disabled ?? loading}
       aria-busy={loading || undefined}
       {...props}

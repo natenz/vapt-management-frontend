@@ -183,7 +183,7 @@ function SegmentedTabsList({
     <TabsPrimitive.List
       data-slot="segmented-tabs-list"
       className={cn(
-        "inline-flex h-9 items-center gap-0.5 rounded-md bg-surface-subtle p-1",
+        "inline-flex h-8 items-center gap-0.5 rounded-md bg-surface-subtle p-1",
         className,
       )}
       {...props}

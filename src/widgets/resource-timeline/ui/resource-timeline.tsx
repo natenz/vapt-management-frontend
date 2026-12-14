@@ -230,7 +230,6 @@ export function ResourceTimeline({
               onClick={() =>
                 setFilters({ search: "", roles: [] })
               }
-              className="h-9 gap-1.5 px-2.5 text-xs"
             >
               <X aria-hidden />
               Reset filters
@@ -249,7 +248,6 @@ export function ResourceTimeline({
             type="button"
             variant="quiet"
             onClick={handleToday}
-            className="h-9 gap-1.5 px-3 text-xs"
           >
             <CalendarCheck aria-hidden />
             Today
@@ -263,7 +261,7 @@ export function ResourceTimeline({
           title="Could not load the resource timeline"
           action={
             onRetry ? (
-              <Button type="button" variant="quiet" onClick={onRetry} className="h-8 text-xs">
+              <Button type="button" variant="quiet" onClick={onRetry} size="sm">
                 Try again
               </Button>
             ) : undefined
