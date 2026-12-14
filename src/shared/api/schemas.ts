@@ -98,8 +98,23 @@ export type Asset = z.infer<typeof assetSchema>;
 
 export const projectSchema = z.object({
   project_id: z.number(),
-  /** Di daftar proyek hanya identitas asset; detail proyek memakai skema asset lengkap. */
-  assets: z.array(z.object({ assets_id: z.number(), asset_name: z.string(), asset_type: z.string() })).optional(),
+  /** Ringkasan asset untuk daftar proyek; detail proyek memakai skema asset lengkap. */
+  assets: z
+    .array(
+      z.object({
+        assets_id: z.number(),
+        asset_name: z.string(),
+        asset_type: z.string(),
+        // Hanya dikirim ke role yang boleh membaca asset.
+        domain: z.string().optional().nullable(),
+        ip_address: z.string().optional().nullable(),
+        mandays: z.number().optional().nullable(),
+        attributes: z.record(z.string(), z.unknown()).optional().nullable(),
+        // Hanya bila juga boleh membaca jadwal; daftar kosong = belum ada yang ditugaskan.
+        pentesters: z.array(z.string()).optional().nullable(),
+      }),
+    )
+    .optional(),
   schedule_holidays: z.array(z.string()).optional().nullable(),
   s_id: z.number().optional().nullable(),
   project_name: z.string(),

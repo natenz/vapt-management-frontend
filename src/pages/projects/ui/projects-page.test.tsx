@@ -70,8 +70,8 @@ const mockProjects = [
     status: { status_process_id: 11, status_name: "Done" },
     resources: mockResources,
     assets: [
-      { assets_id: 1, asset_name: "Web Banking", asset_type: "Web App" },
-      { assets_id: 2, asset_name: "Banking API", asset_type: "api" },
+      { assets_id: 1, asset_name: "Web Banking", asset_type: "Web App", domain: "ib.example.com", mandays: 8, pentesters: ["Budi Santoso"] },
+      { assets_id: 2, asset_name: "Banking API", asset_type: "api", mandays: 5, pentesters: [] },
       { assets_id: 3, asset_name: "Android Banking", asset_type: "mobile" },
     ],
   },
@@ -309,14 +309,22 @@ describe("ProjectsPage", () => {
   });
 
   it("menampilkan asset tiap proyek, dua pertama lalu sisanya di popover", async () => {
-    renderPage();
+    renderPage("tech_lead");
     const row = (await screen.findByText("VAPT Internet Banking")).closest("tr") as HTMLElement;
     expect(within(row).getByText("Web Banking")).toBeInTheDocument();
     expect(within(row).getByText("Banking API")).toBeInTheDocument();
     expect(within(row).queryByText("Android Banking")).not.toBeInTheDocument();
     expect(within(row).getByLabelText("Web App")).toBeInTheDocument();
     fireEvent.click(within(row).getByRole("button", { name: "Show all 3 assets of VAPT Internet Banking" }));
-    expect(await screen.findByText("Android Banking")).toBeInTheDocument();
+    const popover = within(await screen.findByRole("dialog"));
+    expect(popover.getByText("VAPT Internet Banking · 3 assets")).toBeInTheDocument();
+    expect(popover.getByText("Android Banking")).toBeInTheDocument();
+    expect(popover.getByText("Web App · ib.example.com")).toBeInTheDocument();
+    expect(popover.getByText("8 MD · Budi Santoso")).toBeInTheDocument();
+    expect(popover.getByText("5 MD · Not assigned")).toBeInTheDocument();
+    // Asset tanpa detail (hak dibatasi server) cukup nama dan tipenya.
+    expect(popover.getByText("Mobile App")).toBeInTheDocument();
+    expect(popover.getByRole("link", { name: "Open asset Web Banking" })).toHaveAttribute("href", "/projects/1/assets");
     expect(within(row).getByText("1 Jan 2026")).toBeInTheDocument();
     expect(within(row).getByText("30 Jan 2026")).toBeInTheDocument();
     const empty = screen.getByText("VAPT Mobile Banking").closest("tr") as HTMLElement;
