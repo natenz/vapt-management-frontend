@@ -8,7 +8,8 @@ import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { ApiError } from "@/shared/api";
 import { sessionUserFor } from "@/shared/testing/default-access";
-import { FindingsPanel } from "./findings-panel";
+import { pickOnlyRowAction } from "@/shared/testing/row-actions";
+import { FindingsModal } from "./findings-modal";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
@@ -42,12 +43,12 @@ async function openDeletePopup() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <FindingsPanel project={project} />
+        <FindingsModal project={project} onClose={vi.fn()} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
   const person = userEvent.setup();
-  await person.click(await screen.findByRole("button", { name: "Delete finding SQL Injection on login form" }));
+  await pickOnlyRowAction("Delete");
   return { person, popup: await screen.findByRole("dialog", { name: "Delete finding?" }) };
 }
 
@@ -64,7 +65,7 @@ describe("hapus temuan lewat popup konfirmasi", () => {
   it("Cancel menutup popup tanpa menghapus", async () => {
     const { person, popup } = await openDeletePopup();
     await person.click(within(popup).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete finding?" })).not.toBeInTheDocument());
     expect(deleteFinding).not.toHaveBeenCalled();
   });
 
@@ -72,7 +73,7 @@ describe("hapus temuan lewat popup konfirmasi", () => {
     const { person, popup } = await openDeletePopup();
     await person.click(within(popup).getByRole("button", { name: "Delete finding" }));
     await waitFor(() => expect(deleteFinding).toHaveBeenCalledWith(123));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete finding?" })).not.toBeInTheDocument());
   });
 
   it("kalau server menolak, popup tetap terbuka dan menampilkan alasannya", async () => {

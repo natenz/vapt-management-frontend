@@ -301,10 +301,32 @@ describe("Halaman proyek: sub menu", () => {
     scroll.mockRestore();
   });
 
-  it("membuka /findings langsung menampilkan tab Temuan", async () => {
+  // Selagi modal terbuka, halaman di belakangnya disembunyikan dari pembaca layar; `hidden` tetap melihatnya.
+  const behind = (name: string | RegExp) =>
+    within(screen.getByRole("navigation", { name: "Project sections", hidden: true })).getByRole("link", { name, hidden: true });
+
+  it("membuka /findings langsung menampilkan modal Temuan di atas Summary", async () => {
     mount("tech_lead", 1, {}, "/projects/7/findings");
     expect(await screen.findByText("SQLi login")).toBeInTheDocument();
-    expect(tab(/^Findings/)).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("dialog", { name: "Findings (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Project stage", hidden: true })).toBeInTheDocument();
+    expect(behind(/^Findings/)).toHaveAttribute("aria-current", "page");
+  });
+
+  it("menutup modal Temuan kembali ke tab yang sedang dibuka", async () => {
+    const user = userEvent.setup();
+    mount("project_manager", 3);
+    await findTabBar();
+    await user.click(tab("Schedule"));
+    expect(await screen.findByTestId("gantt")).toBeInTheDocument();
+
+    await user.click(tab("Findings"));
+    expect(await screen.findByRole("dialog", { name: /^Findings/ })).toBeInTheDocument();
+    expect(screen.getByTestId("gantt")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(tab("Schedule")).toHaveAttribute("aria-current", "page");
   });
 
   it("jumlah temuan tampil di label tab setelah datanya ada, tanpa permintaan tambahan", async () => {
@@ -314,8 +336,9 @@ describe("Halaman proyek: sub menu", () => {
     expect(tab("Findings")).toBeInTheDocument();
     expect(findingApi.listFindings).not.toHaveBeenCalled();
     await user.click(tab("Findings"));
-    await waitFor(() => expect(tab(/^Findings\s*1$/)).toBeInTheDocument());
-    await user.click(tab("Summary"));
+    await waitFor(() => expect(behind(/^Findings\s*1$/)).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(tab("Summary")).toHaveAttribute("aria-current", "page"));
     expect(tab(/^Findings\s*1$/)).toBeInTheDocument();
   });
 

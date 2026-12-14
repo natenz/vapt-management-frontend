@@ -1,1 +1,1 @@
-export { FindingsPanel } from "./ui/findings-panel";
+export { FindingsModal } from "./ui/findings-modal";

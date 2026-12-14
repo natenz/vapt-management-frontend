@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
-import { Outlet } from "react-router";
+import { useRef, type ReactNode } from "react";
+import { useLocation, useMatch, useOutlet } from "react-router";
 import { listFindings } from "@/entities/finding";
 import { changeProjectStatus, listStatuses, ProjectStatusBadge } from "@/entities/project";
 import { fmtRange } from "@/shared/lib/format";
@@ -12,6 +13,7 @@ import { notify } from "@/shared/ui/toast";
 import { advanceBlockReason, canAdvanceStatus, NEXT, projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
 import { ProjectTabs } from "./project-tabs";
+import { ProjectSummaryTab } from "./summary-tab";
 import { projectStatusLabel } from "@/shared/lib/status-label";
 
 /** Kerangka halaman proyek: judul, tombol status, dan sub menu tetap tampil; isi tab di bawahnya. */
@@ -30,6 +32,13 @@ export function ProjectLayout() {
       void queryClient.invalidateQueries({ queryKey: ["project", id] });
     },
   });
+
+  // Tab Findings adalah modal: tab yang terakhir dibuka tetap digambar di belakangnya.
+  const findingsOpen = useMatch("/projects/:projectId/findings") !== null;
+  const { pathname } = useLocation();
+  const lastTab = useRef<{ path?: string; element: ReactNode }>({ element: null });
+  const outlet = useOutlet({ closeTo: lastTab.current.path });
+  if (!findingsOpen) lastTab.current = { path: pathname, element: outlet };
 
   if (project.isLoading) return <Skeleton className="h-96" />;
   if (project.error || !project.data) {
@@ -87,7 +96,9 @@ export function ProjectLayout() {
 
       <ProjectTabs projectId={id} canOpenReport={canOpenReport} findingCount={findings.data?.length} />
 
-      <Outlet />
+      {/* Dua posisi tetap supaya tab di belakang tidak dipasang ulang saat modal dibuka. */}
+      {findingsOpen ? lastTab.current.element ?? <ProjectSummaryTab /> : outlet}
+      {findingsOpen ? outlet : null}
     </div>
   );
 }

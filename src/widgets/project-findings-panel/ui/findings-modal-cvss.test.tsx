@@ -7,7 +7,8 @@ import { createFinding, updateFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
-import { FindingsPanel } from "./findings-panel";
+import { pickOnlyRowAction } from "@/shared/testing/row-actions";
+import { FindingsModal } from "./findings-modal";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
@@ -48,7 +49,7 @@ function renderPanel(catalog: unknown[] = []) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <FindingsPanel project={project} />
+        <FindingsModal project={project} onClose={vi.fn()} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -188,7 +189,7 @@ describe("form edit temuan: CVSS", () => {
   async function openEdit(finding: Record<string, unknown>) {
     const client = renderPanel();
     client.setQueryData(["findings", 42], [finding]);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await pickOnlyRowAction("Edit");
   }
   const saveEdit = () => fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   const sentUpdate = () => vi.mocked(updateFinding).mock.calls.at(-1)![1] as Record<string, unknown>;

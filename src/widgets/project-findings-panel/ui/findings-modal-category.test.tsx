@@ -6,7 +6,8 @@ import { updateFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
-import { FindingsPanel } from "./findings-panel";
+import { pickOnlyRowAction } from "@/shared/testing/row-actions";
+import { FindingsModal } from "./findings-modal";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
@@ -49,11 +50,11 @@ async function openEdit(catalogId: number | null, extra: Record<string, unknown>
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <FindingsPanel project={project} />
+        <FindingsModal project={project} onClose={vi.fn()} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await pickOnlyRowAction("Edit");
   return client;
 }
 

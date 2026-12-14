@@ -149,7 +149,9 @@ describe("ReportPage", () => {
     expect(within(dialog).getByText("EC-H-001 · Storefront · POST /login")).toBeInTheDocument();
     expect(within(dialog).getByText("High")).toBeInTheDocument();
     expect(within(dialog).getByText("CVSS 8.1 (High)")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "Description" }));
     expect(within(dialog).getByText("Username masuk ke query tanpa disaring.")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("tab", { name: "Evidence" }));
     expect(within(dialog).getByText("sqli.png")).toBeInTheDocument();
 
     await user.keyboard("{Escape}");

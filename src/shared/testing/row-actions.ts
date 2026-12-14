@@ -11,6 +11,13 @@ export async function pickRowAction(name: string, action: string) {
   await settle();
 }
 
+/** Untuk daftar berisi satu baris: tunggu menunya muncul, lalu pilih aksinya. */
+export async function pickOnlyRowAction(action: string) {
+  await userEvent.click(await screen.findByRole("button", { name: /^Actions for / }));
+  await userEvent.click(screen.getByRole("menuitem", { name: action }));
+  await settle();
+}
+
 /** Aksi yang ditawarkan menu ⋯ milik `name`; kosong bila barisnya tidak punya menu. */
 export async function rowActionLabels(name: string): Promise<string[]> {
   const trigger = screen.queryByRole("button", { name: `Actions for ${name}` });

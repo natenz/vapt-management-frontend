@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Finding } from "@/entities/finding";
 import { accessFor } from "@/shared/testing/default-access";
-import { allowedFindingStatuses } from "./findings-panel";
+import { allowedFindingStatuses } from "./statuses";
 
 const f = (status: string) => ({ status }) as Finding;
 const ALL = ["open", "closed", "closed_with_note"];

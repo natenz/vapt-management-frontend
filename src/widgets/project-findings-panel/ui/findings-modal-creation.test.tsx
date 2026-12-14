@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
-import { FindingsPanel } from "./findings-panel";
+import { pickOnlyRowAction } from "@/shared/testing/row-actions";
+import { FindingsModal } from "./findings-modal";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -45,7 +46,7 @@ function renderPanel(status: string, role: BuiltInRole = "pentester", assetType 
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <FindingsPanel project={project} />
+        <FindingsModal project={project} onClose={vi.fn()} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -93,18 +94,16 @@ it("membuka modal, menyimpan, lalu menutup modal dan memperbarui daftar findings
   fireEvent.change(within(modal).getByLabelText("Severity"), { target: { value: "High" } });
   fireEvent.click(within(modal).getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ asset_id: 8, custom_title: "SQL injection", severity: "High" })));
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("dialog", { name: "Findings (0)" })).toBeInTheDocument());
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["findings", 42] });
 });
 
-it("Batal menutup modal tanpa menyimpan dan mengembalikan fokus", async () => {
+it("Batal kembali ke daftar tanpa menyimpan, fokus di tombol Add finding", async () => {
   renderPanel("Analysis");
-  const trigger = screen.getByRole("button", { name: "Add finding" });
-  trigger.focus();
-  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  await waitFor(() => expect(trigger).toHaveFocus());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Add finding" })).toHaveFocus());
+  expect(screen.getByText("No findings recorded yet.")).toBeInTheDocument();
 });
 
 it("memisahkan category dari judul finding dan mengirim severity serta skor CVSS hasil edit termasuk nol", async () => {
@@ -161,7 +160,7 @@ it.each([9, undefined])("menyimpan category saat edit dengan judul tetap terpisa
     catalog_vulna_id: categoryId, finding_code: "SCP-002", custom_title: "Tentang SQL",
     severity: "High", cvss_score: "8.1 — CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N", cvss_version: "3.1", cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N", cvss_base_score: 8.1, endpoint: "api/category", status: "open",
   }]);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await pickOnlyRowAction("Edit");
   expect(screen.getByLabelText("Category")).toHaveValue(categoryId ? String(categoryId) : "");
   expect(screen.queryByRole("option", { name: /Category belum disetujui/ })).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Category"), { target: { value: "10" } });
@@ -238,7 +237,7 @@ it("menyunting detail network tanpa menimpa category atau alasan penutupan", asy
     severity: "High", cvss_score: "8.1", status: "open",
     device_name: "Router", ip_address: "192.0.2.10", description: "Data lama",
   }]);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await pickOnlyRowAction("Edit");
   expect(screen.getByLabelText("Description")).toHaveValue("Data lama");
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
   fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Dampak hasil uji ulang" } });
@@ -258,7 +257,7 @@ it.each(["pentester", "tech_lead"] as const)("%s tidak dapat mengubah kode meski
     vulna_id: 123, project_id: 42, asset_id: 8, pentester_id: 5,
     finding_code: "VLN-42-001", custom_title: "Temuan uji", severity: "High", status: "open",
   }]);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await pickOnlyRowAction("Edit");
   expect(screen.getByLabelText("Finding code")).toHaveAttribute("readonly");
   fireEvent.change(screen.getByLabelText("Finding code"), { target: { value: "MANUAL-001" } });
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Judul diperbarui" } });
@@ -274,7 +273,7 @@ it("Technical Writer dapat mengganti kode finding", async () => {
     vulna_id: 123, project_id: 42, asset_id: 8, pentester_id: 5,
     finding_code: "VLN-42-001", custom_title: "Temuan jaringan", severity: "High", status: "open",
   }]);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await pickOnlyRowAction("Edit");
   expect(screen.getByLabelText("Findings Code")).not.toHaveAttribute("readonly");
   fireEvent.change(screen.getByLabelText("Findings Code"), { target: { value: "NET-001" } });
   fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
@@ -348,7 +347,7 @@ it.each(["mobile", "web", "api"])("mengedit metadata %s dan bisa mengosongkan fi
     description: "Deskripsi lama", object_source: "lama.apk", tools: "Tool lama", owasp_mobile_2024: "M3",
     ip_domain: "lama.example.test", cvss_score: "8.1 — CVSS:3.1/AV:N/AC:L", cvss_base_score: 8.1,
   }]);
-  fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await pickOnlyRowAction("Edit");
   expect(screen.getByLabelText("APP Name")).toHaveValue("Aplikasi tersimpan");
   fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
   fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "" } });
@@ -379,7 +378,7 @@ it("mengunggah foto dan retry kegagalan tanpa membuat findings ganda", async () 
   expect(await screen.findByText("Unggah gagal")).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry upload" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("dialog", { name: /^Findings/ })).toBeInTheDocument());
   expect(createFinding).toHaveBeenCalledTimes(1);
   expect(uploadEvidence).toHaveBeenCalledTimes(2);
   expect(uploadEvidence).toHaveBeenLastCalledWith(123, file);

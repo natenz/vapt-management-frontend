@@ -1,11 +1,12 @@
 import { Bug, CircleDot, Eye, Gauge, Hash, Server, ShieldAlert } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import {
+  compareBySeverity,
+  cvssNumber,
   cvssSummary,
+  FindingDetailView,
   findingStatusLabel,
-  FindingDetails,
   SeverityBadge,
-  severityRank,
   type Finding,
 } from "@/entities/finding";
 import { cn } from "@/shared/lib/cn";
@@ -13,21 +14,6 @@ import { toSeverityKey } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-
-/** Paling parah dulu; di severity yang sama, skor CVSS tertinggi dulu. */
-function bySeverity(a: Finding, b: Finding): number {
-  return (
-    severityRank(toSeverityKey(a.severity)) - severityRank(toSeverityKey(b.severity)) ||
-    (b.cvss_base_score ?? -1) - (a.cvss_base_score ?? -1) ||
-    (a.finding_code ?? "").localeCompare(b.finding_code ?? "")
-  );
-}
-
-/** Angka CVSS saja untuk kolom tabel; temuan lama menyimpan skornya di awal teks CVSS. */
-function cvssNumber(f: Finding): string {
-  if (f.cvss_base_score != null) return f.cvss_base_score.toFixed(1);
-  return f.cvss_score?.trim().match(/^\d{1,2}([.,]\d+)?/)?.[0] ?? "-";
-}
 
 function StatusText({ status }: { status: string }) {
   return <span className={cn("whitespace-nowrap", status === "open" ? "text-error" : "text-success")}>{findingStatusLabel(status)}</span>;
@@ -82,7 +68,7 @@ export function FindingsTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {[...findings].sort(bySeverity).map((f) => (
+          {[...findings].sort(compareBySeverity).map((f) => (
             <TableRow
               key={f.vulna_id}
               className="cursor-pointer"
@@ -143,7 +129,6 @@ function FindingDialogContent({
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const cvss = cvssSummary(f);
-  const evidences = f.evidences ?? [];
   return (
     <DialogContent size="lg" className="max-h-[90dvh] max-w-3xl overflow-y-auto p-4 sm:p-6" onCloseAutoFocus={onCloseAutoFocus}>
       <DialogHeader className="mb-4 min-w-0">
@@ -158,17 +143,7 @@ function FindingDialogContent({
           <StatusText status={f.status} />
           {cvss ? <span className="text-ink-muted">{cvss}</span> : null}
         </div>
-        <FindingDetails finding={f} />
-        {evidences.length ? (
-          <div className="text-body-sm">
-            <p className="text-caption text-ink-muted">Evidence</p>
-            <ul className="mt-1 flex flex-col gap-1 break-all text-ink-secondary">
-              {evidences.map((e) => (
-                <li key={e.evidence_id}>{e.file_name}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <FindingDetailView finding={f} />
       </div>
       <DialogFooter className="mt-6">
         <DialogClose asChild>
