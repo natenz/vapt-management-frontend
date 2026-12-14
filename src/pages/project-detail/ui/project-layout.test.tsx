@@ -176,6 +176,20 @@ describe("Sub menu proyek", () => {
   });
 });
 
+describe("Hapus proyek", () => {
+  it("tombolnya ada di Summary untuk yang punya hak delete saja", async () => {
+    mount("tech_lead", 1, status("Remediasi"));
+    await findTabBar();
+    expect(screen.getByRole("button", { name: "Delete project" })).toBeInTheDocument();
+  });
+
+  it("PM tidak melihatnya", async () => {
+    mount("project_manager", 3, status("Remediasi"));
+    await findTabBar();
+    expect(screen.queryByRole("button", { name: "Delete project" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Sub menu proyek ikut hak akses", () => {
   it("tab yang hak read-nya dimatikan tidak ditampilkan", async () => {
     mount("tech_lead", 1, status("Remediasi"));

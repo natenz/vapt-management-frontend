@@ -125,6 +125,9 @@ export const createAsset = async (id: number, body: AssetInput) =>
 export const updateAsset = async (id: number, body: Partial<AssetInput>) =>
   (await apiRequest(`/assets/${id}`, { method: "PUT", body }, assetSchema)).data;
 
+export const deleteProject = async (id: number) =>
+  (await apiRequest(`/projects/${id}`, { method: "DELETE" }, z.unknown())).data;
+
 export const deleteAsset = async (assetId: number) =>
   (await apiRequest(`/assets/${assetId}`, { method: "DELETE" }, z.unknown())).data;
 

@@ -60,6 +60,7 @@ export function projectAccess(p: ProjectDetail, access: Access, sysUserId?: numb
     canReschedule: teamOpen && access.can("schedule", "can_update"),
     canUnassign: teamOpen && access.can("schedule", "can_delete"),
     canEditSchedule: mine && current !== "Done" && access.can("schedule", "can_update"),
+    canDeleteProject: mine && access.can("projects", "can_delete"),
   };
 }
 

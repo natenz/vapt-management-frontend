@@ -120,6 +120,14 @@ describe("role buatan Super Admin", () => {
     expect(projectAccess(project("Done", 9), rights({ schedule: ["update", "delete"] }, "all"), ME).canUnassign).toBe(false);
   });
 
+  it("hapus proyek mengikuti centang Projects delete, di tahap mana pun; PM hanya proyeknya", () => {
+    expect(projectAccess(project("Done", 9), accessFor("tech_lead"), ME).canDeleteProject).toBe(true);
+    expect(projectAccess(project("Draft", ME), accessFor("project_manager"), ME).canDeleteProject).toBe(false);
+    const deleter = rights({ projects: ["read", "delete"] }, "own_pm");
+    expect(projectAccess(project("Assessment", ME), deleter, ME).canDeleteProject).toBe(true);
+    expect(projectAccess(project("Assessment", ME + 1), deleter, ME).canDeleteProject).toBe(false);
+  });
+
   it("tahap dipindah oleh siapa pun yang dicentang Move project stages", () => {
     const mover = rights({ projects: ["read"], project_stages: ["update"] }, "all");
     expect(canAdvanceStatus(project("Assessment", 9), mover, ME)).toBe(true);

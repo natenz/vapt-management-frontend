@@ -2,6 +2,7 @@ import { CalendarRange, Clock, Info, Layers, UserCheck } from "lucide-react";
 import { useMemo } from "react";
 import { PROJECT_STATUSES } from "@/entities/project";
 import { TeamResourcesPopover, UserProfilePopover, toUserProfileInfo } from "@/entities/user";
+import { DeleteProject } from "@/features/delete-project";
 import { EditProjectMandays } from "@/features/edit-project-mandays";
 import { fmtDate, fmtRange } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -44,7 +45,7 @@ export function ProjectSummaryTab() {
   if (!pData) return null;
 
   const p = pData;
-  const { current } = projectAccess(p, access, sysUserId);
+  const { current, canDeleteProject } = projectAccess(p, access, sysUserId);
   const statusIndex = Math.max(0, PROJECT_STATUSES.indexOf(current as (typeof PROJECT_STATUSES)[number]));
   const next = NEXT[current];
   const blockReason = advanceBlockReason(p, current);
@@ -186,7 +187,10 @@ export function ProjectSummaryTab() {
             ) : null}
           </section>
           <ProjectScopeCard project={p} />
-          <span className="text-caption text-ink-muted">{p.updated_at ? `Updated ${fmtDate(p.updated_at)}` : ""}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-caption text-ink-muted">{p.updated_at ? `Updated ${fmtDate(p.updated_at)}` : ""}</span>
+            {canDeleteProject ? <DeleteProject project={p} /> : null}
+          </div>
         </div>
         <TeamSidebar project={p} />
       </div>
