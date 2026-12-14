@@ -35,7 +35,7 @@ const STATUS_META: Record<
 };
 
 /**
- * Kolom severity di "Riskiest Projects". Blok warna penuh sesuai contoh yang disetujui;
+ * Kolom severity di "Priority Projects". Blok warna penuh sesuai contoh yang disetujui;
  * nama severity ada di judul kolom, jadi artinya tidak bergantung pada warna saja.
  */
 const RISK_COLUMNS = [
@@ -176,7 +176,7 @@ export function FindingStatusCard({
   );
 }
 
-export function RiskiestProjectsCard({
+export function PriorityProjectsCard({
   rows,
   isLoading,
   failed,
@@ -196,8 +196,8 @@ export function RiskiestProjectsCard({
     <BentoCard
       colSpan={8}
       role="region"
-      aria-label="Riskiest Projects"
-      title="Riskiest Projects"
+      aria-label="Priority Projects"
+      title="Priority Projects"
       description="Sorted by unclosed Critical, then High findings."
       icon={<ShieldAlert />}
     >

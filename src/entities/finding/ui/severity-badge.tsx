@@ -139,7 +139,7 @@ function SeverityChip({ severity, className, ...props }: SeverityChipProps) {
   );
 }
 
-/** Warna blok penuh per severity, untuk tabel report dan "Riskiest Projects" di dashboard. */
+/** Warna blok penuh per severity, untuk tabel report dan "Priority Projects" di dashboard. */
 const SEVERITY_SOLID: Record<Severity, string> = {
   critical: "bg-sev-critical text-sev-critical-on",
   high: "bg-sev-high text-sev-high-on",

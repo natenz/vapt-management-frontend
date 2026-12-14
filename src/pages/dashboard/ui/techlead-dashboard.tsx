@@ -16,7 +16,7 @@ import { Button } from "@/shared/ui/button";
 import { SummaryTile } from "@/shared/ui/summary-tile";
 import { exposureRiskRows, exposureTotals } from "../model/exposure-metrics";
 import { completedProjects, runningProjects } from "../model/techlead-metrics";
-import { RiskiestProjectsCard, SeverityCard } from "./superadmin/finding-cards";
+import { PriorityProjectsCard, SeverityCard } from "./superadmin/finding-cards";
 import { CompletedProjectsCard } from "./techlead/completed-projects-card";
 import { RunningProjectsCard } from "./techlead/running-projects-card";
 
@@ -101,7 +101,7 @@ export function TechLeadDashboard({
         {!showExposure || exposureError ? null : (
           <>
             <SeverityCard totals={totals} isLoading={exposureLoading} failed={0} />
-            <RiskiestProjectsCard rows={risky} isLoading={exposureLoading} failed={0} />
+            <PriorityProjectsCard rows={risky} isLoading={exposureLoading} failed={0} />
           </>
         )}
 

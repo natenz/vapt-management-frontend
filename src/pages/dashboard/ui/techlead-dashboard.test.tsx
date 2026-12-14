@@ -218,7 +218,7 @@ describe("TechLeadDashboard", () => {
     renderDashboard();
     const severity = screen.getByRole("region", { name: "Open Findings by Severity" });
     expect(within(severity).getByText("5")).toBeInTheDocument();
-    const risky = screen.getByRole("region", { name: "Riskiest Projects" });
+    const risky = screen.getByRole("region", { name: "Priority Projects" });
     const links = within(risky).getAllByRole("link");
     expect(links[0]).toHaveTextContent("Web Portal SSO Telkom");
     // Masih Assessment: report belum dibuka, jadi menuju temuannya. Yang sudah lewat Initial Report menuju report.
@@ -229,7 +229,7 @@ describe("TechLeadDashboard", () => {
 
   it("memecah proyek berisiko per severity: angka nonnol jadi blok warna, nol diredam", () => {
     renderDashboard();
-    const risky = screen.getByRole("region", { name: "Riskiest Projects" });
+    const risky = screen.getByRole("region", { name: "Priority Projects" });
     expect(within(risky).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
       "Project", "Stage", "Critical", "High", "Medium", "Low", "Info", "Open",
     ]);
