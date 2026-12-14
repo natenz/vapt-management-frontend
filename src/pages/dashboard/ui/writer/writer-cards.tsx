@@ -1,6 +1,6 @@
 import { ArrowRight, BarChart3, ClipboardCheck } from "lucide-react";
 import { Link } from "react-router";
-import { SeverityChip } from "@/entities/finding";
+import { SeverityBadge } from "@/entities/finding";
 import { ProjectStatusBadge } from "@/entities/project";
 import { SEVERITIES } from "@/shared/api/schemas";
 import { cn } from "@/shared/lib/cn";
@@ -119,7 +119,7 @@ export function QualityCard({
                               {issues.map((i) => QUALITY_LABEL[i]).join(" · ")}
                             </span>
                           </span>
-                          <SeverityChip severity={toSeverityKey(f.severity)} />
+                          <SeverityBadge severity={toSeverityKey(f.severity)} />
                         </li>
                       ))}
                       {r.incomplete.length > 3 ? (

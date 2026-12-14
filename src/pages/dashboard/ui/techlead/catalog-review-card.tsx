@@ -3,7 +3,7 @@ import { ArrowRight, BookCheck, Check, Eye, ShieldAlert, UserRound, Wrench, X } 
 import { useState } from "react";
 import { Link } from "react-router";
 import { catalogCvssSummary, reviewCatalog, type CatalogVulna } from "@/entities/catalog";
-import { SeverityChip } from "@/entities/finding";
+import { SeverityBadge } from "@/entities/finding";
 import { toUserProfileInfo, UserProfilePopover } from "@/entities/user";
 import { toSeverityKey } from "@/shared/lib/format";
 import { BentoCard } from "@/shared/ui/bento-grid";
@@ -86,7 +86,7 @@ export function CatalogReviewCard({
               .filter(([, n]) => n > 0)
               .map(([sev, n]) => (
                 <li key={sev} className="inline-flex items-center gap-1.5">
-                  <SeverityChip severity={toSeverityKey(sev)} />
+                  <SeverityBadge severity={toSeverityKey(sev)} />
                   <span className="text-xs text-ink-muted tabular-nums">×{n}</span>
                 </li>
               ))}
@@ -125,7 +125,7 @@ export function CatalogReviewCard({
                         </span>
                       </TableCell>
                       <TableCell>
-                        <SeverityChip severity={toSeverityKey(item.severity)} />
+                        <SeverityBadge severity={toSeverityKey(item.severity)} />
                       </TableCell>
                       <TableCell>
                         <UserProfilePopover user={creator}>
@@ -192,7 +192,7 @@ export function CatalogReviewCard({
           <DialogHeader>
             <div className="flex items-center gap-2">
               <DialogTitle>{selected?.title}</DialogTitle>
-              {selected?.severity ? <SeverityChip severity={toSeverityKey(selected.severity)} /> : null}
+              {selected?.severity ? <SeverityBadge severity={toSeverityKey(selected.severity)} /> : null}
             </div>
             <DialogDescription>
               Submitted by{" "}

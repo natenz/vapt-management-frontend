@@ -4,7 +4,7 @@ import {
   cvssSummary,
   findingStatusLabel,
   FindingDetails,
-  SeverityBlock,
+  SeverityBadge,
   severityRank,
   type Finding,
 } from "@/entities/finding";
@@ -92,7 +92,7 @@ export function FindingsTable({
               <TableCell className="min-w-48 px-3 py-2 break-words">{f.custom_title}</TableCell>
               {assetName ? <TableCell className="px-3">{assetName(f)}</TableCell> : null}
               <TableCell className="px-3">
-                <SeverityBlock severity={toSeverityKey(f.severity)} />
+                <SeverityBadge severity={toSeverityKey(f.severity)} />
               </TableCell>
               <TableCell className="px-3 tabular">{cvssNumber(f)}</TableCell>
               <TableCell className="px-3">
@@ -154,7 +154,7 @@ function FindingDialogContent({
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3 text-body-sm">
-          <SeverityBlock severity={toSeverityKey(f.severity)} />
+          <SeverityBadge severity={toSeverityKey(f.severity)} />
           <StatusText status={f.status} />
           {cvss ? <span className="text-ink-muted">{cvss}</span> : null}
         </div>

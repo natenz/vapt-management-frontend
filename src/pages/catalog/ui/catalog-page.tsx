@@ -26,7 +26,7 @@ import {
   reviewCatalog,
   type CatalogVulna,
 } from "@/entities/catalog";
-import { SeverityChip, severityRank } from "@/entities/finding";
+import { SeverityBadge, severityRank } from "@/entities/finding";
 import { useAccess } from "@/entities/session";
 import { CatalogEntryDialog, DeleteCatalogDialog, ImportCatalogDialog } from "@/features/manage-catalog";
 import { cvssRating } from "@/shared/lib/cvss";
@@ -101,7 +101,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
       return rankA - rankB;
     },
     cell: ({ row }) => (
-      <SeverityChip severity={toSeverityKey(row.original.severity)} />
+      <SeverityBadge severity={toSeverityKey(row.original.severity)} />
     ),
   },
   {
