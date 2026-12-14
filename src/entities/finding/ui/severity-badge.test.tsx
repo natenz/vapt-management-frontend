@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { SeverityBadge, SeverityChip, SEVERITY_ORDER, severityRank } from "./severity-badge";
+import { SeverityBadge, SeverityChip, SEVERITY_ORDER, SEVERITY_SOLID, severityRank } from "./severity-badge";
 
 describe("SeverityBadge", () => {
   it("merender ikon dan kata untuk setiap severity", () => {
@@ -38,6 +38,12 @@ describe("SeverityBadge", () => {
     expect(high.querySelector('[data-slot="severity-badge"]')?.className).toContain(
       "bg-sev-high-bg",
     );
+  });
+
+  it("blok penuh memakai warna severity sendiri, dengan warna teks pasangannya", () => {
+    for (const severity of SEVERITY_ORDER) {
+      expect(SEVERITY_SOLID[severity]).toBe(`bg-sev-${severity} text-sev-${severity}-on`);
+    }
   });
 
   it("mengurutkan severity dari yang paling berat", () => {

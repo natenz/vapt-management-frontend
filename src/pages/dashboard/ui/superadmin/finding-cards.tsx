@@ -19,11 +19,11 @@ import { CardEmpty, CardSkeleton, ColumnLabel } from "./card-states";
 import { plural } from "@/shared/lib/plural";
 
 const SEVERITY_COLOR: Record<string, string> = {
-  Critical: "var(--color-sev-critical-bg)",
-  High: "var(--color-sev-high-fg)",
-  Medium: "var(--color-sev-medium-fg)",
-  Low: "var(--color-sev-low-fg)",
-  Informational: "var(--color-sev-info-fg)",
+  Critical: "var(--color-sev-critical)",
+  High: "var(--color-sev-high)",
+  Medium: "var(--color-sev-medium)",
+  Low: "var(--color-sev-low)",
+  Informational: "var(--color-sev-info)",
 };
 
 const STATUS_META: Record<
@@ -54,7 +54,7 @@ function SeverityCount({ value, solid }: { value: number; solid: string }) {
     <span
       className={cn(
         "inline-flex min-w-7 justify-center rounded-sm px-2 py-1 tabular-nums",
-        value > 0 ? cn(solid, "text-white") : "text-ink-muted",
+        value > 0 ? solid : "text-ink-muted",
       )}
     >
       {value}

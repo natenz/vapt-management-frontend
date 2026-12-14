@@ -135,7 +135,7 @@ describe("ReportPage", () => {
       ["EC-H-002", "Weak JWT", "Checkout API", "High", "7.4", "Closed with note"],
       ["EC-L-001", "Verbose errors", "Checkout API", "Low", "-", "Closed"],
     ]);
-    expect(within(table).getByText("Critical")).toHaveClass("bg-red-900", "text-white");
+    expect(within(table).getByText("Critical")).toHaveClass("bg-sev-critical", "text-sev-critical-on");
     expect(screen.queryByText("Username masuk ke query tanpa disaring.")).not.toBeInTheDocument();
   });
 

@@ -236,11 +236,11 @@ describe("TechLeadDashboard", () => {
     const row = within(risky).getByText("Web Portal SSO Telkom").closest("tr") as HTMLElement;
     const cells = within(row).getAllByRole("cell").slice(2);
     expect(cells.map((td) => td.textContent)).toEqual(["1", "2", "1", "0", "0", "4"]);
-    expect(cells[0]!.firstElementChild).toHaveClass("bg-red-900", "text-white");
-    expect(cells[1]!.firstElementChild).toHaveClass("bg-red-700", "text-white");
-    expect(cells[2]!.firstElementChild).toHaveClass("bg-amber-700", "text-white");
+    expect(cells[0]!.firstElementChild).toHaveClass("bg-sev-critical", "text-sev-critical-on");
+    expect(cells[1]!.firstElementChild).toHaveClass("bg-sev-high", "text-sev-high-on");
+    expect(cells[2]!.firstElementChild).toHaveClass("bg-sev-medium", "text-sev-medium-on");
     expect(cells[3]!.firstElementChild).toHaveClass("text-ink-muted");
-    expect(cells[3]!.firstElementChild).not.toHaveClass("text-white");
+    expect(cells[3]!.firstElementChild).not.toHaveClass("bg-sev-low");
   });
 
   it("memberi tahu bila exposure gagal dimuat", () => {

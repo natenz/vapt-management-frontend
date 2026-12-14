@@ -40,84 +40,134 @@
         "usage": "Border Critical, sewarna ground."
       },
       {
+        "name": "sev-critical-on",
+        "value": "#ffffff",
+        "usage": "Teks di atas blok penuh Critical."
+      },
+      {
+        "name": "sev-critical-hover",
+        "value": "#5f0d12",
+        "usage": "Blok Critical yang bisa diklik, saat hover."
+      },
+      {
         "name": "sev-high",
-        "value": "{error}",
-        "usage": "Identitas severity High."
+        "value": "#cc3931",
+        "usage": "Identitas severity High: blok penuh dan seri chart. Merah dari palet referensi user (14 Des 2026)."
       },
       {
         "name": "sev-high-bg",
-        "value": "{error-bg}",
+        "value": "#faebea",
         "usage": "Ground badge High (tinted)."
       },
       {
         "name": "sev-high-fg",
-        "value": "{error}",
-        "usage": "Teks dan ikon High."
+        "value": "#c4372f",
+        "usage": "Teks dan ikon High di atas ground tinted."
       },
       {
         "name": "sev-high-border",
-        "value": "{error-border}",
+        "value": "#edbab7",
         "usage": "Border badge High."
       },
       {
+        "name": "sev-high-on",
+        "value": "#ffffff",
+        "usage": "Teks di atas blok penuh High."
+      },
+      {
+        "name": "sev-high-hover",
+        "value": "#9a1f18",
+        "usage": "Blok High yang bisa diklik, saat hover."
+      },
+      {
         "name": "sev-medium",
-        "value": "{warning}",
-        "usage": "Identitas severity Medium."
+        "value": "#e8660c",
+        "usage": "Identitas severity Medium: blok penuh dan seri chart. Oranye, di antara amber Low dan merah High."
       },
       {
         "name": "sev-medium-bg",
-        "value": "{warning-bg}",
+        "value": "#fdf0e7",
         "usage": "Ground badge Medium (tinted)."
       },
       {
         "name": "sev-medium-fg",
-        "value": "{warning}",
-        "usage": "Teks dan ikon Medium."
+        "value": "#b34f09",
+        "usage": "Teks dan ikon Medium di atas ground tinted."
       },
       {
         "name": "sev-medium-border",
-        "value": "{warning-border}",
+        "value": "#f7c9aa",
         "usage": "Border badge Medium."
       },
       {
+        "name": "sev-medium-on",
+        "value": "#0b0b0c",
+        "usage": "Teks di atas blok penuh Medium."
+      },
+      {
+        "name": "sev-medium-hover",
+        "value": "#cf5a08",
+        "usage": "Blok Medium yang bisa diklik, saat hover."
+      },
+      {
         "name": "sev-low",
-        "value": "{info}",
-        "usage": "Identitas severity Low. Slate netral, bukan hue baru (spec: 'Info uses neutral slate, not a new hue')."
+        "value": "#ffab00",
+        "usage": "Identitas severity Low: blok penuh dan seri chart. Amber dari palet referensi user."
       },
       {
         "name": "sev-low-bg",
-        "value": "{info-bg}",
+        "value": "#fff7e6",
         "usage": "Ground badge Low (tinted)."
       },
       {
         "name": "sev-low-fg",
-        "value": "{info}",
-        "usage": "Teks dan ikon Low."
+        "value": "#966500",
+        "usage": "Teks dan ikon Low di atas ground tinted."
       },
       {
         "name": "sev-low-border",
-        "value": "{info-border}",
+        "value": "#ffe2a6",
         "usage": "Border badge Low."
       },
       {
+        "name": "sev-low-on",
+        "value": "#0b0b0c",
+        "usage": "Teks di atas blok penuh Low."
+      },
+      {
+        "name": "sev-low-hover",
+        "value": "#e69900",
+        "usage": "Blok Low yang bisa diklik, saat hover."
+      },
+      {
         "name": "sev-info",
-        "value": "{ink-muted}",
-        "usage": "Identitas severity Informational: paling ringan, murni netral."
+        "value": "#0072da",
+        "usage": "Identitas severity Informational: blok penuh dan seri chart. Biru dari palet referensi user."
       },
       {
         "name": "sev-info-bg",
-        "value": "{surface-subtle}",
-        "usage": "Ground badge Informational."
+        "value": "#e6f1fb",
+        "usage": "Ground badge Informational (tinted)."
       },
       {
         "name": "sev-info-fg",
-        "value": "{ink-muted}",
-        "usage": "Teks dan ikon Informational."
+        "value": "#006bcd",
+        "usage": "Teks dan ikon Informational di atas ground tinted."
       },
       {
         "name": "sev-info-border",
-        "value": "{border}",
+        "value": "#a6cef2",
         "usage": "Border badge Informational."
+      },
+      {
+        "name": "sev-info-on",
+        "value": "#ffffff",
+        "usage": "Teks di atas blok penuh Informational."
+      },
+      {
+        "name": "sev-info-hover",
+        "value": "#0e5cba",
+        "usage": "Blok Informational yang bisa diklik, saat hover."
       },
       {
         "name": "activity-project",

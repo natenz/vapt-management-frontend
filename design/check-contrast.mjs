@@ -97,6 +97,17 @@ const CHECKS = [
   { fg: "sev-medium-fg", bg: "sev-medium-bg", target: 4.5, kind: "min", why: "badge Medium" },
   { fg: "sev-low-fg", bg: "sev-low-bg", target: 4.5, kind: "min", why: "badge Low" },
   { fg: "sev-info-fg", bg: "sev-info-bg", target: 4.5, kind: "min", why: "badge Informational" },
+  // Blok penuh per severity (tabel report, "Riskiest Projects").
+  { fg: "sev-critical-on", bg: "sev-critical", target: 4.5, kind: "min", why: "blok Critical" },
+  { fg: "sev-critical-on", bg: "sev-critical-hover", target: 4.5, kind: "min", why: "blok Critical saat hover" },
+  { fg: "sev-high-on", bg: "sev-high", target: 4.5, kind: "min", why: "blok High" },
+  { fg: "sev-high-on", bg: "sev-high-hover", target: 4.5, kind: "min", why: "blok High saat hover" },
+  { fg: "sev-medium-on", bg: "sev-medium", target: 4.5, kind: "min", why: "blok Medium" },
+  { fg: "sev-medium-on", bg: "sev-medium-hover", target: 4.5, kind: "min", why: "blok Medium saat hover" },
+  { fg: "sev-low-on", bg: "sev-low", target: 4.5, kind: "min", why: "blok Low" },
+  { fg: "sev-low-on", bg: "sev-low-hover", target: 4.5, kind: "min", why: "blok Low saat hover" },
+  { fg: "sev-info-on", bg: "sev-info", target: 4.5, kind: "min", why: "blok Informational" },
+  { fg: "sev-info-on", bg: "sev-info-hover", target: 4.5, kind: "min", why: "blok Informational saat hover" },
 
   // Penanda aktivitas (derived). Ikon adalah grafik, bukan teks: WCAG 1.4.11
   // menuntut 3:1 untuk ikon putih di isian, ikon berwarna di ground soft, dan

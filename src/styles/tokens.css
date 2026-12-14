@@ -12,7 +12,7 @@
 
 @theme {
 
-  /* Warna - 54 token spec + 58 derived */
+  /* Warna - 54 token spec + 68 derived */
   --color-bg: #ffffff;
   --color-bg-wash: #fff5f5;
   --color-surface: #ffffff;
@@ -73,22 +73,32 @@
   --color-sev-critical-bg: #7f1218; /* = {red-800} */ /* derived */
   --color-sev-critical-fg: #ffffff; /* = {ink-inverse} */ /* derived */
   --color-sev-critical-border: #7f1218; /* = {red-800} */ /* derived */
-  --color-sev-high: #b42318; /* = {error} */ /* derived */
-  --color-sev-high-bg: #fef0ef; /* = {error-bg} */ /* derived */
-  --color-sev-high-fg: #b42318; /* = {error} */ /* derived */
-  --color-sev-high-border: #f4b6b2; /* = {error-border} */ /* derived */
-  --color-sev-medium: #9a5b00; /* = {warning} */ /* derived */
-  --color-sev-medium-bg: #fff6e0; /* = {warning-bg} */ /* derived */
-  --color-sev-medium-fg: #9a5b00; /* = {warning} */ /* derived */
-  --color-sev-medium-border: #f0d089; /* = {warning-border} */ /* derived */
-  --color-sev-low: #3a4557; /* = {info} */ /* derived */
-  --color-sev-low-bg: #f1f3f6; /* = {info-bg} */ /* derived */
-  --color-sev-low-fg: #3a4557; /* = {info} */ /* derived */
-  --color-sev-low-border: #c9d0da; /* = {info-border} */ /* derived */
-  --color-sev-info: #6f6f77; /* = {ink-muted} */ /* derived */
-  --color-sev-info-bg: #f5f5f6; /* = {surface-subtle} */ /* derived */
-  --color-sev-info-fg: #6f6f77; /* = {ink-muted} */ /* derived */
-  --color-sev-info-border: #e7e7ea; /* = {border} */ /* derived */
+  --color-sev-critical-on: #ffffff; /* derived */
+  --color-sev-critical-hover: #5f0d12; /* derived */
+  --color-sev-high: #cc3931; /* derived */
+  --color-sev-high-bg: #faebea; /* derived */
+  --color-sev-high-fg: #c4372f; /* derived */
+  --color-sev-high-border: #edbab7; /* derived */
+  --color-sev-high-on: #ffffff; /* derived */
+  --color-sev-high-hover: #9a1f18; /* derived */
+  --color-sev-medium: #e8660c; /* derived */
+  --color-sev-medium-bg: #fdf0e7; /* derived */
+  --color-sev-medium-fg: #b34f09; /* derived */
+  --color-sev-medium-border: #f7c9aa; /* derived */
+  --color-sev-medium-on: #0b0b0c; /* derived */
+  --color-sev-medium-hover: #cf5a08; /* derived */
+  --color-sev-low: #ffab00; /* derived */
+  --color-sev-low-bg: #fff7e6; /* derived */
+  --color-sev-low-fg: #966500; /* derived */
+  --color-sev-low-border: #ffe2a6; /* derived */
+  --color-sev-low-on: #0b0b0c; /* derived */
+  --color-sev-low-hover: #e69900; /* derived */
+  --color-sev-info: #0072da; /* derived */
+  --color-sev-info-bg: #e6f1fb; /* derived */
+  --color-sev-info-fg: #006bcd; /* derived */
+  --color-sev-info-border: #a6cef2; /* derived */
+  --color-sev-info-on: #ffffff; /* derived */
+  --color-sev-info-hover: #0e5cba; /* derived */
   --color-activity-project: #4f6bff; /* derived */
   --color-activity-project-bg: #eef2ff; /* derived */
   --color-activity-assessment: #6b5cc5; /* derived */
@@ -266,7 +276,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Warna - 85 token berubah, sisanya mewarisi tema terang */
+  /* Warna - 81 token berubah, sisanya mewarisi tema terang */
   --color-bg: #0e0e10;
   --color-bg-wash: #1a1214;
   --color-surface: #17171a;
@@ -311,22 +321,18 @@
   --color-sev-critical: #b3141f; /* = {red-700} */
   --color-sev-critical-bg: #b3141f; /* = {red-700} */
   --color-sev-critical-border: #b3141f; /* = {red-700} */
-  --color-sev-high: #f27166; /* = {error} */
-  --color-sev-high-bg: #2b1210; /* = {error-bg} */
-  --color-sev-high-fg: #f27166; /* = {error} */
-  --color-sev-high-border: #6e2a24; /* = {error-border} */
-  --color-sev-medium: #e0a33a; /* = {warning} */
-  --color-sev-medium-bg: #2b1f08; /* = {warning-bg} */
-  --color-sev-medium-fg: #e0a33a; /* = {warning} */
-  --color-sev-medium-border: #6b4a10; /* = {warning-border} */
-  --color-sev-low: #a8b4c6; /* = {info} */
-  --color-sev-low-bg: #1a1e26; /* = {info-bg} */
-  --color-sev-low-fg: #a8b4c6; /* = {info} */
-  --color-sev-low-border: #3a4557; /* = {info-border} */
-  --color-sev-info: #90909a; /* = {ink-muted} */
-  --color-sev-info-bg: #202024; /* = {surface-subtle} */
-  --color-sev-info-fg: #90909a; /* = {ink-muted} */
-  --color-sev-info-border: #2a2a2e; /* = {border} */
+  --color-sev-high-bg: #381d1e;
+  --color-sev-high-fg: #d96c67;
+  --color-sev-high-border: #682624;
+  --color-sev-medium-bg: #3d2517;
+  --color-sev-medium-fg: #ea711d;
+  --color-sev-medium-border: #753b14;
+  --color-sev-low-bg: #413215;
+  --color-sev-low-fg: #ffab00;
+  --color-sev-low-border: #7f5a0e;
+  --color-sev-info-bg: #13273d;
+  --color-sev-info-fg: #3b92e3;
+  --color-sev-info-border: #0d4070;
   --color-activity-project-bg: #151a33;
   --color-activity-assessment-bg: #1c1830;
   --color-activity-scope-bg: #2b1f08;
@@ -365,7 +371,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    /* Warna - 85 token berubah, sisanya mewarisi tema terang */
+    /* Warna - 81 token berubah, sisanya mewarisi tema terang */
     --color-bg: #0e0e10;
     --color-bg-wash: #1a1214;
     --color-surface: #17171a;
@@ -410,22 +416,18 @@
     --color-sev-critical: #b3141f; /* = {red-700} */
     --color-sev-critical-bg: #b3141f; /* = {red-700} */
     --color-sev-critical-border: #b3141f; /* = {red-700} */
-    --color-sev-high: #f27166; /* = {error} */
-    --color-sev-high-bg: #2b1210; /* = {error-bg} */
-    --color-sev-high-fg: #f27166; /* = {error} */
-    --color-sev-high-border: #6e2a24; /* = {error-border} */
-    --color-sev-medium: #e0a33a; /* = {warning} */
-    --color-sev-medium-bg: #2b1f08; /* = {warning-bg} */
-    --color-sev-medium-fg: #e0a33a; /* = {warning} */
-    --color-sev-medium-border: #6b4a10; /* = {warning-border} */
-    --color-sev-low: #a8b4c6; /* = {info} */
-    --color-sev-low-bg: #1a1e26; /* = {info-bg} */
-    --color-sev-low-fg: #a8b4c6; /* = {info} */
-    --color-sev-low-border: #3a4557; /* = {info-border} */
-    --color-sev-info: #90909a; /* = {ink-muted} */
-    --color-sev-info-bg: #202024; /* = {surface-subtle} */
-    --color-sev-info-fg: #90909a; /* = {ink-muted} */
-    --color-sev-info-border: #2a2a2e; /* = {border} */
+    --color-sev-high-bg: #381d1e;
+    --color-sev-high-fg: #d96c67;
+    --color-sev-high-border: #682624;
+    --color-sev-medium-bg: #3d2517;
+    --color-sev-medium-fg: #ea711d;
+    --color-sev-medium-border: #753b14;
+    --color-sev-low-bg: #413215;
+    --color-sev-low-fg: #ffab00;
+    --color-sev-low-border: #7f5a0e;
+    --color-sev-info-bg: #13273d;
+    --color-sev-info-fg: #3b92e3;
+    --color-sev-info-border: #0d4070;
     --color-activity-project-bg: #151a33;
     --color-activity-assessment-bg: #1c1830;
     --color-activity-scope-bg: #2b1f08;

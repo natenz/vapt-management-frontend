@@ -141,11 +141,11 @@ function SeverityChip({ severity, className, ...props }: SeverityChipProps) {
 
 /** Warna blok penuh per severity, untuk tabel report dan "Riskiest Projects" di dashboard. */
 const SEVERITY_SOLID: Record<Severity, string> = {
-  critical: "bg-red-900",
-  high: "bg-red-700",
-  medium: "bg-amber-700",
-  low: "bg-slate-600",
-  info: "bg-gray-500",
+  critical: "bg-sev-critical text-sev-critical-on",
+  high: "bg-sev-high text-sev-high-on",
+  medium: "bg-sev-medium text-sev-medium-on",
+  low: "bg-sev-low text-sev-low-on",
+  info: "bg-sev-info text-sev-info-on",
 };
 
 /** Varian blok warna penuh: kata severity di atas warna solid, tanpa ikon. */
@@ -155,7 +155,7 @@ function SeverityBlock({ severity, className, ...props }: SeverityChipProps) {
       data-slot="severity-block"
       data-severity={severity}
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-body-sm text-white",
+        "inline-flex items-center whitespace-nowrap rounded-sm px-2 py-1 text-body-sm",
         SEVERITY_SOLID[severity],
         className,
       )}

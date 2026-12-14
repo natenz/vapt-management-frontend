@@ -18,11 +18,11 @@ import { CardEmpty, CardSkeleton } from "../superadmin/card-states";
 import { plural } from "@/shared/lib/plural";
 
 const SEVERITY_BAR: Record<string, string> = {
-  Critical: "bg-sev-critical-bg",
-  High: "bg-sev-high-fg",
-  Medium: "bg-sev-medium-fg",
-  Low: "bg-sev-low-fg",
-  Informational: "bg-sev-info-fg",
+  Critical: "bg-sev-critical",
+  High: "bg-sev-high",
+  Medium: "bg-sev-medium",
+  Low: "bg-sev-low",
+  Informational: "bg-sev-info",
 };
 
 function PartialNote({ failed }: { failed: number }) {
