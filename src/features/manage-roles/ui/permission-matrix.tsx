@@ -3,13 +3,14 @@ import { ChevronDown, ChevronRight, Lock, MoreHorizontal } from "lucide-react";
 import { Fragment, useState } from "react";
 import {
   getRolePermissions,
+  listMenus,
   listPermissionRoutes,
   setRolePermissions,
-  type PermissionRoute,
   type RoleDetail,
   type RolePermissionInput,
 } from "@/entities/user";
 import type { RoleMenuPermission } from "@/shared/api/schemas";
+import { useAccess } from "@/entities/session";
 import { roleLabel } from "@/shared/config/roles";
 import { cn } from "@/shared/lib/cn";
 import type { PermissionAction } from "@/shared/lib/permissions";
@@ -22,11 +23,12 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
 import { ACTION_HINTS, ACTIONS, isBlocked, isLocked, MENU_GROUPS } from "../model/matrix-rules";
 import { menuHasAction } from "../model/menu-actions";
+import { DeleteMenuDialog } from "./delete-menu-dialog";
 import { RoleFormDialog } from "./role-form-dialog";
 import { RoleInfoDialog } from "./role-info-dialog";
+import { RouteChip } from "./route-chip";
 
 const SCOPE_SHORT: Record<string, string> = { all: "All projects", own_pm: "Own projects", assigned: "Assigned only" };
-const METHOD_TONE: Record<string, string> = { GET: "text-success", PUT: "text-warning", PATCH: "text-warning", DELETE: "text-error" };
 const NO_RIGHTS = { can_read: false, can_create: false, can_update: false, can_delete: false, can_approve: false, can_print: false };
 
 type Menu = { key: string; name: string };
@@ -53,6 +55,9 @@ export function PermissionMatrix({ roles }: { roles: RoleDetail[] }) {
     queries: roles.map((r) => ({ queryKey: ["roles", r.role_id, "permissions"], queryFn: () => getRolePermissions(r.role_id) })),
   });
   const routes = useQuery({ queryKey: ["permission-routes"], queryFn: listPermissionRoutes });
+  const menuList = useQuery({ queryKey: ["menus"], queryFn: listMenus });
+  const canDeleteMenu = useAccess().can("roles", "can_delete");
+  const [deleting, setDeleting] = useState<Menu>();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   // Yang sudah diubah di layar tapi belum disimpan: "role|menu" -> hak lengkap.
@@ -110,24 +115,38 @@ export function PermissionMatrix({ roles }: { roles: RoleDetail[] }) {
     onError: refresh,
   });
 
+  // Menu tambahan Super Admin: hanya aksi yang punya route (plus read kalau punya halaman) yang berpengaruh.
+  const added = new Map((menuList.data ?? []).filter((m) => !m.built_in).map((m) => [m.menu_key, m]));
+  const offered = (menuKey: string) => {
+    const item = added.get(menuKey);
+    if (!item) return ACTIONS.filter(({ key }) => menuHasAction(menuKey, key));
+    return ACTIONS.filter(({ word }) => item.routes.some((r) => r.action === word) || (word === "read" && item.menu_url));
+  };
+  const untouched = (menuKey: string) => roles.every((r) => ACTIONS.every(({ key }) => !serverRow(r.role_id, menuKey)[key]));
+  const hintOf = (menuKey: string, word: string) =>
+    ACTION_HINTS[`${menuKey}.${word}`] ?? (word === "read" && added.get(menuKey)?.menu_url ? "Show it in the sidebar" : undefined);
+  const forget = (menuKey: string) =>
+    setEdits((current) => Object.fromEntries(Object.entries(current).filter(([, edit]) => edit.menu_key !== menuKey)));
+
   const q = search.trim().toLowerCase();
   const routesOf = (menuKey: string, word?: string) =>
     (routes.data ?? []).filter((r) => r.menu_key === menuKey && (!word || r.action === word));
   const visibleActions = (menu: Menu) => {
-    const actions = ACTIONS.filter(({ key }) => menuHasAction(menu.key, key));
+    const actions = offered(menu.key);
     if (!q || menu.name.toLowerCase().includes(q)) return actions;
     return actions.filter(({ word }) => routesOf(menu.key, word).some((r) => `${r.method} ${r.path}`.toLowerCase().includes(q)));
   };
   const known = new Set(MENU_GROUPS.flatMap((g) => g.keys));
   const groups = [
     ...MENU_GROUPS.map((g) => ({ label: g.label, menus: g.keys.flatMap((k) => menus.filter((m) => m.key === k)) })),
-    { label: "Other", menus: menus.filter((m) => !known.has(m.key)) },
+    { label: "Added menus", menus: menus.filter((m) => added.has(m.key)) },
+    { label: "Other", menus: menus.filter((m) => !known.has(m.key) && !added.has(m.key)) },
   ]
     .map((g) => ({ label: g.label, items: g.menus.map((menu) => ({ menu, actions: visibleActions(menu) })).filter((x) => x.actions.length > 0) }))
     .filter((g) => g.items.length > 0);
 
-  const loading = results.some((r) => r.isLoading) || routes.isLoading;
-  const loadError = results.find((r) => r.error)?.error ?? routes.error;
+  const loading = results.some((r) => r.isLoading) || routes.isLoading || menuList.isLoading;
+  const loadError = results.find((r) => r.error)?.error ?? routes.error ?? menuList.error;
   const headCell = "border-b border-border bg-surface py-2 align-bottom font-normal lg:sticky lg:-top-8 lg:z-10";
   // Di HP tabelnya digeser ke samping; kolom menu ditahan di kiri supaya tetap tahu baris mana yang dicentang.
   const menuCell = "sticky left-0 z-[1] bg-surface text-left font-normal max-sm:border-r max-sm:border-border";
@@ -191,22 +210,39 @@ export function PermissionMatrix({ roles }: { roles: RoleDetail[] }) {
                       <Fragment key={menu.key}>
                         <tr className="border-t border-border">
                           <th scope="row" className={cn(menuCell, "px-4 py-2")}>
-                            <button
-                              type="button"
-                              aria-expanded={isOpen}
-                              onClick={() => setOpen((current) => ({ ...current, [menu.key]: !current[menu.key] }))}
-                              className="flex items-center gap-2 rounded-xs text-left focus-ring"
-                            >
-                              <Chevron className="size-4 shrink-0 text-ink-muted" aria-hidden />
-                              <span className="flex flex-wrap items-baseline gap-x-2">
-                                <span className="text-title-sm font-normal text-ink">{menu.name}</span>
-                                <span className="text-caption text-ink-muted">{routeCount ? plural(routeCount, "route") : "page only"}</span>
-                              </span>
-                            </button>
+                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                onClick={() => setOpen((current) => ({ ...current, [menu.key]: !current[menu.key] }))}
+                                className="flex items-center gap-2 rounded-xs text-left focus-ring"
+                              >
+                                <Chevron className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                                <span className="flex flex-wrap items-baseline gap-x-2">
+                                  <span className="text-title-sm font-normal text-ink">{menu.name}</span>
+                                  <span className="text-caption text-ink-muted">{routeCount ? plural(routeCount, "route") : "page only"}</span>
+                                </span>
+                              </button>
+                              {added.has(menu.key) && untouched(menu.key) ? (
+                                <span className="rounded-xs bg-brand-soft px-1.5 text-caption text-ink">New</span>
+                              ) : null}
+                              {added.has(menu.key) && canDeleteMenu ? (
+                                <button
+                                  type="button"
+                                  aria-label={`Delete menu ${menu.name}`}
+                                  onClick={() => setDeleting(menu)}
+                                  className="rounded-xs text-caption text-ink-muted underline hover:text-error focus-ring"
+                                >
+                                  Delete
+                                </button>
+                              ) : null}
+                            </span>
                           </th>
                           {roles.map((role) => (
                             <td key={role.role_id} className="px-1 py-2 text-center">
-                              {isOpen ? null : <Summary role={role} menuKey={menu.key} value={valueOf(role.role_id, menu.key)} />}
+                              {isOpen ? null : (
+                                <Summary role={role} menuKey={menu.key} offered={offered(menu.key)} value={valueOf(role.role_id, menu.key)} />
+                              )}
                             </td>
                           ))}
                         </tr>
@@ -216,7 +252,7 @@ export function PermissionMatrix({ roles }: { roles: RoleDetail[] }) {
                                 <th scope="row" className={cn(menuCell, "py-2 pr-3 pl-8 sm:pl-10")}>
                                   <span className="flex flex-wrap items-baseline gap-x-3">
                                     <span className="text-ink capitalize">{action.word}</span>
-                                    <span className="text-caption text-ink-muted">{ACTION_HINTS[`${menu.key}.${action.word}`]}</span>
+                                    <span className="text-caption text-ink-muted">{hintOf(menu.key, action.word)}</span>
                                   </span>
                                   <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
                                     {routesOf(menu.key, action.word).map((r) => (
@@ -300,16 +336,17 @@ export function PermissionMatrix({ roles }: { roles: RoleDetail[] }) {
         }}
       />
       <RoleFormDialog role={editing.role} open={editing.open} onOpenChange={(next) => setEditing((current) => ({ ...current, open: next }))} />
+      <DeleteMenuDialog menu={deleting} onClose={() => setDeleting(undefined)} onDeleted={forget} />
     </div>
   );
 }
 
 /** Ringkasan saat menu tertutup: huruf hak yang dimiliki role itu. */
-function Summary({ role, menuKey, value }: { role: RoleDetail; menuKey: string; value: RolePermissionInput }) {
+function Summary({ role, menuKey, offered, value }: { role: RoleDetail; menuKey: string; offered: typeof ACTIONS; value: RolePermissionInput }) {
   if (isBlocked(role, menuKey)) {
     return <span className="mx-auto flex size-4 rounded-xs bg-border" title={`Not available for ${roleLabel(role.role_name)}`} />;
   }
-  const held = ACTIONS.filter(({ key }) => menuHasAction(menuKey, key) && value[key]);
+  const held = offered.filter(({ key }) => value[key]);
   if (held.length === 0) return <span className="text-ink-muted">–</span>;
   return (
     <span className="inline-flex flex-wrap justify-center gap-0.5" title={held.map((a) => a.word).join(", ")}>
@@ -322,11 +359,3 @@ function Summary({ role, menuKey, value }: { role: RoleDetail; menuKey: string; 
   );
 }
 
-function RouteChip({ route }: { route: PermissionRoute }) {
-  return (
-    <code className="rounded-xs border border-border bg-surface px-1.5 text-caption break-all text-ink-secondary">
-      <b className={cn("mr-1 font-medium", METHOD_TONE[route.method] ?? "text-ink")}>{route.method}</b>
-      <span>{route.path}</span>
-    </code>
-  );
-}

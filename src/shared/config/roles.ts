@@ -5,6 +5,7 @@ import {
   FileText,
   FolderKanban,
   LayoutDashboard,
+  LayoutList,
   Lock,
   UserCog,
   Users,
@@ -97,15 +98,25 @@ export function navFor(role: string | undefined) {
   return NAV.filter((i) => i.roles.includes(role)).map((item) => relabelProjects(item, role));
 }
 
+/** Menu tambahan Super Admin: hanya mereka yang membawa halamannya sendiri (menu_url) di hak akses. */
+function addedItems(permissions: RoleMenuPermission[] | null | undefined): NavItem[] {
+  return (permissions ?? []).flatMap((p) =>
+    p.menu_url && p.can_read
+      ? [{ label: p.menu_name, to: p.menu_url, icon: LayoutList, roles: [], menuKey: p.menu_key, section: "operasi" as const }]
+      : [],
+  );
+}
+
 /**
  * Menu dari hak akses role yang sedang aktif (User.permissions dari login dan /auth/me), bukan dari nama role.
  * Menu tanpa `menuKey` (My Account) kelihatan untuk siapa pun.
  */
-export function navForPermissions(role: string | undefined, permissions: RoleMenuPermission[] | null | undefined) {
+export function navForPermissions(role: string | undefined, permissions: RoleMenuPermission[] | null | undefined): NavItem[] {
   if (!role) return [];
-  return NAV.filter((i) => !i.menuKey || hasPermission(permissions, i.menuKey, i.action ?? "can_read")).map((item) =>
+  const allowed = NAV.filter((i) => !i.menuKey || hasPermission(permissions, i.menuKey, i.action ?? "can_read")).map((item) =>
     relabelProjects(item, role),
   );
+  return [...allowed.filter((i) => i.section === "operasi"), ...addedItems(permissions), ...allowed.filter((i) => i.section === "akun")];
 }
 
 /** Halaman pertama yang boleh dibuka role ini; dipakai kalau Dashboard-nya dimatikan. */

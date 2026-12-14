@@ -43,6 +43,26 @@ export const permissionRouteSchema = z.object({
 });
 export type PermissionRoute = z.infer<typeof permissionRouteSchema>;
 
+/** Menu beserta route-nya (GET /menus). `built_in` = bawaan aplikasi, tidak bisa diubah atau dihapus. */
+export const menuItemSchema = z.object({
+  menu_key: z.string(),
+  menu_name: z.string(),
+  menu_url: z.string().optional().nullable(),
+  built_in: z.boolean(),
+  routes: z.array(permissionRouteSchema),
+});
+export type MenuItem = z.infer<typeof menuItemSchema>;
+
+/** Endpoint server yang belum punya menu (GET /server-routes). */
+export const serverRouteSchema = z.object({ method: z.string(), path: z.string() });
+export type ServerRoute = z.infer<typeof serverRouteSchema>;
+
+export type CreateMenuInput = {
+  name: string;
+  url?: string;
+  routes: { method: string; path: string; action: string }[];
+};
+
 export type CreateRoleInput = {
   role_name: string;
   description?: string;

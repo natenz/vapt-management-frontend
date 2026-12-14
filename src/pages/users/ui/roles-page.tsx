@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useAccess } from "@/entities/session";
 import { listRoles } from "@/entities/user";
-import { PermissionMatrix, RoleFormDialog } from "@/features/manage-roles";
+import { MenuFormDialog, PermissionMatrix, RoleFormDialog } from "@/features/manage-roles";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -13,6 +13,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 export function RolesPage() {
   const { data, isLoading, error } = useQuery({ queryKey: ["roles"], queryFn: listRoles });
   const [createOpen, setCreateOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const roles = data ?? [];
   const canCreate = useAccess().can("roles", "can_create");
 
@@ -23,9 +24,14 @@ export function RolesPage() {
         description="Tick which roles can use each action. Changes apply on the next request."
         action={
           canCreate ? (
-            <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
-              New role
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" leadingIcon={<Plus />} onClick={() => setMenuOpen(true)}>
+                Add menu
+              </Button>
+              <Button variant="solid" leadingIcon={<Plus />} onClick={() => setCreateOpen(true)}>
+                New role
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -38,6 +44,7 @@ export function RolesPage() {
       {roles.length > 0 ? <PermissionMatrix roles={roles} /> : null}
 
       <RoleFormDialog roles={roles} open={createOpen} onOpenChange={setCreateOpen} />
+      <MenuFormDialog open={menuOpen} onOpenChange={setMenuOpen} />
     </div>
   );
 }

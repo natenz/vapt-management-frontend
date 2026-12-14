@@ -98,3 +98,23 @@ describe("homePath: halaman pertama yang boleh dibuka", () => {
     expect(homePath("tech_lead", [])).toBe("/account");
   });
 });
+
+describe("navForPermissions: menu tambahan Super Admin", () => {
+  const added = (can_read: boolean, menu_url?: string): RoleMenuPermission => ({
+    ...perm("custom_audit_log", can_read),
+    menu_name: "Audit Log",
+    menu_url,
+  });
+
+  it("masuk sidebar sebelum menu akun kalau role boleh melihat dan menunya punya halaman", () => {
+    const items = navForPermissions("tech_lead", [perm("dashboard", true), added(true, "/audit-log")]);
+    expect(items.map((i) => i.label)).toEqual(["Dashboard", "Audit Log", "My Account"]);
+    expect(items[1]).toMatchObject({ to: "/audit-log", section: "operasi", menuKey: "custom_audit_log" });
+  });
+
+  it("tanpa centang read atau tanpa halaman tidak tampil", () => {
+    const labelsOf = (permission: RoleMenuPermission) => navForPermissions("tech_lead", [permission]).map((i) => i.label);
+    expect(labelsOf(added(false, "/audit-log"))).toEqual(["My Account"]);
+    expect(labelsOf(added(true))).toEqual(["My Account"]);
+  });
+});

@@ -52,6 +52,8 @@ const profileSchema = z.object({
 export const roleMenuPermissionSchema = z.object({
   menu_key: z.string(),
   menu_name: z.string(),
+  /** Halaman menu tambahan Super Admin; menu bawaan tidak membawanya karena sidebar-nya sudah ada di sini. */
+  menu_url: z.string().optional(),
   can_read: z.boolean(),
   can_create: z.boolean(),
   can_update: z.boolean(),

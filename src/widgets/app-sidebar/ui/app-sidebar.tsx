@@ -69,7 +69,7 @@ export function AppSidebar() {
               {section.items.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <li key={item.label}>
+                  <li key={item.menuKey ?? item.to}>
                     <NavLink
                       to={item.to}
                       end={item.to === "/dashboard" || item.to === "/projects"}

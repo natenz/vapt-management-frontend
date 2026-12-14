@@ -5,6 +5,9 @@ import {
   userSchema,
   roleDetailSchema,
   permissionRouteSchema,
+  menuItemSchema,
+  serverRouteSchema,
+  type CreateMenuInput,
   type CreateRoleInput,
   type CreateUserInput,
   type RolePermissionInput,
@@ -52,3 +55,14 @@ export const deleteRole = async (roleId: number) =>
 /** Menetapkan hak pada menu yang dikirim; menu yang tidak dikirim tetap. */
 export const setRolePermissions = async (roleId: number, permissions: RolePermissionInput[]) =>
   (await apiRequest(`/roles/${roleId}/permissions`, { method: "PUT", body: { permissions } }, z.array(roleMenuPermissionSchema))).data;
+
+export const listMenus = async () => (await apiRequest("/menus", { method: "GET" }, z.array(menuItemSchema))).data;
+
+export const listServerRoutes = async () =>
+  (await apiRequest("/server-routes", { method: "GET" }, z.array(serverRouteSchema))).data;
+
+export const createMenu = async (body: CreateMenuInput) =>
+  (await apiRequest("/menus", { method: "POST", body }, menuItemSchema)).data;
+
+export const deleteMenu = async (menuKey: string) =>
+  (await apiRequest(`/menus/${menuKey}`, { method: "DELETE" }, z.unknown().optional())).data;

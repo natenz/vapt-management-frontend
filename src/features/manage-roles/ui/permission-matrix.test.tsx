@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
   setRolePermissions: vi.fn(),
   updateRole: vi.fn(),
   deleteRole: vi.fn(),
+  listMenus: vi.fn(),
+  deleteMenu: vi.fn(),
 }));
 vi.mock("@/entities/user", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/entities/user")>()), ...api }));
 
@@ -57,6 +59,8 @@ beforeEach(() => {
   api.setRolePermissions.mockReset().mockResolvedValue([]);
   api.updateRole.mockReset().mockResolvedValue(auditor);
   api.deleteRole.mockReset().mockResolvedValue(undefined);
+  api.listMenus.mockReset().mockResolvedValue([]);
+  api.deleteMenu.mockReset().mockResolvedValue(undefined);
   useSession.setState({ token: "t", user: sessionUserFor("super_admin") });
 });
 
@@ -195,5 +199,83 @@ describe("PermissionMatrix: detail role lewat tombol di kolomnya", () => {
     const dialog = await screen.findByRole("dialog", { name: "Auditor" });
     expect(within(dialog).getByRole("button", { name: "Delete role" })).toBeDisabled();
     expect(within(dialog).getByText("2 users still have this role.")).toBeInTheDocument();
+  });
+});
+
+describe("PermissionMatrix: menu tambahan", () => {
+  const exportRoute = { method: "GET", path: "/audit-logs/export", menu_key: "custom_audit_log", action: "print" };
+  const audit = { menu_key: "custom_audit_log", menu_name: "Audit Log", menu_url: "/audit-log", built_in: false, routes: [exportRoute] };
+  const give = (techLeadLetters = "") =>
+    api.getRolePermissions.mockImplementation(async (id: number) => [
+      ...permissions[id]!,
+      rights("custom_audit_log", "Audit Log", id === 2 ? techLeadLetters : ""),
+    ]);
+
+  beforeEach(() => {
+    give();
+    api.listMenus.mockResolvedValue([audit]);
+    api.listPermissionRoutes.mockResolvedValue([...routes, exportRoute]);
+  });
+
+  const ready = async () => {
+    const person = await show();
+    await screen.findByText("Added menus");
+    return person;
+  };
+
+  it("punya kelompok sendiri, dengan aksi yang route-nya ada ditambah read untuk halamannya", async () => {
+    const person = await ready();
+    await person.click(menu("Audit Log"));
+    expect(box("Audit Log read for Tech Lead")).toBeEnabled();
+    expect(box("Audit Log print for Tech Lead")).toBeEnabled();
+    expect(box("Audit Log print for Superadmin")).toBeDisabled();
+    expect(screen.queryByRole("checkbox", { name: /Audit Log create/ })).not.toBeInTheDocument();
+  });
+
+  it("tanpa halaman, read tidak ditawarkan karena tidak berpengaruh", async () => {
+    api.listMenus.mockResolvedValue([{ ...audit, menu_url: "" }]);
+    const person = await ready();
+    await person.click(menu("Audit Log"));
+    expect(box("Audit Log print for Tech Lead")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Audit Log read/ })).not.toBeInTheDocument();
+  });
+
+  it("bertanda New selama belum ada role yang diberi hak", async () => {
+    await ready();
+    expect(screen.getByText("New")).toBeInTheDocument();
+  });
+
+  it("tanda New hilang sesudah ada role yang diberi hak", async () => {
+    give("P");
+    await ready();
+    expect(screen.queryByText("New")).not.toBeInTheDocument();
+  });
+
+  it("Delete minta konfirmasi dulu, lalu menghapus di server dan membuang centang yang belum disimpan", async () => {
+    const person = await ready();
+    await person.click(menu("Audit Log"));
+    await person.click(box("Audit Log print for Tech Lead"));
+    expect(screen.getByText("1 unsaved change")).toBeInTheDocument();
+
+    await person.click(screen.getByRole("button", { name: "Delete menu Audit Log" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Audit Log?" });
+    expect(api.deleteMenu).not.toHaveBeenCalled();
+    await person.click(within(dialog).getByRole("button", { name: "Yes, delete menu" }));
+
+    await waitFor(() => expect(api.deleteMenu).toHaveBeenCalledWith("custom_audit_log"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument();
+  });
+
+  it("hanya menu tambahan yang punya Delete, dan hanya dengan hak hapus", async () => {
+    await ready();
+    expect(screen.getByRole("button", { name: "Delete menu Audit Log" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete menu Catalog" })).not.toBeInTheDocument();
+  });
+
+  it("tanpa hak hapus tidak ada tombol Delete menu", async () => {
+    useSession.setState({ user: withoutRights(sessionUserFor("super_admin"), "roles", "can_delete") });
+    await ready();
+    expect(screen.queryByRole("button", { name: /Delete menu/ })).not.toBeInTheDocument();
   });
 });
