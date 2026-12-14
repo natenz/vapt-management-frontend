@@ -21,12 +21,12 @@
       },
       {
         "name": "sev-critical",
-        "value": "{red-800}",
+        "value": "#920000",
         "usage": "Identitas severity Critical: warna seri chart dan ground badge. Satu-satunya badge solid di sistem - meminjam pola 'emphasis by fill' StatTile. Sengaja BUKAN brand (red-600), karena spec mengunci brand untuk action dan wayfinding."
       },
       {
         "name": "sev-critical-bg",
-        "value": "{red-800}",
+        "value": "#920000",
         "usage": "Ground badge Critical (solid)."
       },
       {
@@ -36,7 +36,7 @@
       },
       {
         "name": "sev-critical-border",
-        "value": "{red-800}",
+        "value": "#920000",
         "usage": "Border Critical, sewarna ground."
       },
       {
@@ -46,13 +46,13 @@
       },
       {
         "name": "sev-critical-hover",
-        "value": "#5f0d12",
+        "value": "#6f0000",
         "usage": "Blok Critical yang bisa diklik, saat hover."
       },
       {
         "name": "sev-high",
-        "value": "#cc3931",
-        "usage": "Identitas severity High: blok penuh dan seri chart. Merah dari palet referensi user (14 Des 2026)."
+        "value": "#ee0000",
+        "usage": "Identitas severity High: blok penuh dan seri chart. Palet final dari template report (14 Des 2026)."
       },
       {
         "name": "sev-high-bg",
@@ -76,13 +76,13 @@
       },
       {
         "name": "sev-high-hover",
-        "value": "#9a1f18",
+        "value": "#c40000",
         "usage": "Blok High yang bisa diklik, saat hover."
       },
       {
         "name": "sev-medium",
-        "value": "#e8660c",
-        "usage": "Identitas severity Medium: blok penuh dan seri chart. Oranye, di antara amber Low dan merah High."
+        "value": "#ffc000",
+        "usage": "Identitas severity Medium: blok penuh dan seri chart. Jingga keemasan, di antara kuning Low dan merah High."
       },
       {
         "name": "sev-medium-bg",
@@ -101,18 +101,18 @@
       },
       {
         "name": "sev-medium-on",
-        "value": "#0b0b0c",
+        "value": "#000000",
         "usage": "Teks di atas blok penuh Medium."
       },
       {
         "name": "sev-medium-hover",
-        "value": "#cf5a08",
+        "value": "#e0a900",
         "usage": "Blok Medium yang bisa diklik, saat hover."
       },
       {
         "name": "sev-low",
-        "value": "#ffab00",
-        "usage": "Identitas severity Low: blok penuh dan seri chart. Amber dari palet referensi user."
+        "value": "#ffff00",
+        "usage": "Identitas severity Low: blok penuh dan seri chart. Kuning, palet final dari template report."
       },
       {
         "name": "sev-low-bg",
@@ -131,18 +131,18 @@
       },
       {
         "name": "sev-low-on",
-        "value": "#0b0b0c",
+        "value": "#000000",
         "usage": "Teks di atas blok penuh Low."
       },
       {
         "name": "sev-low-hover",
-        "value": "#e69900",
+        "value": "#e6e600",
         "usage": "Blok Low yang bisa diklik, saat hover."
       },
       {
         "name": "sev-info",
-        "value": "#0072da",
-        "usage": "Identitas severity Informational: blok penuh dan seri chart. Biru dari palet referensi user."
+        "value": "#d0cece",
+        "usage": "Identitas severity Informational: blok penuh dan seri chart. Abu muda, palet final dari template report."
       },
       {
         "name": "sev-info-bg",
@@ -161,12 +161,12 @@
       },
       {
         "name": "sev-info-on",
-        "value": "#ffffff",
+        "value": "#000000",
         "usage": "Teks di atas blok penuh Informational."
       },
       {
         "name": "sev-info-hover",
-        "value": "#0e5cba",
+        "value": "#bbb8b8",
         "usage": "Blok Informational yang bisa diklik, saat hover."
       },
       {

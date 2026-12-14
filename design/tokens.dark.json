@@ -9,7 +9,7 @@
     "surface-inverse TIDAK dibalik jadi terang. Ia mempertahankan identitasnya sebagai ground gelap yang terangkat, hanya dinaikkan satu langkah (#2a2a2e) supaya tetap terbaca di atas kartu gelap. Konsekuensinya StatTile tetap tile gelap di kedua tema dan ink-inverse tetap putih - nol cabang kode di komponen.",
     "Tangga elevation dark: bg #0e0e10 < surface #17171a < surface-subtle #202024 < surface-inverse #2a2a2e < surface-inverse-raised #3f3f44. Monoton, jadi 'lebih terang = lebih terangkat' berlaku konsisten.",
     "brand di tema gelap memakai red-400, bukan red-600. red-600 hanya mencapai ~3.9:1 di atas ground gelap dan gagal AA sebagai teks. surface-brand di tema gelap memakai crimson #991b1b (red-800) yang teduh dan bebas silau di atas ground gelap, dengan kontras teks on-brand putih 8.32:1 (WCAG AAA).",
-    "sev-critical naik dari red-800 ke red-700. red-800 di atas halaman gelap hanya ~1.8:1 sebagai bentuk, jadi badge solidnya hilang. red-700 tetap berbeda jelas dari brand (red-400) sehingga aturan 'merah = aksi' tidak tertabrak."
+    "Warna severity sama dengan tema terang: palet final dari template report (14 Des 2026). Critical (#920000) memang redup di halaman gelap (sekitar 2:1 sebagai bentuk); teksnya tetap terbaca."
   ],
 
   "color": {
@@ -62,26 +62,26 @@
       { "name": "viz-5", "value": "{red-700}", "usage": "Seri tambahan." },
       { "name": "viz-grid", "value": "#26262a", "usage": "Gridline horizontal." },
 
-      { "name": "sev-critical", "value": "{red-700}", "usage": "Naik dari red-800: red-800 nyaris hilang sebagai bentuk di atas halaman gelap." },
-      { "name": "sev-critical-bg", "value": "{red-700}", "usage": "Ground badge Critical (solid)." },
-      { "name": "sev-critical-border", "value": "{red-700}", "usage": "Border Critical, sewarna ground." },
+      { "name": "sev-critical", "value": "#920000", "usage": "Sama dengan tema terang (palet report)." },
+      { "name": "sev-critical-bg", "value": "#920000", "usage": "Ground badge Critical (solid)." },
+      { "name": "sev-critical-border", "value": "#920000", "usage": "Border Critical, sewarna ground." },
 
-      { "name": "sev-high", "value": "#cc3931", "usage": "Identitas High, sama di kedua tema." },
+      { "name": "sev-high", "value": "#ee0000", "usage": "Identitas High, sama di kedua tema." },
       { "name": "sev-high-bg", "value": "#381d1e", "usage": "Ground badge High." },
       { "name": "sev-high-fg", "value": "#d96c67", "usage": "Teks dan ikon High." },
       { "name": "sev-high-border", "value": "#682624", "usage": "Border badge High." },
 
-      { "name": "sev-medium", "value": "#e8660c", "usage": "Identitas Medium, sama di kedua tema." },
+      { "name": "sev-medium", "value": "#ffc000", "usage": "Identitas Medium, sama di kedua tema." },
       { "name": "sev-medium-bg", "value": "#3d2517", "usage": "Ground badge Medium." },
       { "name": "sev-medium-fg", "value": "#ea711d", "usage": "Teks dan ikon Medium." },
       { "name": "sev-medium-border", "value": "#753b14", "usage": "Border badge Medium." },
 
-      { "name": "sev-low", "value": "#ffab00", "usage": "Identitas Low, sama di kedua tema." },
+      { "name": "sev-low", "value": "#ffff00", "usage": "Identitas Low, sama di kedua tema." },
       { "name": "sev-low-bg", "value": "#413215", "usage": "Ground badge Low." },
       { "name": "sev-low-fg", "value": "#ffab00", "usage": "Teks dan ikon Low." },
       { "name": "sev-low-border", "value": "#7f5a0e", "usage": "Border badge Low." },
 
-      { "name": "sev-info", "value": "#0072da", "usage": "Identitas Informational, sama di kedua tema." },
+      { "name": "sev-info", "value": "#d0cece", "usage": "Identitas Informational, sama di kedua tema." },
       { "name": "sev-info-bg", "value": "#13273d", "usage": "Ground badge Informational." },
       { "name": "sev-info-fg", "value": "#3b92e3", "usage": "Teks dan ikon Informational." },
       { "name": "sev-info-border", "value": "#0d4070", "usage": "Border badge Informational." },

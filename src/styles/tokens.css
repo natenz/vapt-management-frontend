@@ -69,36 +69,36 @@
   --color-viz-grid: #ededf0;
   --color-surface-brand-hover: #b3141f; /* = {red-700} */ /* derived */
   --color-surface-brand-pressed: #7f1218; /* = {red-800} */ /* derived */
-  --color-sev-critical: #7f1218; /* = {red-800} */ /* derived */
-  --color-sev-critical-bg: #7f1218; /* = {red-800} */ /* derived */
+  --color-sev-critical: #920000; /* derived */
+  --color-sev-critical-bg: #920000; /* derived */
   --color-sev-critical-fg: #ffffff; /* = {ink-inverse} */ /* derived */
-  --color-sev-critical-border: #7f1218; /* = {red-800} */ /* derived */
+  --color-sev-critical-border: #920000; /* derived */
   --color-sev-critical-on: #ffffff; /* derived */
-  --color-sev-critical-hover: #5f0d12; /* derived */
-  --color-sev-high: #cc3931; /* derived */
+  --color-sev-critical-hover: #6f0000; /* derived */
+  --color-sev-high: #ee0000; /* derived */
   --color-sev-high-bg: #faebea; /* derived */
   --color-sev-high-fg: #c4372f; /* derived */
   --color-sev-high-border: #edbab7; /* derived */
   --color-sev-high-on: #ffffff; /* derived */
-  --color-sev-high-hover: #9a1f18; /* derived */
-  --color-sev-medium: #e8660c; /* derived */
+  --color-sev-high-hover: #c40000; /* derived */
+  --color-sev-medium: #ffc000; /* derived */
   --color-sev-medium-bg: #fdf0e7; /* derived */
   --color-sev-medium-fg: #b34f09; /* derived */
   --color-sev-medium-border: #f7c9aa; /* derived */
-  --color-sev-medium-on: #0b0b0c; /* derived */
-  --color-sev-medium-hover: #cf5a08; /* derived */
-  --color-sev-low: #ffab00; /* derived */
+  --color-sev-medium-on: #000000; /* derived */
+  --color-sev-medium-hover: #e0a900; /* derived */
+  --color-sev-low: #ffff00; /* derived */
   --color-sev-low-bg: #fff7e6; /* derived */
   --color-sev-low-fg: #966500; /* derived */
   --color-sev-low-border: #ffe2a6; /* derived */
-  --color-sev-low-on: #0b0b0c; /* derived */
-  --color-sev-low-hover: #e69900; /* derived */
-  --color-sev-info: #0072da; /* derived */
+  --color-sev-low-on: #000000; /* derived */
+  --color-sev-low-hover: #e6e600; /* derived */
+  --color-sev-info: #d0cece; /* derived */
   --color-sev-info-bg: #e6f1fb; /* derived */
   --color-sev-info-fg: #006bcd; /* derived */
   --color-sev-info-border: #a6cef2; /* derived */
-  --color-sev-info-on: #ffffff; /* derived */
-  --color-sev-info-hover: #0e5cba; /* derived */
+  --color-sev-info-on: #000000; /* derived */
+  --color-sev-info-hover: #bbb8b8; /* derived */
   --color-activity-project: #4f6bff; /* derived */
   --color-activity-project-bg: #eef2ff; /* derived */
   --color-activity-assessment: #6b5cc5; /* derived */
@@ -276,7 +276,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Warna - 81 token berubah, sisanya mewarisi tema terang */
+  /* Warna - 78 token berubah, sisanya mewarisi tema terang */
   --color-bg: #0e0e10;
   --color-bg-wash: #1a1214;
   --color-surface: #17171a;
@@ -318,9 +318,6 @@
   --color-viz-grid: #26262a;
   --color-surface-brand-hover: #b91c1c;
   --color-surface-brand-pressed: #7f1d1d;
-  --color-sev-critical: #b3141f; /* = {red-700} */
-  --color-sev-critical-bg: #b3141f; /* = {red-700} */
-  --color-sev-critical-border: #b3141f; /* = {red-700} */
   --color-sev-high-bg: #381d1e;
   --color-sev-high-fg: #d96c67;
   --color-sev-high-border: #682624;
@@ -371,7 +368,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    /* Warna - 81 token berubah, sisanya mewarisi tema terang */
+    /* Warna - 78 token berubah, sisanya mewarisi tema terang */
     --color-bg: #0e0e10;
     --color-bg-wash: #1a1214;
     --color-surface: #17171a;
@@ -413,9 +410,6 @@
     --color-viz-grid: #26262a;
     --color-surface-brand-hover: #b91c1c;
     --color-surface-brand-pressed: #7f1d1d;
-    --color-sev-critical: #b3141f; /* = {red-700} */
-    --color-sev-critical-bg: #b3141f; /* = {red-700} */
-    --color-sev-critical-border: #b3141f; /* = {red-700} */
     --color-sev-high-bg: #381d1e;
     --color-sev-high-fg: #d96c67;
     --color-sev-high-border: #682624;

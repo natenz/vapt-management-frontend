@@ -520,21 +520,21 @@ export const tokens = {
     },
     {
       "name": "sev-critical",
-      "value": "#7f1218",
-      "dark": "#b3141f",
-      "alias": "red-800",
+      "value": "#920000",
+      "dark": "#920000",
+      "alias": null,
       "usage": "Identitas severity Critical: warna seri chart dan ground badge. Satu-satunya badge solid di sistem - meminjam pola 'emphasis by fill' StatTile. Sengaja BUKAN brand (red-600), karena spec mengunci brand untuk action dan wayfinding.",
       "derived": true,
-      "changedInDark": true
+      "changedInDark": false
     },
     {
       "name": "sev-critical-bg",
-      "value": "#7f1218",
-      "dark": "#b3141f",
-      "alias": "red-800",
+      "value": "#920000",
+      "dark": "#920000",
+      "alias": null,
       "usage": "Ground badge Critical (solid).",
       "derived": true,
-      "changedInDark": true
+      "changedInDark": false
     },
     {
       "name": "sev-critical-fg",
@@ -547,12 +547,12 @@ export const tokens = {
     },
     {
       "name": "sev-critical-border",
-      "value": "#7f1218",
-      "dark": "#b3141f",
-      "alias": "red-800",
+      "value": "#920000",
+      "dark": "#920000",
+      "alias": null,
       "usage": "Border Critical, sewarna ground.",
       "derived": true,
-      "changedInDark": true
+      "changedInDark": false
     },
     {
       "name": "sev-critical-on",
@@ -565,8 +565,8 @@ export const tokens = {
     },
     {
       "name": "sev-critical-hover",
-      "value": "#5f0d12",
-      "dark": "#5f0d12",
+      "value": "#6f0000",
+      "dark": "#6f0000",
       "alias": null,
       "usage": "Blok Critical yang bisa diklik, saat hover.",
       "derived": true,
@@ -574,10 +574,10 @@ export const tokens = {
     },
     {
       "name": "sev-high",
-      "value": "#cc3931",
-      "dark": "#cc3931",
+      "value": "#ee0000",
+      "dark": "#ee0000",
       "alias": null,
-      "usage": "Identitas severity High: blok penuh dan seri chart. Merah dari palet referensi user (14 Des 2026).",
+      "usage": "Identitas severity High: blok penuh dan seri chart. Palet final dari template report (14 Des 2026).",
       "derived": true,
       "changedInDark": false
     },
@@ -619,8 +619,8 @@ export const tokens = {
     },
     {
       "name": "sev-high-hover",
-      "value": "#9a1f18",
-      "dark": "#9a1f18",
+      "value": "#c40000",
+      "dark": "#c40000",
       "alias": null,
       "usage": "Blok High yang bisa diklik, saat hover.",
       "derived": true,
@@ -628,10 +628,10 @@ export const tokens = {
     },
     {
       "name": "sev-medium",
-      "value": "#e8660c",
-      "dark": "#e8660c",
+      "value": "#ffc000",
+      "dark": "#ffc000",
       "alias": null,
-      "usage": "Identitas severity Medium: blok penuh dan seri chart. Oranye, di antara amber Low dan merah High.",
+      "usage": "Identitas severity Medium: blok penuh dan seri chart. Jingga keemasan, di antara kuning Low dan merah High.",
       "derived": true,
       "changedInDark": false
     },
@@ -664,8 +664,8 @@ export const tokens = {
     },
     {
       "name": "sev-medium-on",
-      "value": "#0b0b0c",
-      "dark": "#0b0b0c",
+      "value": "#000000",
+      "dark": "#000000",
       "alias": null,
       "usage": "Teks di atas blok penuh Medium.",
       "derived": true,
@@ -673,8 +673,8 @@ export const tokens = {
     },
     {
       "name": "sev-medium-hover",
-      "value": "#cf5a08",
-      "dark": "#cf5a08",
+      "value": "#e0a900",
+      "dark": "#e0a900",
       "alias": null,
       "usage": "Blok Medium yang bisa diklik, saat hover.",
       "derived": true,
@@ -682,10 +682,10 @@ export const tokens = {
     },
     {
       "name": "sev-low",
-      "value": "#ffab00",
-      "dark": "#ffab00",
+      "value": "#ffff00",
+      "dark": "#ffff00",
       "alias": null,
-      "usage": "Identitas severity Low: blok penuh dan seri chart. Amber dari palet referensi user.",
+      "usage": "Identitas severity Low: blok penuh dan seri chart. Kuning, palet final dari template report.",
       "derived": true,
       "changedInDark": false
     },
@@ -718,8 +718,8 @@ export const tokens = {
     },
     {
       "name": "sev-low-on",
-      "value": "#0b0b0c",
-      "dark": "#0b0b0c",
+      "value": "#000000",
+      "dark": "#000000",
       "alias": null,
       "usage": "Teks di atas blok penuh Low.",
       "derived": true,
@@ -727,8 +727,8 @@ export const tokens = {
     },
     {
       "name": "sev-low-hover",
-      "value": "#e69900",
-      "dark": "#e69900",
+      "value": "#e6e600",
+      "dark": "#e6e600",
       "alias": null,
       "usage": "Blok Low yang bisa diklik, saat hover.",
       "derived": true,
@@ -736,10 +736,10 @@ export const tokens = {
     },
     {
       "name": "sev-info",
-      "value": "#0072da",
-      "dark": "#0072da",
+      "value": "#d0cece",
+      "dark": "#d0cece",
       "alias": null,
-      "usage": "Identitas severity Informational: blok penuh dan seri chart. Biru dari palet referensi user.",
+      "usage": "Identitas severity Informational: blok penuh dan seri chart. Abu muda, palet final dari template report.",
       "derived": true,
       "changedInDark": false
     },
@@ -772,8 +772,8 @@ export const tokens = {
     },
     {
       "name": "sev-info-on",
-      "value": "#ffffff",
-      "dark": "#ffffff",
+      "value": "#000000",
+      "dark": "#000000",
       "alias": null,
       "usage": "Teks di atas blok penuh Informational.",
       "derived": true,
@@ -781,8 +781,8 @@ export const tokens = {
     },
     {
       "name": "sev-info-hover",
-      "value": "#0e5cba",
-      "dark": "#0e5cba",
+      "value": "#bbb8b8",
+      "dark": "#bbb8b8",
       "alias": null,
       "usage": "Blok Informational yang bisa diklik, saat hover.",
       "derived": true,
