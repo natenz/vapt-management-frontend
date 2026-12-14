@@ -112,6 +112,14 @@ describe("role buatan Super Admin", () => {
     }
   });
 
+  it("mengubah dan melepas penugasan punya centang sendiri di Schedule", () => {
+    const adder = projectAccess(project("Scoping", 9), rights({ schedule: ["read", "create"] }, "all"), ME);
+    expect([adder.canAssign, adder.canReschedule, adder.canUnassign]).toEqual([true, false, false]);
+    const full = projectAccess(project("Scoping", 9), rights({ schedule: ["read", "create", "update", "delete"] }, "all"), ME);
+    expect([full.canReschedule, full.canUnassign]).toEqual([true, true]);
+    expect(projectAccess(project("Done", 9), rights({ schedule: ["update", "delete"] }, "all"), ME).canUnassign).toBe(false);
+  });
+
   it("tahap dipindah oleh siapa pun yang dicentang Move project stages", () => {
     const mover = rights({ projects: ["read"], project_stages: ["update"] }, "all");
     expect(canAdvanceStatus(project("Assessment", 9), mover, ME)).toBe(true);

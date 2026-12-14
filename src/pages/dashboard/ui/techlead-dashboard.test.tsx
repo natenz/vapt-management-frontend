@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogVulna } from "@/entities/catalog";
 import type { Exposure } from "@/entities/finding";
 import type { Project, ProjectDetail, ResourceLoad } from "@/entities/project";
-import type { User } from "@/entities/user";
+import { useSession } from "@/entities/session";
+import { sessionUserFor } from "@/shared/testing/default-access";
 import { TechLeadDashboard } from "./techlead-dashboard";
 
 const mockProjects: Project[] = [
@@ -69,33 +70,6 @@ const mockProjects: Project[] = [
   },
 ];
 
-const mockUsers: User[] = [
-  {
-    sys_user_id: 201,
-    username: "pentester.budi",
-    email: "budi@telkom.co.id",
-    role_id: 4,
-    role: { role_id: 4, role_name: "pentester" },
-    profile: { user_id: 201, full_name: "Budi Santoso", department: "Cyber Security" },
-  },
-  {
-    sys_user_id: 202,
-    username: "pentester.citra",
-    email: "citra@telkom.co.id",
-    role_id: 4,
-    role: { role_id: 4, role_name: "pentester" },
-    profile: { user_id: 202, full_name: "Citra Lestari", department: "Cyber Security" },
-  },
-  {
-    sys_user_id: 203,
-    username: "pentester.dimas",
-    email: "dimas@telkom.co.id",
-    role_id: 4,
-    role: { role_id: 4, role_name: "pentester" },
-    profile: { user_id: 203, full_name: "Dimas Anggara", department: "Cyber Security" },
-  },
-];
-
 const mockLoadMap: Record<number, ResourceLoad> = {
   201: { mandays: 8, projects: [] },
   202: { mandays: 16, projects: [] },
@@ -146,7 +120,6 @@ const mockExposure: Exposure = {
 
 function renderDashboard(props: {
   projects?: Project[];
-  users?: User[];
   catalogQueue?: CatalogVulna[];
   loadMap?: Record<number, ResourceLoad>;
   isLoading?: boolean;
@@ -163,7 +136,6 @@ function renderDashboard(props: {
       <MemoryRouter>
         <TechLeadDashboard
           projects={props.projects ?? mockProjects}
-          users={props.users ?? mockUsers}
           catalogQueue={props.catalogQueue ?? mockCatalogQueue}
           loadMap={props.loadMap ?? mockLoadMap}
           isLoading={props.isLoading ?? false}
@@ -183,6 +155,7 @@ describe("TechLeadDashboard", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 19, 9));
+    useSession.setState({ user: sessionUserFor("tech_lead") });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -248,8 +221,9 @@ describe("TechLeadDashboard", () => {
     const risky = screen.getByRole("region", { name: "Riskiest Projects" });
     const links = within(risky).getAllByRole("link");
     expect(links[0]).toHaveTextContent("Web Portal SSO Telkom");
-    expect(links[0]).toHaveAttribute("href", "/projects/101/report");
-    expect(within(risky).getByText("Audit API Gateway Legacy")).toBeInTheDocument();
+    // Masih Assessment: report belum dibuka, jadi menuju temuannya. Yang sudah lewat Initial Report menuju report.
+    expect(links[0]).toHaveAttribute("href", "/projects/101/findings");
+    expect(within(risky).getByRole("link", { name: /Audit API Gateway Legacy/ })).toHaveAttribute("href", "/projects/103/report");
     expect(within(risky).getAllByText("Done").length).toBeGreaterThanOrEqual(1);
   });
 

@@ -23,7 +23,6 @@ import {
   type Project,
 } from "@/entities/project";
 import { useAccess, useSession } from "@/entities/session";
-import { listUsers } from "@/entities/user";
 import { ROLE_LABEL, isRole } from "@/shared/config/roles";
 import { cn } from "@/shared/lib/cn";
 import { fmtDate } from "@/shared/lib/format";
@@ -166,11 +165,6 @@ export function DashboardPage() {
   const isPm = role === "project_manager";
 
   // Data tambahan Tech Lead.
-  const users = useQuery({
-    queryKey: ["users", "all"],
-    queryFn: () => listUsers(),
-    enabled: isTechLead,
-  });
   const load = useQuery({
     queryKey: ["workload", "detail", currentMonth()],
     queryFn: () => getResourceLoad(currentMonth()),
@@ -269,10 +263,9 @@ export function DashboardPage() {
       ) : isTechLead ? (
         <TechLeadDashboard
           projects={projects.data?.data ?? []}
-          users={users.data ?? []}
           catalogQueue={pendingRows}
           loadMap={load.data ?? {}}
-          isLoading={projects.isLoading || users.isLoading || load.isLoading}
+          isLoading={projects.isLoading || load.isLoading}
           details={details.data ?? []}
           detailsLoading={details.isLoading}
           detailsError={details.error}

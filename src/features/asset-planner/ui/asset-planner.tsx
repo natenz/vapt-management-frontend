@@ -53,12 +53,18 @@ export function AssetPlanner({
   canAdd = true,
   canEdit = true,
   canDelete = true,
+  canReschedule = true,
+  canUnassign = true,
 }: {
   project: ProjectDetail;
   canAssign: boolean;
   canAdd?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
+  /** Ubah mandays dan jadwal penugasan yang sudah tersimpan. */
+  canReschedule?: boolean;
+  /** Lepas penugasan dan anggota tim yang sudah tersimpan. */
+  canUnassign?: boolean;
 }) {
   const qc = useQueryClient();
   const server = useMemo(() => fromServer(project), [project]);
@@ -477,6 +483,9 @@ export function AssetPlanner({
         initial={editing?.draft ?? null}
         isNew={editing?.isNew ?? true}
         canAssign={canAssign}
+        canEditAsset={canEdit}
+        canReschedule={canReschedule}
+        canUnassign={canUnassign}
         people={people}
         defaultRange={range}
         projectId={project.project_id}
@@ -520,14 +529,16 @@ export function AssetPlanner({
                   className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 text-body-sm text-ink"
                 >
                   <span>{twNameOf(uid)}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove Technical Writer ${twNameOf(uid)}`}
-                    className="rounded-sm p-0.5 text-ink-muted hover:text-ink focus-ring"
-                    onClick={() => setTwDraftIds((ids) => ids.filter((x) => x !== uid))}
-                  >
-                    <X className="size-3.5" />
-                  </button>
+                  {canUnassign || !baseTwIds.includes(uid) ? (
+                    <button
+                      type="button"
+                      aria-label={`Remove Technical Writer ${twNameOf(uid)}`}
+                      className="rounded-sm p-0.5 text-ink-muted hover:text-ink focus-ring"
+                      onClick={() => setTwDraftIds((ids) => ids.filter((x) => x !== uid))}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  ) : null}
                 </span>
               ))}
             </div>

@@ -62,7 +62,9 @@ const project = {
   ],
 } as unknown as ProjectDetail;
 
-async function mount(p = project, canAssign = true, rights: { canAdd?: boolean; canEdit?: boolean; canDelete?: boolean } = {}) {
+type Rights = { canAdd?: boolean; canEdit?: boolean; canDelete?: boolean; canReschedule?: boolean; canUnassign?: boolean };
+
+async function mount(p = project, canAssign = true, rights: Rights = {}) {
   const { AssetPlanner } = await import("./asset-planner");
   const ui = (proj: ProjectDetail) => (
     <QueryClientProvider client={client}>
@@ -366,6 +368,24 @@ describe("AssetPlanner ikut hak akses", () => {
     expect(await screen.findByRole("button", { name: "Edit asset Lama" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add asset" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete asset Lama" })).not.toBeInTheDocument();
+  });
+
+  it("tanpa hak update dan delete jadwal, penugasan tersimpan tidak bisa diubah atau dilepas, isi asset juga terkunci", async () => {
+    const assigned = {
+      ...saved,
+      mandays: [{ mandays_id: 31, asset_id: 1, pentester_id: 5, allocated_mandays: 5, start_date: "2026-11-16", end_date: "2026-12-11" }],
+    } as unknown as ProjectDetail;
+    await mount(assigned, true, { canEdit: false, canReschedule: false, canUnassign: false });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit asset Lama" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByLabelText("Asset name")).toBeDisabled();
+    expect(dialog.getByLabelText("Pentester mandays 1")).toBeDisabled();
+    expect(dialog.getByLabelText("Pentester start 1")).toBeDisabled();
+    expect(dialog.queryByRole("button", { name: "Remove pentester 1" })).not.toBeInTheDocument();
+    // Menambah orang baru tetap bisa, dan baris barunya boleh diubah serta dilepas lagi.
+    await userEvent.selectOptions(dialog.getByLabelText("Add pentester"), "7");
+    expect(dialog.getByLabelText("Pentester mandays 2")).toBeEnabled();
+    expect(dialog.getByRole("button", { name: "Remove pentester 2" })).toBeInTheDocument();
   });
 
   it("tanpa hak update asset dan tanpa hak assign, asset tersimpan tidak bisa dibuka untuk diubah", async () => {

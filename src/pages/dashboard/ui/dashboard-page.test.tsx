@@ -152,6 +152,13 @@ describe("DashboardPage", () => {
     expect(api.getExposure).toHaveBeenCalled();
   });
 
+  it("tech lead: dashboard tidak meminta daftar user, yang ditolak server tanpa hak mengubah proyek", async () => {
+    api.listUsers.mockClear();
+    await mount("tech_lead");
+    await screen.findByRole("region", { name: "Tech Lead Operations Summary" });
+    expect(api.listUsers).not.toHaveBeenCalled();
+  });
+
   it("tombol dan kartu tech lead mengikuti hak, bukan nama role", async () => {
     await mount("tech_lead");
     const off = withoutRights(withoutRights(useSession.getState().user!, "projects", "can_create"), "catalog", "can_read");

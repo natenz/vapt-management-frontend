@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { useSession } from "@/entities/session";
 import type { User } from "@/entities/user";
+import { sessionUserFor } from "@/shared/testing/default-access";
+import { withoutRights } from "@/shared/testing/without-rights";
 
 beforeAll(() => {
   Element.prototype.hasPointerCapture ??= () => false;
@@ -56,6 +59,27 @@ vi.mock("@/entities/project", async (importOriginal) => {
 });
 
 describe("ResourcesPage", () => {
+  beforeEach(() => {
+    useSession.setState({ user: sessionUserFor("tech_lead") });
+  });
+
+  it("tanpa hak Projects, daftar orang tetap tampil dan beban serta timeline disembunyikan dengan penjelasan", async () => {
+    useSession.setState({ user: withoutRights(sessionUserFor("tech_lead"), "projects", "can_read") });
+    const { ResourcesPage } = await import("./resources-page");
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/resources?tampilan=timeline"]}>
+          <ResourcesPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
+    expect(screen.getByText("Workload is hidden")).toBeInTheDocument();
+    expect(screen.queryByText("Mandays this month")).not.toBeInTheDocument();
+    expect(screen.queryByText("Active projects")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Workload Timeline" })).not.toBeInTheDocument();
+  });
+
   it("menampilkan pentester, writer, dan PM (bukan admin/TL) dengan beban dan proyek aktif dari BE", async () => {
     const { ResourcesPage } = await import("./resources-page");
     render(

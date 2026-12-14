@@ -38,6 +38,10 @@ export interface AssetDialogProps {
   initial: DraftAsset | null;
   isNew: boolean;
   canAssign: boolean;
+  /** Ubah isi asset yang sudah tersimpan; asset baru selalu bisa diisi. */
+  canEditAsset?: boolean;
+  canReschedule?: boolean;
+  canUnassign?: boolean;
   people: readonly PentesterPerson[];
   defaultRange: { start: string; end: string };
   /** Proyek pemilik asset; diisi supaya dialog bisa menampilkan peringatan bentrok jadwal dari BE. */
@@ -56,6 +60,9 @@ export function AssetDialog({
   initial,
   isNew,
   canAssign,
+  canEditAsset = true,
+  canReschedule = true,
+  canUnassign = true,
   people,
   defaultRange,
   projectId,
@@ -135,7 +142,7 @@ export function AssetDialog({
             </Alert>
           ) : null}
 
-          <div className="grid gap-3 sm:grid-cols-12">
+          <fieldset disabled={!isNew && !canEditAsset} className="grid min-w-0 gap-3 disabled:opacity-60 sm:grid-cols-12">
             <label className="flex flex-col gap-1 sm:col-span-6">
               <span className="text-caption text-ink-muted">Asset name</span>
               <Input
@@ -254,7 +261,7 @@ export function AssetDialog({
                 </label>
               </>
             )}
-          </div>
+          </fieldset>
 
           {canAssign ? (
             <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-subtle p-4">
@@ -314,6 +321,9 @@ export function AssetDialog({
                 const pName =
                   person?.name || (r.pentesterId ? `Pentester ${r.pentesterId}` : "Not selected");
                 const share = r.md.trim() !== "" ? num(r.md) : (alloc.shares[i] ?? 0);
+                // Penugasan tersimpan hanya bisa diubah atau dilepas dengan centangnya; baris baru bebas.
+                const saved = r.mandaysId != null;
+                const locked = saved && !canReschedule;
                 return (
                   <div
                     key={r.key}
@@ -324,6 +334,7 @@ export function AssetDialog({
                         <span className="text-caption font-medium text-ink">Pentester {i + 1}</span>
                         <select
                           aria-label={`Pentester ${i + 1} for ${a.name || "new asset"}`}
+                          disabled={locked}
                           className={sel}
                           value={r.pentesterId ?? ""}
                           onChange={(e) =>
@@ -349,6 +360,7 @@ export function AssetDialog({
                         <span className="text-caption text-ink-muted">Mandays</span>
                         <Input
                           aria-label={`Pentester mandays ${i + 1}`}
+                          disabled={locked}
                           type="number"
                           min={0.5}
                           step="0.5"
@@ -360,21 +372,23 @@ export function AssetDialog({
                         />
                       </label>
 
-                      <div className="flex flex-col justify-end pt-5">
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          className="size-9 shrink-0 text-ink-muted hover:text-error"
-                          aria-label={`Remove pentester ${i + 1}`}
-                          onClick={() =>
-                            patch({
-                              pentesters: a.pentesters.filter((x) => x.key !== r.key),
-                            })
-                          }
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
+                      {!saved || canUnassign ? (
+                        <div className="flex flex-col justify-end pt-5">
+                          <Button
+                            type="button"
+                            variant="quiet"
+                            className="size-9 shrink-0 text-ink-muted hover:text-error"
+                            aria-label={`Remove pentester ${i + 1}`}
+                            onClick={() =>
+                              patch({
+                                pentesters: a.pentesters.filter((x) => x.key !== r.key),
+                              })
+                            }
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
 
                     {/* Jadwal penugasan: default seluruh rentang proyek, bisa dipersempit. */}
@@ -383,6 +397,7 @@ export function AssetDialog({
                         <span className="text-caption text-ink-muted">Start</span>
                         <Input
                           aria-label={`Pentester start ${i + 1}`}
+                          disabled={locked}
                           type="date"
                           value={r.start}
                           min={defaultRange.start || undefined}
@@ -395,6 +410,7 @@ export function AssetDialog({
                         <span className="text-caption text-ink-muted">End</span>
                         <Input
                           aria-label={`Pentester end ${i + 1}`}
+                          disabled={locked}
                           type="date"
                           value={r.end}
                           min={defaultRange.start || undefined}

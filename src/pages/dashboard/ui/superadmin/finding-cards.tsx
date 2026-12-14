@@ -2,7 +2,8 @@ import { CheckCircle2, CircleDot, FolderKanban, ShieldAlert, Wrench } from "luci
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SEVERITY_SOLID } from "@/entities/finding";
-import { ProjectStatusBadge } from "@/entities/project";
+import { canOpenReport, ProjectStatusBadge } from "@/entities/project";
+import { useAccess } from "@/entities/session";
 import { cn } from "@/shared/lib/cn";
 import { StatusChip } from "@/shared/ui/badge";
 import { BentoCard } from "@/shared/ui/bento-grid";
@@ -184,6 +185,13 @@ export function RiskiestProjectsCard({
   isLoading: boolean;
   failed: number;
 }) {
+  const access = useAccess();
+  // Sebelum report dibuka, barisnya menuju temuan proyek itu.
+  const linkFor = ({ project }: RiskRow) => {
+    const base = `/projects/${project.project_id}`;
+    if (canOpenReport(access, project.status?.status_name ?? "Draft")) return `${base}/report`;
+    return access.can("findings") ? `${base}/findings` : base;
+  };
   return (
     <BentoCard
       colSpan={8}
@@ -223,7 +231,7 @@ export function RiskiestProjectsCard({
                 <TableRow key={r.project.project_id}>
                   <TableCell>
                     <Link
-                      to={`/projects/${r.project.project_id}/report`}
+                      to={linkFor(r)}
                       className="flex flex-col rounded-xs focus-ring hover:text-brand"
                     >
                       <span className="text-title-sm font-normal text-ink">{r.project.project_name}</span>

@@ -222,6 +222,18 @@ describe("ReportPage", () => {
 });
 
 describe("ReportsIndexPage", () => {
+  it("tanpa hak Projects menjelaskan sebabnya, bukan menampilkan galat server", async () => {
+    useSession.setState({ token: "token", user: withoutRights(sessionUserFor("project_manager", 1), "projects", "can_read") });
+    const { ReportsIndexPage } = await import("./reports-page");
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter><ReportsIndexPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("You do not have access to projects")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
   it("menampilkan judul Reports tanpa deskripsi untuk Project Manager", async () => {
     useSession.setState({
       token: "token",

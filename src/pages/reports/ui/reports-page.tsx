@@ -54,9 +54,12 @@ export function ReportsIndexPage() {
   const setPageSize = (next: number) =>
     setSearchParams((prev) => writePageSize(next, prev), { replace: true });
 
+  // Daftarnya dibuat dari proyek, jadi perlu centang Projects read.
+  const canProjects = access.can("projects");
   const { data, isLoading, error } = useQuery({
     queryKey: ["projects", "all"],
     queryFn: () => listProjects({ limit: 100 }),
+    enabled: canProjects,
   });
 
   const allRows = useMemo(
@@ -143,6 +146,16 @@ export function ReportsIndexPage() {
     ],
     [],
   );
+
+  if (!canProjects) {
+    return (
+      <EmptyState
+        icon={<FileText />}
+        title="You do not have access to projects"
+        description="Reports are listed per project. Ask your Super Admin if you need it."
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

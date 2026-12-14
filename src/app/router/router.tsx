@@ -14,6 +14,7 @@ import {
   ProjectLayout,
   ProjectScheduleTab,
   ProjectSummaryTab,
+  ProjectReportGate,
 } from "@/pages/project-detail";
 import { ProjectNewPage } from "@/pages/project-new";
 import { ProjectsPage } from "@/pages/projects";
@@ -95,7 +96,16 @@ export const routes: RouteObject[] = [
             ),
           },
           // Halaman report disusun di sini agar pages/project-detail tidak mengimpor pages/reports.
-          { path: "report", element: <ReportPage /> },
+          {
+            path: "report",
+            element: (
+              <RequireAuth menu="report">
+                <ProjectReportGate>
+                  <ReportPage />
+                </ProjectReportGate>
+              </RequireAuth>
+            ),
+          },
         ],
       },
       {

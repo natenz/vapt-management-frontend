@@ -13,6 +13,7 @@ import {
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { currentMonth, getResourceLoad, listActiveProjectDetails } from "@/entities/project";
+import { useAccess } from "@/entities/session";
 import { listUsers, RoleBadge, toUserProfileInfo, UserProfilePopover, type User } from "@/entities/user";
 import {
   ScheduleRangeControls,
@@ -165,7 +166,10 @@ export function ResourcesPage() {
   const setPageSize = (next: number) =>
     setSearchParams((prev) => writePageSize(next, prev), { replace: true });
 
-  const view = searchParams.get("tampilan") === "timeline" ? "timeline" : "table";
+  // Beban dan proyek aktif dihitung dari proyek, jadi perlu centang Projects read.
+  const canProjects = useAccess().can("projects");
+  const view = canProjects && searchParams.get("tampilan") === "timeline" ? "timeline" : "table";
+  const shownColumns = canProjects ? columns : columns.filter((c) => c.id !== "projects" && c.id !== "md");
   const setView = (next: "table" | "timeline") =>
     setSearchParams(
       (prev) => {
@@ -185,6 +189,7 @@ export function ResourcesPage() {
   const load = useQuery({
     queryKey: ["workload", "detail", filters.month],
     queryFn: () => getResourceLoad(filters.month),
+    enabled: canProjects,
   });
 
   const activeProjects = useQuery({
@@ -219,6 +224,9 @@ export function ResourcesPage() {
       />
       {users.error ? <Alert tone="error" title="Could not load people">{users.error.message}</Alert> : null}
       {load.error ? <Alert tone="warning" title="Mandays load cannot be calculated yet">{load.error.message}</Alert> : null}
+      {!canProjects ? (
+        <Alert tone="info" title="Workload is hidden">Mandays, active projects, and the timeline need the Projects read right.</Alert>
+      ) : null}
       <section className="grid gap-4 md:grid-cols-4" aria-label="Resource summary">
         <SummaryTile
           icon={<Bug />}
@@ -262,7 +270,7 @@ export function ResourcesPage() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <SegmentedTabsList aria-label="Resource view options" className="self-start">
             <SegmentedTabsTrigger value="table">Team List</SegmentedTabsTrigger>
-            <SegmentedTabsTrigger value="timeline">Workload Timeline</SegmentedTabsTrigger>
+            {canProjects ? <SegmentedTabsTrigger value="timeline">Workload Timeline</SegmentedTabsTrigger> : null}
           </SegmentedTabsList>
 
           {view === "timeline" ? (
@@ -285,7 +293,7 @@ export function ResourcesPage() {
           />
 
           <DataTable
-            columns={columns}
+            columns={shownColumns}
             data={filteredRows}
             noun="people"
             caption="Resource list"
@@ -294,7 +302,7 @@ export function ResourcesPage() {
             pageSizeOptions={PAGE_SIZE_OPTIONS}
             onPageSizeChange={setPageSize}
             getRowId={(r) => String(r.user.sys_user_id)}
-            initialSorting={[{ id: "md", desc: true }]}
+            initialSorting={canProjects ? [{ id: "md", desc: true }] : []}
             emptyState={
               isFiltered ? (
                 <EmptyState

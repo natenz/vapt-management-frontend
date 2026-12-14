@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useSession } from "@/entities/session";
 import type { RoleMenuPermission } from "@/shared/api/schemas";
 import { routes } from "@/app/router";
@@ -198,6 +198,11 @@ describe("Router Pages Smoke Tests", () => {
   });
 
   it("rute laporan tampil di dalam halaman proyek, satu judul saja", async () => {
+    // Report baru dibuka mulai tahap Initial Report.
+    mockProject.status.status_name = "Initial Report";
+    onTestFinished(() => {
+      mockProject.status.status_name = "Scoping";
+    });
     const router = createMemoryRouter(routes, { initialEntries: ["/projects/1/report"] });
     render(
       <QueryClientProvider client={queryClient}>

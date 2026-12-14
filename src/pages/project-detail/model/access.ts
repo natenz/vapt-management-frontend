@@ -6,7 +6,7 @@
  * Boleh tidaknya sesuatu ditentukan centang di Role Permissions, bukan nama role. Cakupan role hanya menentukan
  * proyek mana: yang berkecakupan PM (own_pm) hanya proyek yang dia pimpin, yang lain semua proyek yang bisa dia buka.
  */
-import { isReportReviewer, statusBetween, type ProjectDetail } from "@/entities/project";
+import { canOpenReport, type ProjectDetail } from "@/entities/project";
 import type { Access } from "@/shared/lib/access";
 import type { PermissionAction } from "@/shared/lib/permissions";
 
@@ -52,11 +52,13 @@ export function projectAccess(p: ProjectDetail, access: Access, sysUserId?: numb
   const teamOpen = mine && (asPm || current !== "Done");
   return {
     current,
-    canOpenReport: access.can("report") && (isReportReviewer(access) || statusBetween(current, "Initial Report", "Done")),
+    canOpenReport: canOpenReport(access, current),
     canEditAssets: assetsOpen && access.can("assets", "can_update"),
     canAddAssets: assetsOpen && access.can("assets", "can_create"),
     canDeleteAssets: assetsOpen && access.can("assets", "can_delete"),
     canAssign: teamOpen && access.can("schedule", "can_create"),
+    canReschedule: teamOpen && access.can("schedule", "can_update"),
+    canUnassign: teamOpen && access.can("schedule", "can_delete"),
     canEditSchedule: mine && current !== "Done" && access.can("schedule", "can_update"),
   };
 }

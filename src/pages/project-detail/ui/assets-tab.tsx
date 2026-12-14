@@ -34,12 +34,20 @@ export function ProjectAssetsTab() {
   if (!pData) return null;
 
   const p = pData;
-  const { canEditAssets, canAssign, canAddAssets, canDeleteAssets } = projectAccess(p, access, sysUserId);
+  const { canEditAssets, canAssign, canAddAssets, canDeleteAssets, canReschedule, canUnassign } = projectAccess(p, access, sysUserId);
 
   return (
     <div className="flex flex-col gap-6">
       {canEditAssets || canAddAssets || canDeleteAssets || canAssign ? (
-        <AssetPlanner project={p} canAssign={canAssign} canAdd={canAddAssets} canEdit={canEditAssets} canDelete={canDeleteAssets} />
+        <AssetPlanner
+          project={p}
+          canAssign={canAssign}
+          canAdd={canAddAssets}
+          canEdit={canEditAssets}
+          canDelete={canDeleteAssets}
+          canReschedule={canReschedule}
+          canUnassign={canUnassign}
+        />
       ) : null}
 
       <section aria-label="Asset">

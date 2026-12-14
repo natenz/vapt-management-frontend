@@ -9,6 +9,7 @@ import { routes } from "./router";
 vi.mock("@/pages/projects", () => ({ ProjectsPage: () => <p>halaman proyek</p> }));
 vi.mock("@/pages/dashboard", () => ({ DashboardPage: () => <p>halaman dashboard</p> }));
 vi.mock("@/pages/account", () => ({ AccountPage: () => <p>halaman akun</p> }));
+vi.mock("@/pages/reports", () => ({ ReportPage: () => <p>halaman report</p>, ReportsIndexPage: () => <p>daftar report</p> }));
 vi.mock("@/pages/project-detail", async () => {
   const { Outlet } = await import("react-router");
   return {
@@ -17,6 +18,7 @@ vi.mock("@/pages/project-detail", async () => {
     ProjectAssetsTab: () => <p>tab aset</p>,
     ProjectScheduleTab: () => <p>tab jadwal</p>,
     ProjectFindingsTab: () => <p>tab temuan</p>,
+    ProjectReportGate: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   };
 });
 vi.mock("@/app/layouts", async () => {
@@ -62,6 +64,7 @@ describe("rute ikut hak read", () => {
     ["assets", "tab aset"],
     ["schedule", "tab jadwal"],
     ["findings", "tab temuan"],
+    ["report", "halaman report"],
   ])("tab %s tidak bisa dibuka lewat alamat tanpa hak read", async (menu, text) => {
     mount(`/projects/7/${menu}`, [menu]);
     expect(await screen.findByText("You do not have access to this page")).toBeInTheDocument();

@@ -10,7 +10,6 @@ import { Link } from "react-router";
 import type { CatalogVulna } from "@/entities/catalog";
 import type { Exposure } from "@/entities/finding";
 import type { Project, ProjectDetail, ResourceLoad } from "@/entities/project";
-import type { User } from "@/entities/user";
 import { Alert } from "@/shared/ui/alert";
 import { BentoGrid } from "@/shared/ui/bento-grid";
 import { Button } from "@/shared/ui/button";
@@ -23,7 +22,6 @@ import { RunningProjectsCard } from "./techlead/running-projects-card";
 
 export interface TechLeadDashboardProps {
   projects: readonly Project[];
-  users?: readonly User[];
   catalogQueue: readonly CatalogVulna[];
   loadMap?: Readonly<Record<number, ResourceLoad>>;
   isLoading: boolean;
