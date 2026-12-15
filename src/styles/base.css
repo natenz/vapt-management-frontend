@@ -25,6 +25,26 @@
   }
 
   /*
+   * Tailwind v4 memberi tombol kursor panah. Kontrol yang bisa diklik memakai tangan (pointer) supaya
+   * jelas bisa ditekan; yang nonaktif memakai tanda dilarang. Ada di layer base, jadi utility seperti
+   * `cursor-default` di komponen tertentu tetap menang.
+   */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="menuitemcheckbox"]:not([aria-disabled="true"]),
+  [role="menuitemradio"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /*
    * Spec Iconography: outline icons, 24px canvas, 1.5px stroke, round caps
    * dan joins. lucide-react default-nya 2px, jadi diturunkan di sini supaya
    * tidak perlu diingat di setiap pemakaian.
