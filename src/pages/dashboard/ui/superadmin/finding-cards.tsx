@@ -39,11 +39,12 @@ const STATUS_META: Record<
  * nama severity ada di judul kolom, jadi artinya tidak bergantung pada warna saja.
  */
 const RISK_COLUMNS = [
-  { key: "critical", label: "Critical", solid: SEVERITY_SOLID.critical },
-  { key: "high", label: "High", solid: SEVERITY_SOLID.high },
-  { key: "medium", label: "Medium", solid: SEVERITY_SOLID.medium },
-  { key: "low", label: "Low", solid: SEVERITY_SOLID.low },
+  // Dari yang paling ringan ke Critical (permintaan PM, 15 Des); urutan barisnya tetap yang paling parah dulu.
   { key: "informational", label: "Info", solid: SEVERITY_SOLID.info },
+  { key: "low", label: "Low", solid: SEVERITY_SOLID.low },
+  { key: "medium", label: "Medium", solid: SEVERITY_SOLID.medium },
+  { key: "high", label: "High", solid: SEVERITY_SOLID.high },
+  { key: "critical", label: "Critical", solid: SEVERITY_SOLID.critical },
 ] as const;
 
 /** Judul kolom angka disamakan dengan ColumnLabel (huruf biasa), sekaligus hemat lebar. */

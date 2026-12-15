@@ -231,16 +231,16 @@ describe("TechLeadDashboard", () => {
     renderDashboard();
     const risky = screen.getByRole("region", { name: "Priority Projects" });
     expect(within(risky).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
-      "Project", "Stage", "Critical", "High", "Medium", "Low", "Info", "Open",
+      "Project", "Stage", "Info", "Low", "Medium", "High", "Critical", "Open",
     ]);
     const row = within(risky).getByText("Web Portal SSO Telkom").closest("tr") as HTMLElement;
     const cells = within(row).getAllByRole("cell").slice(2);
-    expect(cells.map((td) => td.textContent)).toEqual(["1", "2", "1", "0", "0", "4"]);
-    expect(cells[0]!.firstElementChild).toHaveClass("bg-sev-critical", "text-sev-critical-on");
-    expect(cells[1]!.firstElementChild).toHaveClass("bg-sev-high", "text-sev-high-on");
+    expect(cells.map((td) => td.textContent)).toEqual(["0", "0", "1", "2", "1", "4"]);
+    expect(cells[4]!.firstElementChild).toHaveClass("bg-sev-critical", "text-sev-critical-on");
+    expect(cells[3]!.firstElementChild).toHaveClass("bg-sev-high", "text-sev-high-on");
     expect(cells[2]!.firstElementChild).toHaveClass("bg-sev-medium", "text-sev-medium-on");
-    expect(cells[3]!.firstElementChild).toHaveClass("text-ink-muted");
-    expect(cells[3]!.firstElementChild).not.toHaveClass("bg-sev-low");
+    expect(cells[1]!.firstElementChild).toHaveClass("text-ink-muted");
+    expect(cells[1]!.firstElementChild).not.toHaveClass("bg-sev-low");
   });
 
   it("memberi tahu bila exposure gagal dimuat", () => {
