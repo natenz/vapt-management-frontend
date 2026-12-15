@@ -36,7 +36,6 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
 import { allowedFindingStatuses, EDITABLE_STATUSES } from "../model/statuses";
 import { EditFindingForm } from "./edit-finding-form";
-import { EvidenceManager } from "./evidence-manager";
 import { NoteEditor, StatusSelect } from "./finding-status";
 
 // `from` menentukan ke mana sunting dan catatan kembali: ke detail, atau modalnya ditutup.
@@ -324,7 +323,7 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
               {view.name === "add" ? <CreateFindingForm project={project} onSuccess={close} onCancel={close} /> : null}
 
               {view.name === "edit" && selected ? (
-                <EditFindingForm key={selected.vulna_id} f={selected} asset={assetOf(selected)} projectStatus={projectStatus} onDone={done} />
+                <EditFindingForm key={selected.vulna_id} f={selected} asset={assetOf(selected)} projectStatus={projectStatus} onDone={done} canAddPhotos={canAddPhotos} canDeletePhoto={canDeletePhoto} />
               ) : null}
 
               {view.name === "note" && selected ? <NoteEditor key={selected.vulna_id} f={selected} onDone={done} /> : null}
@@ -338,12 +337,7 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                 {statusControl(selected, "detail")}
                 {cvssSummary(selected) ? <span className="text-ink-muted">{cvssSummary(selected)}</span> : null}
               </div>
-              <FindingDetailView
-                key={selected.vulna_id}
-                finding={selected}
-                assetType={assetOf(selected)?.asset_type}
-                evidence={<EvidenceManager finding={selected} canAdd={canAddPhotos} canDelete={canDeletePhoto} />}
-              />
+              <FindingDetailView key={selected.vulna_id} finding={selected} assetType={assetOf(selected)?.asset_type} />
               <DialogFooter className="mt-0 shrink-0 flex-wrap gap-2">
                 {canDelete(selected) ? (
                   <Button type="button" variant="quiet" className="mr-auto text-error" leadingIcon={<Trash2 aria-hidden />} onClick={() => askDelete(selected)}>
