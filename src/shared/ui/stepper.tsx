@@ -106,7 +106,8 @@ function Stepper({
   }
 
   return (
-    <div className={cn("overflow-x-auto", className)}>
+    // overflow-y dikunci: di skala layar 125% tinggi isi berpecahan dan selisih 1px memunculkan scrollbar tegak.
+    <div className={cn("overflow-x-auto overflow-y-hidden", className)}>
       <ol
         data-slot="stepper"
         aria-label={`${done} of ${steps.length} steps completed`}
