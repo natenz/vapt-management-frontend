@@ -263,6 +263,12 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
           onInteractOutside={(event) => {
             if (view.name !== "detail") event.preventDefault();
           }}
+          onOpenAutoFocus={(event) => {
+            // Di detail, kontrol pertama adalah pilihan status yang langsung tersimpan; fokuskan kotaknya saja.
+            if (view.name !== "detail") return;
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
           onCloseAutoFocus={(event) => {
             if (!opener.current?.isConnected) return;
             event.preventDefault();

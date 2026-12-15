@@ -94,6 +94,15 @@ describe("daftar Findings dengan modal per temuan", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  // Pilihan status langsung tersimpan saat diganti: tombol panah tidak boleh mengenainya tanpa sengaja.
+  it("membuka detail tidak menaruh fokus di pilihan status", async () => {
+    const { user } = mount();
+    await user.click(screen.getByText("SQL Injection"));
+    const dialog = screen.getByRole("dialog", { name: "SQL Injection" });
+    expect(within(dialog).getByRole("combobox")).not.toHaveFocus();
+    expect(dialog).toHaveFocus();
+  });
+
   it("edit dari detail mundur ke detail, lewat tombol maupun Escape", async () => {
     const { user } = mount();
     await user.click(screen.getByText("SQL Injection"));
