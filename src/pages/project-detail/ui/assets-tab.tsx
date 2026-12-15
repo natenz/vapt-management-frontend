@@ -1,7 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
-import { useMemo } from "react";
-import { getCalendar, warningShort } from "@/entities/calendar";
 import { assetIdentity, assetTypeLabel } from "@/entities/project";
 import { UserProfilePopover, toUserProfileInfo } from "@/entities/user";
 import { AssetPlanner } from "@/features/asset-planner";
@@ -9,27 +5,14 @@ import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { projectAccess } from "../model/access";
 import { useProject } from "../model/use-project";
 
-/** Tab Asset: pengisian asset (yang dicentang boleh), lalu daftar asset beserta pentester dan peringatan jadwalnya. */
+/**
+ * Tab Asset: pengisian asset (yang dicentang boleh), lalu daftar asset beserta pentesternya.
+ * Badge "Conflict" per penugasan sudah dihapus (permintaan PM: membingungkan); peringatan jadwal
+ * tetap muncul di dialog asset saat menugaskan pentester.
+ */
 export function ProjectAssetsTab() {
-  const { id, project, access, sysUserId } = useProject();
+  const { project, access, sysUserId } = useProject();
   const pData = project.data;
-
-  // Peringatan bentrok per penugasan (proyek lain, MD > hari kerja). Hanya peringatan, tidak memblokir.
-  const scheduleFrom = pData?.start_date?.slice(0, 10);
-  const scheduleTo = pData?.end_date?.slice(0, 10);
-  const schedule = useQuery({
-    queryKey: ["calendar", "project", id, scheduleFrom, scheduleTo],
-    queryFn: () => getCalendar({ from: scheduleFrom!, to: scheduleTo!, project_id: id }),
-    enabled: Boolean(scheduleFrom && scheduleTo) && access.can("calendar"),
-    retry: false,
-  });
-  const warningsByMandays = useMemo(() => {
-    const out = new Map<number, string[]>();
-    for (const p of schedule.data?.people ?? []) {
-      for (const b of p.bookings) if (b.warnings.length > 0) out.set(b.mandays_id, b.warnings);
-    }
-    return out;
-  }, [schedule.data]);
 
   if (!pData) return null;
 
@@ -69,18 +52,8 @@ export function ProjectAssetsTab() {
                       <span>{a.mandays} md</span>
                       {rows.length === 0 ? <span className="text-ink-muted">no pentester yet</span> : rows.map((m) => {
                         const pentesterProfile = toUserProfileInfo(m.pentester, `User ${m.pentester_id}`);
-                        const warnings = warningsByMandays.get(m.mandays_id);
                         return (
                           <span key={m.mandays_id} className="inline-flex items-center gap-1">
-                          {warnings ? (
-                            <span
-                              className="inline-flex items-center gap-1 rounded-xs bg-error-bg px-1.5 py-0.5 text-caption text-error"
-                              title={warnings.map(warningShort).join(", ")}
-                            >
-                              <AlertTriangle className="size-3" aria-hidden />
-                              Conflict
-                            </span>
-                          ) : null}
                           <UserProfilePopover user={pentesterProfile} align="end">
                             <button
                               type="button"

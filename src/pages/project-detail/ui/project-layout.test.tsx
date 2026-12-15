@@ -442,19 +442,14 @@ describe("Halaman proyek: isi", () => {
     expect(screen.getByText(/1 asset · 1 person/)).toBeInTheDocument();
   });
 
-  it("tech lead melihat badge Bentrok pada penugasan yang punya peringatan jadwal", async () => {
+  it("daftar asset tidak menampilkan badge Conflict walau penugasan punya peringatan jadwal", async () => {
     calendarApi.getCalendar.mockClear();
     mount("tech_lead", 2, {}, "/projects/7/assets");
     const asset = await screen.findByRole("region", { name: "Asset" });
-    const badge = await within(asset).findByText("Conflict");
-    expect(badge.closest("[title]")).toHaveAttribute("title", "Another project, MD > working days");
-    expect(calendarApi.getCalendar).toHaveBeenCalledWith({ from: "2026-11-01", to: "2026-11-30", project_id: 7 });
-  });
-
-  it("technical writer tidak meminta data kalender", async () => {
-    calendarApi.getCalendar.mockClear();
-    mount("technical_writer", 8, {}, "/projects/7/assets");
-    await screen.findByRole("region", { name: "Asset" });
+    // Pentester penugasan tampil, tapi tanpa penanda bentrok (permintaan PM: membingungkan).
+    expect(await within(asset).findByRole("button", { name: /View pentester profile/ })).toBeInTheDocument();
+    expect(within(asset).queryByText("Conflict")).not.toBeInTheDocument();
+    // Data kalender hanya dipakai badge itu, jadi tidak perlu diminta lagi.
     expect(calendarApi.getCalendar).not.toHaveBeenCalled();
   });
 });
