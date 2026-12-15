@@ -21,7 +21,6 @@ import {
 import { useAccess, useSession } from "@/entities/session";
 import type { ProjectDetail } from "@/entities/project";
 import { CreateFindingForm } from "@/features/create-finding";
-import { cn } from "@/shared/lib/cn";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -183,7 +182,8 @@ export function FindingsModal({ project, onClose }: { project: ProjectDetail; on
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         size="lg"
-        className={cn("max-h-[90dvh] overflow-y-auto p-4 sm:p-6", current.name === "list" ? "max-w-5xl" : "max-w-3xl")}
+        // Ukurannya tetap untuk semua tampilan: isinya yang menggulung, kotaknya tidak loncat.
+        className="flex h-[min(42rem,90dvh)] max-w-5xl flex-col overflow-hidden p-4 sm:p-6"
         // Escape mundur ke daftar dulu; klik di luar tidak membuang isian yang sedang diketik.
         onEscapeKeyDown={(event) => {
           if (current.name === "list") return;
@@ -194,7 +194,7 @@ export function FindingsModal({ project, onClose }: { project: ProjectDetail; on
           if (inForm) event.preventDefault();
         }}
       >
-        <DialogHeader className="mb-4 min-w-0 gap-1">
+        <DialogHeader className="mb-4 min-w-0 shrink-0 gap-1">
           {current.name === "list" ? null : (
             <Button type="button" variant="quiet" size="sm" className="-ml-2.5 w-fit" leadingIcon={<ArrowLeft aria-hidden />} onClick={toList}>
               All findings
@@ -204,83 +204,100 @@ export function FindingsModal({ project, onClose }: { project: ProjectDetail; on
           <DialogDescription className="text-body-sm break-words text-ink-muted">{subtitle}</DialogDescription>
         </DialogHeader>
 
-        {current.name === "list" ? (
-          <div className="flex min-w-0 flex-col gap-3">
-            {findings.length > 0 ? (
-              <div className="flex flex-wrap gap-2" aria-label="Severity summary">
-                {SEVERITIES.map((s) => {
-                  const n = findings.filter((x) => x.severity.toLowerCase() === s.toLowerCase()).length;
-                  return n > 0 ? <SeverityBadge key={s} severity={toSeverityKey(s)} count={n} /> : null;
-                })}
+        {/* Selain detail, seluruh isi menggulung di sini; detail menggulung per tab. */}
+        {current.name === "detail" ? null : (
+          <div key={current.name} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-0.5">
+            {current.name === "list" ? (
+              <div className="flex min-w-0 flex-col gap-3">
+                {findings.length > 0 ? (
+                  <div className="flex flex-wrap gap-2" aria-label="Severity summary">
+                    {SEVERITIES.map((s) => {
+                      const n = findings.filter((x) => x.severity.toLowerCase() === s.toLowerCase()).length;
+                      return n > 0 ? <SeverityBadge key={s} severity={toSeverityKey(s)} count={n} /> : null;
+                    })}
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  {findings.length > 0 ? (
+                    <>
+                      <SearchInput
+                        aria-label="Search findings"
+                        placeholder="Search code, title or asset"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="h-8 sm:w-72"
+                      />
+                      <FacetFilter
+                        title="Severity"
+                        options={SEVERITIES.map((s) => ({
+                          value: toSeverityKey(s),
+                          label: SEVERITY_META[toSeverityKey(s)].label,
+                          count: findings.filter((f) => toSeverityKey(f.severity) === toSeverityKey(s)).length,
+                        }))}
+                        selected={severities}
+                        onChange={setSeverities}
+                      />
+                    </>
+                  ) : null}
+                  {canRecord ? (
+                    <Button
+                      type="button"
+                      variant="solid"
+                      className="ml-auto"
+                      autoFocus={returnedFromAdd}
+                      leadingIcon={<Plus aria-hidden />}
+                      onClick={() => setView({ name: "add" })}
+                    >
+                      Add finding
+                    </Button>
+                  ) : null}
+                </div>
+                {error ? <Alert tone="error" title="Could not load findings" compact>{error.message}</Alert> : null}
+                {isLoading ? (
+                  <Skeleton className="h-24" />
+                ) : findings.length === 0 ? (
+                  <p className="text-body-sm text-ink-muted">No findings recorded yet.</p>
+                ) : (
+                  <DataTable
+                    className="[&_td]:px-2 [&_th]:px-2"
+                    columns={columns}
+                    data={shown}
+                    noun="findings"
+                    caption={`Findings of ${project.project_name}`}
+                    getRowId={(f) => String(f.vulna_id)}
+                    onRowClick={(f) => setView({ name: "detail", id: f.vulna_id })}
+                    getRowAriaLabel={(f) => `Open ${f.custom_title}`}
+                    emptyState={<p className="p-4 text-body-sm text-ink-muted">No matching findings.</p>}
+                  />
+                )}
               </div>
             ) : null}
-            <div className="flex flex-wrap items-center gap-2">
-              {findings.length > 0 ? (
-                <>
-                  <SearchInput
-                    aria-label="Search findings"
-                    placeholder="Search code, title or asset"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="h-8 sm:w-72"
-                  />
-                  <FacetFilter
-                    title="Severity"
-                    options={SEVERITIES.map((s) => ({
-                      value: toSeverityKey(s),
-                      label: SEVERITY_META[toSeverityKey(s)].label,
-                      count: findings.filter((f) => toSeverityKey(f.severity) === toSeverityKey(s)).length,
-                    }))}
-                    selected={severities}
-                    onChange={setSeverities}
-                  />
-                </>
-              ) : null}
-              {canRecord ? (
-                <Button
-                  type="button"
-                  variant="solid"
-                  className="ml-auto"
-                  autoFocus={returnedFromAdd}
-                  leadingIcon={<Plus aria-hidden />}
-                  onClick={() => setView({ name: "add" })}
-                >
-                  Add finding
-                </Button>
-              ) : null}
-            </div>
-            {error ? <Alert tone="error" title="Could not load findings" compact>{error.message}</Alert> : null}
-            {isLoading ? (
-              <Skeleton className="h-24" />
-            ) : findings.length === 0 ? (
-              <p className="text-body-sm text-ink-muted">No findings recorded yet.</p>
-            ) : (
-              <DataTable
-                className="[&_td]:px-2 [&_th]:px-2"
-                columns={columns}
-                data={shown}
-                noun="findings"
-                caption={`Findings of ${project.project_name}`}
-                getRowId={(f) => String(f.vulna_id)}
-                onRowClick={(f) => setView({ name: "detail", id: f.vulna_id })}
-                getRowAriaLabel={(f) => `Open ${f.custom_title}`}
-                emptyState={<p className="p-4 text-body-sm text-ink-muted">No matching findings.</p>}
-              />
-            )}
-          </div>
-        ) : null}
 
-        {current.name === "add" ? <CreateFindingForm project={project} onSuccess={toList} onCancel={toList} /> : null}
+            {current.name === "add" ? <CreateFindingForm project={project} onSuccess={toList} onCancel={toList} /> : null}
+
+            {current.name === "edit" ? (
+              <EditFindingForm
+                key={selected!.vulna_id}
+                f={selected!}
+                asset={assetOf(selected!)}
+                projectStatus={projectStatus}
+                onDone={() => setView({ name: "detail", id: selected!.vulna_id })}
+              />
+            ) : null}
+
+            {current.name === "note" ? <NoteEditor key={selected!.vulna_id} f={selected!} onDone={toList} /> : null}
+          </div>
+        )}
 
         {current.name === "detail" ? (
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3 text-body-sm">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+            <div className="flex shrink-0 flex-wrap items-center gap-3 text-body-sm">
               <SeverityBadge severity={toSeverityKey(selected!.severity)} />
               {statusControl(selected!)}
               {cvssSummary(selected!) ? <span className="text-ink-muted">{cvssSummary(selected!)}</span> : null}
             </div>
             <FindingDetailView key={selected!.vulna_id} finding={selected!} assetType={assetOf(selected!)?.asset_type} />
-            <DialogFooter className="flex-wrap gap-2">
+            <DialogFooter className="mt-0 shrink-0 flex-wrap gap-2">
               {canDelete(selected!) ? (
                 <Button type="button" variant="quiet" className="mr-auto text-error" leadingIcon={<Trash2 aria-hidden />} onClick={() => askDelete(selected!)}>
                   Delete
@@ -296,18 +313,6 @@ export function FindingsModal({ project, onClose }: { project: ProjectDetail; on
             </DialogFooter>
           </div>
         ) : null}
-
-        {current.name === "edit" ? (
-          <EditFindingForm
-            key={selected!.vulna_id}
-            f={selected!}
-            asset={assetOf(selected!)}
-            projectStatus={projectStatus}
-            onDone={() => setView({ name: "detail", id: selected!.vulna_id })}
-          />
-        ) : null}
-
-        {current.name === "note" ? <NoteEditor key={selected!.vulna_id} f={selected!} onDone={toList} /> : null}
 
         <Dialog open={deleteOpen} onOpenChange={(open) => !remove.isPending && setDeleteOpen(open)}>
           <DialogContent size="sm">

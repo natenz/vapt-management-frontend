@@ -146,6 +146,8 @@ describe("ReportPage", () => {
     await user.click(button);
 
     const dialog = screen.getByRole("dialog", { name: "SQLi login" });
+    // Tinggi tetap, supaya modal tidak loncat saat pindah tab.
+    expect(dialog).toHaveClass("h-[min(42rem,90dvh)]");
     expect(within(dialog).getByText("EC-H-001 · Storefront · POST /login")).toBeInTheDocument();
     expect(within(dialog).getByText("High")).toBeInTheDocument();
     expect(within(dialog).getByText("CVSS 8.1 (High)")).toBeInTheDocument();

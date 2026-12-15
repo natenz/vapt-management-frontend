@@ -130,22 +130,22 @@ function FindingDialogContent({
 }) {
   const cvss = cvssSummary(f);
   return (
-    <DialogContent size="lg" className="max-h-[90dvh] max-w-3xl overflow-y-auto p-4 sm:p-6" onCloseAutoFocus={onCloseAutoFocus}>
-      <DialogHeader className="mb-4 min-w-0">
+    <DialogContent size="lg" className="flex h-[min(42rem,90dvh)] max-w-3xl flex-col overflow-hidden p-4 sm:p-6" onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogHeader className="mb-4 min-w-0 shrink-0">
         <DialogTitle className="text-title-md break-words">{f.custom_title}</DialogTitle>
         <DialogDescription className="text-body-sm break-words text-ink-muted">
           {[f.finding_code, assetName, f.endpoint].filter(Boolean).join(" · ")}
         </DialogDescription>
       </DialogHeader>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-3 text-body-sm">
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 text-body-sm">
           <SeverityBadge severity={toSeverityKey(f.severity)} />
           <StatusText status={f.status} />
           {cvss ? <span className="text-ink-muted">{cvss}</span> : null}
         </div>
         <FindingDetailView finding={f} />
       </div>
-      <DialogFooter className="mt-6">
+      <DialogFooter className="mt-4 shrink-0">
         <DialogClose asChild>
           <Button variant="outline">Close</Button>
         </DialogClose>

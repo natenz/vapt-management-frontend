@@ -42,8 +42,9 @@ export function FindingDetailView({ finding: f, assetType }: { finding: Finding;
   const files = evidences.filter((e) => e.s3_bucket !== "local");
 
   return (
-    <Tabs defaultValue="overview" className="flex min-w-0 flex-col gap-3">
-      <SegmentedTabsList aria-label="Finding detail" className="max-w-full self-start overflow-x-auto">
+    // Mengisi sisa tinggi modal; yang menggulung isi tabnya, bilah tab tetap di tempat.
+    <Tabs defaultValue="overview" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <SegmentedTabsList aria-label="Finding detail" className="max-w-full shrink-0 self-start overflow-x-auto">
         {TABS.map(([value, label]) => (
           <SegmentedTabsTrigger key={value} value={value}>
             {label}
@@ -51,18 +52,18 @@ export function FindingDetailView({ finding: f, assetType }: { finding: Finding;
         ))}
       </SegmentedTabsList>
 
-      <TabsContent value="overview" className="mt-0 flex flex-col gap-3">
+      <TabsContent value="overview" className="mt-0 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         <Rows rows={overview} columns />
         {f.status_note ? <Rows rows={[{ key: "status_note", label: "Note", value: f.status_note }]} /> : null}
         <CvssDetails finding={f} />
       </TabsContent>
-      <TabsContent value="description" className="mt-0">
+      <TabsContent value="description" className="mt-0 min-h-0 flex-1 overflow-y-auto">
         <Rows rows={description} />
       </TabsContent>
-      <TabsContent value="recommendation" className="mt-0">
+      <TabsContent value="recommendation" className="mt-0 min-h-0 flex-1 overflow-y-auto">
         <Rows rows={recommendation} />
       </TabsContent>
-      <TabsContent value="evidence" className="mt-0">
+      <TabsContent value="evidence" className="mt-0 min-h-0 flex-1 overflow-y-auto">
         {evidences.length === 0 ? <p className="text-body-sm text-ink-muted">No evidence uploaded.</p> : null}
         {photos.length > 0 ? (
           <div className="flex flex-wrap gap-2" aria-label={`Evidence ${f.custom_title}`}>

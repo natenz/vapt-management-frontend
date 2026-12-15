@@ -113,6 +113,18 @@ describe("modal Findings", () => {
     expect(screen.getByRole("textbox")).toHaveValue("Diterima klien");
   });
 
+  it("ukuran modal tetap: berpindah tampilan dan tab tidak membuat kotaknya loncat", async () => {
+    const { user } = mount();
+    const box = () => screen.getByRole("dialog").className;
+    const list = box();
+    expect(list).toContain("h-[min(42rem,90dvh)]");
+
+    await user.click(screen.getByText("SQL Injection"));
+    expect(box()).toBe(list);
+    // Yang menggulung isi tabnya, bukan kotaknya.
+    expect(screen.getByRole("tabpanel")).toHaveClass("overflow-y-auto");
+  });
+
   it("aksi mengikuti hak: Tech Lead di tahap Done hanya melihat dan menyunting", async () => {
     mount("tech_lead", "Done");
     expect(await rowActionLabels("SQL Injection")).toEqual(["Details", "Edit"]);
