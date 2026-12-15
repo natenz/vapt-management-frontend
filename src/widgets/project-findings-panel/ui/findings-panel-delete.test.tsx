@@ -9,7 +9,7 @@ import { useSession } from "@/entities/session";
 import { ApiError } from "@/shared/api";
 import { sessionUserFor } from "@/shared/testing/default-access";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
-import { FindingsModal } from "./findings-modal";
+import { FindingsPanel } from "./findings-panel";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
@@ -43,7 +43,7 @@ async function openDeletePopup() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <FindingsModal project={project} onClose={vi.fn()} />
+        <FindingsPanel project={project} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -74,6 +74,16 @@ describe("hapus temuan lewat popup konfirmasi", () => {
     await person.click(within(popup).getByRole("button", { name: "Delete finding" }));
     await waitFor(() => expect(deleteFinding).toHaveBeenCalledWith(123));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Delete finding?" })).not.toBeInTheDocument());
+  });
+
+  it("hapus dari detail menutup popup dan juga modal detailnya", async () => {
+    const { person, popup } = await openDeletePopup();
+    await person.click(within(popup).getByRole("button", { name: "Cancel" }));
+    await person.click(screen.getByText("SQL Injection on login form"));
+    await person.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await person.click(within(await screen.findByRole("dialog", { name: "Delete finding?" })).getByRole("button", { name: "Delete finding" }));
+    await waitFor(() => expect(deleteFinding).toHaveBeenCalledWith(123));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("kalau server menolak, popup tetap terbuka dan menampilkan alasannya", async () => {

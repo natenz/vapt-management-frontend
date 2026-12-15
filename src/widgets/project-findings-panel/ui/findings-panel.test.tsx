@@ -7,7 +7,7 @@ import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { pickRowAction, rowActionLabels } from "@/shared/testing/row-actions";
-import { FindingsModal } from "./findings-modal";
+import { FindingsPanel } from "./findings-panel";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -41,25 +41,28 @@ function mount(role: BuiltInRole = "pentester", status = "Assessment") {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(["findings", 42], findings);
   client.setQueryData(["catalog", "approved"], []);
-  const onClose = vi.fn();
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <FindingsModal project={project} onClose={onClose} />
+        <FindingsPanel project={project} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  return { onClose, user: userEvent.setup() };
+  return { user: userEvent.setup() };
 }
 
 const rows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
 
-describe("modal Findings", () => {
-  it("menampilkan temuan sebagai daftar, yang paling parah di atas", () => {
+const noDialog = () => expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+describe("daftar Findings dengan modal per temuan", () => {
+  it("menampilkan temuan sebagai daftar di halaman tanpa modal, yang paling parah di atas", () => {
     mount();
-    const dialog = screen.getByRole("dialog", { name: "Findings (2)" });
+    noDialog();
+    const list = screen.getByRole("region", { name: "Findings" });
+    expect(within(list).getByRole("heading", { name: "Findings (2)" })).toBeInTheDocument();
     for (const head of ["Code", "Finding", "Asset", "Severity", "CVSS", "Status"]) {
-      expect(within(dialog).getByRole("columnheader", { name: new RegExp(head) })).toBeInTheDocument();
+      expect(within(list).getByRole("columnheader", { name: new RegExp(head) })).toBeInTheDocument();
     }
     expect(rows().map((r) => within(r).getAllByRole("cell")[0]!.textContent)).toEqual(["P42-C-001", "P42-L-001"]);
     // Deskripsi panjang tidak ikut di daftar.
@@ -77,52 +80,59 @@ describe("modal Findings", () => {
     expect(screen.getByText("No matching findings.")).toBeInTheDocument();
   });
 
-  it("klik baris membuka detail di modal yang sama, lalu bisa kembali ke daftar", async () => {
+  it("klik baris membuka detail di modal; menutupnya kembali ke daftar", async () => {
     const { user } = mount();
     await user.click(screen.getByText("SQL Injection"));
 
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(screen.getByRole("dialog", { name: "SQL Injection" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
-    expect(screen.getByText("Diterima klien")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "SQL Injection" });
+    expect(within(dialog).getByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    expect(within(dialog).getByText("Diterima klien")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "All findings" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "All findings" }));
-    expect(screen.getByRole("dialog", { name: "Findings (2)" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(noDialog);
+    expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
-  it("Escape mundur satu langkah dulu, baru menutup", async () => {
-    const { user, onClose } = mount();
+  it("edit dari detail mundur ke detail, lewat tombol maupun Escape", async () => {
+    const { user } = mount();
     await user.click(screen.getByText("SQL Injection"));
-    await user.keyboard("{Escape}");
-    expect(screen.getByRole("dialog", { name: "Findings (2)" })).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("dialog", { name: "Edit finding" })).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Back to details" }));
+    expect(screen.getByRole("dialog", { name: "SQL Injection" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(screen.getByRole("dialog", { name: "SQL Injection" })).toBeInTheDocument();
   });
 
-  it("menu baris membuka edit dan catatan di modal yang sama", async () => {
+  it("edit dan catatan dari menu baris langsung di modal, dan Cancel kembali ke daftar", async () => {
     mount();
     await pickRowAction("SQL Injection", "Edit");
-    expect(screen.getByRole("dialog", { name: "Edit finding" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Category")).toBeInTheDocument();
+    const edit = screen.getByRole("dialog", { name: "Edit finding" });
+    expect(within(edit).getByLabelText("Category")).toBeInTheDocument();
+    expect(within(edit).queryByRole("button", { name: "Back to details" })).not.toBeInTheDocument();
+    await userEvent.click(within(edit).getByRole("button", { name: "Cancel" }));
+    await waitFor(noDialog);
 
-    await userEvent.click(screen.getByRole("button", { name: "All findings" }));
     await pickRowAction("SQL Injection", "Edit note");
     expect(screen.getByRole("dialog", { name: "Reason for closing" })).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("Diterima klien");
   });
 
-  it("ukuran modal tetap: berpindah tampilan dan tab tidak membuat kotaknya loncat", async () => {
+  it("ukuran modal tetap: detail, tab, dan form edit tidak membuat kotaknya loncat", async () => {
     const { user } = mount();
-    const box = () => screen.getByRole("dialog").className;
-    const list = box();
-    expect(list).toContain("h-[min(42rem,90dvh)]");
-
     await user.click(screen.getByText("SQL Injection"));
-    expect(box()).toBe(list);
+    const box = () => screen.getByRole("dialog").className;
+    const detail = box();
+    expect(detail).toContain("h-[min(42rem,90dvh)]");
     // Yang menggulung isi tabnya, bukan kotaknya.
     expect(screen.getByRole("tabpanel")).toHaveClass("overflow-y-auto");
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(box()).toBe(detail);
   });
 
   it("aksi mengikuti hak: Tech Lead di tahap Done hanya melihat dan menyunting", async () => {

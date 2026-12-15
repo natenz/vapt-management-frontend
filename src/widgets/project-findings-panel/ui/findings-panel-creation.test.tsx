@@ -6,7 +6,7 @@ import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
-import { FindingsModal } from "./findings-modal";
+import { FindingsPanel } from "./findings-panel";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,7 +46,7 @@ function renderPanel(status: string, role: BuiltInRole = "pentester", assetType 
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <FindingsModal project={project} onClose={vi.fn()} />
+        <FindingsPanel project={project} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -94,11 +94,11 @@ it("membuka modal, menyimpan, lalu menutup modal dan memperbarui daftar findings
   fireEvent.change(within(modal).getByLabelText("Severity"), { target: { value: "High" } });
   fireEvent.click(within(modal).getByRole("button", { name: "Save finding" }));
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ asset_id: 8, custom_title: "SQL injection", severity: "High" })));
-  await waitFor(() => expect(screen.getByRole("dialog", { name: "Findings (0)" })).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["findings", 42] });
 });
 
-it("Batal kembali ke daftar tanpa menyimpan, fokus di tombol Add finding", async () => {
+it("Batal menutup modal tanpa menyimpan, fokus kembali ke tombol Add finding", async () => {
   renderPanel("Analysis");
   fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
@@ -378,7 +378,7 @@ it("mengunggah foto dan retry kegagalan tanpa membuat findings ganda", async () 
   expect(await screen.findByText("Unggah gagal")).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry upload" }));
-  await waitFor(() => expect(screen.getByRole("dialog", { name: /^Findings/ })).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(createFinding).toHaveBeenCalledTimes(1);
   expect(uploadEvidence).toHaveBeenCalledTimes(2);
   expect(uploadEvidence).toHaveBeenLastCalledWith(123, file);

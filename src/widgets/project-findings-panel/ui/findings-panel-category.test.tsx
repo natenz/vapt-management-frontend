@@ -7,7 +7,7 @@ import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
-import { FindingsModal } from "./findings-modal";
+import { FindingsPanel } from "./findings-panel";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
@@ -50,7 +50,7 @@ async function openEdit(catalogId: number | null, extra: Record<string, unknown>
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <FindingsModal project={project} onClose={vi.fn()} />
+        <FindingsPanel project={project} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
