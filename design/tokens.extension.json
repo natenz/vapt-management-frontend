@@ -10,6 +10,16 @@
   "color": {
     "tokens": [
       {
+        "name": "surface-hover",
+        "value": "#ececef",
+        "usage": "Latar yang ditunjuk: item menu dan tombol ikon. Satu langkah lebih tegas dari surface-subtle supaya kelihatan di atas surface."
+      },
+      {
+        "name": "error-hover",
+        "value": "#fbe3e1",
+        "usage": "Latar item menu berbahaya yang ditunjuk; teksnya tetap error."
+      },
+      {
         "name": "surface-brand-hover",
         "value": "{red-700}",
         "usage": "Isian brand saat hover (tombol Solid). Terpisah dari brand-hover karena brand-hover adalah warna TINTA: di tema gelap tinta harus lebih terang, sedangkan isian harus tetap gelap agar teks putih di atasnya tetap terbaca."

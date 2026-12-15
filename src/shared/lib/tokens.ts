@@ -501,6 +501,24 @@ export const tokens = {
       "changedInDark": true
     },
     {
+      "name": "surface-hover",
+      "value": "#ececef",
+      "dark": "#2a2a2e",
+      "alias": null,
+      "usage": "Latar yang ditunjuk: item menu dan tombol ikon. Satu langkah lebih tegas dari surface-subtle supaya kelihatan di atas surface.",
+      "derived": true,
+      "changedInDark": true
+    },
+    {
+      "name": "error-hover",
+      "value": "#fbe3e1",
+      "dark": "#3a1d1b",
+      "alias": null,
+      "usage": "Latar item menu berbahaya yang ditunjuk; teksnya tetap error.",
+      "derived": true,
+      "changedInDark": true
+    },
+    {
       "name": "surface-brand-hover",
       "value": "#b3141f",
       "dark": "#b91c1c",

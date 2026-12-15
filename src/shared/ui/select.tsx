@@ -109,8 +109,8 @@ function SelectItem({
       data-slot="select-item"
       className={cn(
         // Item 40px (space-10), radius-sm, hover surface-subtle.
-        "relative flex h-10 cursor-default items-center rounded-sm pr-3 pl-9 text-input text-ink outline-none select-none",
-        "focus:bg-surface-subtle data-[highlighted]:bg-surface-subtle",
+        "relative flex h-10 items-center rounded-sm pr-3 pl-9 text-input text-ink outline-none select-none",
+        "cursor-pointer focus:bg-surface-hover data-[highlighted]:bg-surface-hover",
         "data-[disabled]:pointer-events-none data-[disabled]:text-ink-disabled",
         className,
       )}

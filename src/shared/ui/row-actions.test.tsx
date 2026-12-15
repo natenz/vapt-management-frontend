@@ -42,6 +42,17 @@ describe("RowActions", () => {
     expect(onRow).not.toHaveBeenCalled();
   });
 
+  it("menandai jelas yang sedang ditunjuk: item menu, aksi berbahaya, dan tombol ⋯ selagi menunya terbuka", async () => {
+    const user = userEvent.setup();
+    render(<RowActions label="Actions" actions={actions()} />);
+    const trigger = screen.getByRole("button", { name: "Actions" });
+    expect(trigger).toHaveClass("hover:bg-surface-hover", "data-[state=open]:bg-surface-hover");
+
+    await user.click(trigger);
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveClass("cursor-pointer", "data-[highlighted]:bg-surface-hover");
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveClass("data-[highlighted]:bg-error-hover");
+  });
+
   it("tidak merender apa pun tanpa aksi", () => {
     const { container } = render(<RowActions label="Actions" actions={[]} />);
     expect(container).toBeEmptyDOMElement();

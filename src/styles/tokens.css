@@ -12,7 +12,7 @@
 
 @theme {
 
-  /* Warna - 54 token spec + 68 derived */
+  /* Warna - 54 token spec + 70 derived */
   --color-bg: #ffffff;
   --color-bg-wash: #fff5f5;
   --color-surface: #ffffff;
@@ -67,6 +67,8 @@
   --color-viz-4: #ec5b57; /* = {red-400} */
   --color-viz-5: #f8c6c6; /* = {red-200} */
   --color-viz-grid: #ededf0;
+  --color-surface-hover: #ececef; /* derived */
+  --color-error-hover: #fbe3e1; /* derived */
   --color-surface-brand-hover: #b3141f; /* = {red-700} */ /* derived */
   --color-surface-brand-pressed: #7f1218; /* = {red-800} */ /* derived */
   --color-sev-critical: #920000; /* derived */
@@ -276,7 +278,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Warna - 78 token berubah, sisanya mewarisi tema terang */
+  /* Warna - 80 token berubah, sisanya mewarisi tema terang */
   --color-bg: #0e0e10;
   --color-bg-wash: #1a1214;
   --color-surface: #17171a;
@@ -316,6 +318,8 @@
   --color-viz-4: #f8c6c6; /* = {red-200} */
   --color-viz-5: #b3141f; /* = {red-700} */
   --color-viz-grid: #26262a;
+  --color-surface-hover: #2a2a2e;
+  --color-error-hover: #3a1d1b;
   --color-surface-brand-hover: #b91c1c;
   --color-surface-brand-pressed: #7f1d1d;
   --color-sev-high-bg: #381d1e;
@@ -368,7 +372,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    /* Warna - 78 token berubah, sisanya mewarisi tema terang */
+    /* Warna - 80 token berubah, sisanya mewarisi tema terang */
     --color-bg: #0e0e10;
     --color-bg-wash: #1a1214;
     --color-surface: #17171a;
@@ -408,6 +412,8 @@
     --color-viz-4: #f8c6c6; /* = {red-200} */
     --color-viz-5: #b3141f; /* = {red-700} */
     --color-viz-grid: #26262a;
+    --color-surface-hover: #2a2a2e;
+    --color-error-hover: #3a1d1b;
     --color-surface-brand-hover: #b91c1c;
     --color-surface-brand-pressed: #7f1d1d;
     --color-sev-high-bg: #381d1e;

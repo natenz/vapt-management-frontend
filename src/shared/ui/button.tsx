@@ -60,8 +60,10 @@ const buttonVariants = cva(
         /** Cancel dan aksi tersier. */
         quiet: [
           "text-ink-secondary",
-          "hover:bg-surface-subtle hover:text-ink",
-          "active:bg-surface-subtle active:text-ink",
+          "hover:bg-surface-hover hover:text-ink",
+          "active:bg-surface-hover active:text-ink",
+          // Tombol yang membuka menu tetap menyala selama menunya terbuka.
+          "data-[state=open]:bg-surface-hover data-[state=open]:text-ink",
           "disabled:bg-transparent disabled:text-ink-disabled",
         ],
         /** Aksi per-card dengan penekanan visual minimal. */

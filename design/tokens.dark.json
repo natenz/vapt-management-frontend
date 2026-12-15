@@ -18,6 +18,8 @@
       { "name": "bg-wash", "value": "#1a1214", "usage": "Wash hero: rona merah yang sama, dipindah ke ujung gelap." },
       { "name": "surface", "value": "#17171a", "usage": "Kartu dan panel. Sedikit di atas bg supaya terangkat tanpa perlu shadow." },
       { "name": "surface-subtle", "value": "#202024", "usage": "Isian netral tenang: nav aktif, hover baris, kontrol nonaktif." },
+      { "name": "surface-hover", "value": "#2a2a2e", "usage": "Item menu dan tombol ikon yang ditunjuk." },
+      { "name": "error-hover", "value": "#3a1d1b", "usage": "Item menu berbahaya yang ditunjuk." },
       { "name": "surface-inverse", "value": "#2a2a2e", "usage": "Ground gelap terangkat (tile metrik). Naik satu langkah dari nilai terangnya supaya tetap terpisah dari kartu." },
       { "name": "surface-inverse-raised", "value": "#3f3f44", "usage": "Ujung terang gradient tile charcoal." },
 

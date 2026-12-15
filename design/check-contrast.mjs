@@ -68,6 +68,8 @@ const CHECKS = [
   { fg: "ink-muted", bg: "bg", target: 4.5, kind: "min", why: "metadata AA" },
   { fg: "ink-secondary", bg: "surface-subtle", target: 4.5, kind: "min", why: "body di atas fill netral" },
   { fg: "ink-muted", bg: "surface-subtle", target: 4.5, kind: "min", why: "metadata di atas fill netral" },
+  { fg: "ink", bg: "surface-hover", target: 4.5, kind: "min", why: "item menu yang ditunjuk" },
+  { fg: "error", bg: "error-hover", target: 4.5, kind: "min", why: "item menu berbahaya yang ditunjuk" },
   { fg: "brand", bg: "bg", target: 4.5, kind: "min", why: "text link dan label brand" },
 
   // Teks pada ground gelap dan brand.

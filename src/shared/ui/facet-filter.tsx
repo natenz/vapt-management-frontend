@@ -138,7 +138,7 @@ export function FacetFilter({
               <p className="px-2 py-2 text-xs text-ink-muted">{options.length === 0 ? emptyText : "No matches"}</p>
             ) : (
               shown.map((option) => (
-                <label key={option.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-xs px-2 text-xs text-ink hover:bg-surface-subtle">
+                <label key={option.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-xs px-2 text-xs text-ink hover:bg-surface-hover">
                   <input
                     type="checkbox"
                     className="size-4 shrink-0 accent-brand focus-ring"

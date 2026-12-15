@@ -162,7 +162,7 @@ function PageButton({
         "transition-colors duration-150 ease-out focus-ring",
         active
           ? "bg-surface-subtle text-brand"
-          : "text-ink-secondary hover:bg-surface-subtle hover:text-ink",
+          : "text-ink-secondary hover:bg-surface-hover hover:text-ink",
         "disabled:pointer-events-none disabled:text-ink-disabled",
         className,
       )}

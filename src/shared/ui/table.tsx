@@ -61,7 +61,8 @@ function TableRow({ className, selected = false, ...props }: TableRowProps) {
       className={cn(
         // Tanpa zebra: pemisah hanya hairline.
         "h-14 border-b border-border transition-colors duration-150 ease-out last:border-b-0",
-        selected ? "bg-brand-soft" : "hover:bg-surface-subtle",
+        // Baris tetap tersorot selama menu ⋯ atau popover miliknya terbuka.
+        selected ? "bg-brand-soft" : "hover:bg-surface-subtle has-[[data-state=open]]:bg-surface-subtle",
         className,
       )}
       {...props}

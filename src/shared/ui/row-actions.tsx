@@ -40,7 +40,7 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
       onSelect={() => {
         pending.current = action.onSelect;
       }}
-      className={cn(action.danger && "text-error data-[highlighted]:bg-error-bg")}
+      className={cn(action.danger && "text-error data-[highlighted]:bg-error-hover")}
     >
       {action.icon}
       {action.label}
