@@ -459,7 +459,7 @@ function ClientCell(props: CellProps) {
 function StatusCell(props: CellProps) {
   const row = asTask(props.row);
   if (row.kind === "group" || row.kind === "empty") return null;
-  return <ProjectStatusBadge name={row.statusName} />;
+  return <ProjectStatusBadge name={row.statusName} size="sm" />;
 }
 
 /* ---------- Batang & tooltip ---------- */

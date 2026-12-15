@@ -19,7 +19,7 @@ import {
   type Finding,
 } from "@/entities/finding";
 import { useAccess, useSession } from "@/entities/session";
-import type { ProjectDetail } from "@/entities/project";
+import { ASSET_TYPE_LABEL, ASSET_TYPES, normalizeAssetType, type ProjectDetail } from "@/entities/project";
 import { CreateFindingForm } from "@/features/create-finding";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -56,6 +56,8 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
   const opener = useRef<HTMLElement | null>(null);
   const [search, setSearch] = useState("");
   const [severities, setSeverities] = useState<string[]>([]);
+  const [assetIds, setAssetIds] = useState<string[]>([]);
+  const [assetTypes, setAssetTypes] = useState<string[]>([]);
   // Temuan yang akan dihapus disimpan terpisah dari status buka popup, supaya isinya tidak hilang saat popup menutup.
   const [deleting, setDeleting] = useState<Finding | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -85,12 +87,15 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
 
   const assetOf = (f: Finding) => f.asset ?? project.assets.find((a) => a.assets_id === f.asset_id);
   const assetName = (f: Finding) => assetOf(f)?.asset_name ?? `Asset ${f.asset_id}`;
+  const assetTypeOf = (f: Finding) => normalizeAssetType(assetOf(f)?.asset_type) ?? "";
 
   const findings = useMemo(() => data ?? [], [data]);
   const shown = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
     return findings
       .filter((f) => severities.length === 0 || severities.includes(toSeverityKey(f.severity)))
+      .filter((f) => assetIds.length === 0 || assetIds.includes(String(f.asset_id)))
+      .filter((f) => assetTypes.length === 0 || assetTypes.includes(normalizeAssetType((f.asset ?? project.assets.find((a) => a.assets_id === f.asset_id))?.asset_type) ?? ""))
       .filter(
         (f) =>
           !needle ||
@@ -98,7 +103,7 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
             .some((text) => text?.toLocaleLowerCase().includes(needle)),
       )
       .sort(compareBySeverity);
-  }, [findings, search, severities, project.assets]);
+  }, [findings, search, severities, assetIds, assetTypes, project.assets]);
 
   const selected = "id" in view ? findings.find((f) => f.vulna_id === view.id) : undefined;
   // Temuan yang sedang dibuka bisa hilang (dihapus orang lain); modalnya ikut tertutup.
@@ -225,6 +230,26 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                 }))}
                 selected={severities}
                 onChange={setSeverities}
+              />
+              <FacetFilter
+                title="Asset"
+                options={project.assets.map((a) => ({
+                  value: String(a.assets_id),
+                  label: a.asset_name,
+                  count: findings.filter((f) => f.asset_id === a.assets_id).length,
+                }))}
+                selected={assetIds}
+                onChange={setAssetIds}
+              />
+              <FacetFilter
+                title="Asset type"
+                options={ASSET_TYPES.filter((t) => project.assets.some((a) => normalizeAssetType(a.asset_type) === t)).map((t) => ({
+                  value: t,
+                  label: ASSET_TYPE_LABEL[t],
+                  count: findings.filter((f) => assetTypeOf(f) === t).length,
+                }))}
+                selected={assetTypes}
+                onChange={setAssetTypes}
               />
             </div>
           </>

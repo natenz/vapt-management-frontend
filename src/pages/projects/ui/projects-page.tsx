@@ -185,7 +185,7 @@ export function ProjectsPage() {
           </span>
         ),
         accessorFn: (p) => p.status?.status_name ?? "-",
-        cell: ({ row }) => <ProjectStatusBadge name={row.original.status?.status_name} />,
+        cell: ({ row }) => <ProjectStatusBadge name={row.original.status?.status_name} size="sm" />,
       },
     ];
   }, [includePm, currentUserId, projectLabel]);

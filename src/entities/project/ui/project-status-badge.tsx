@@ -102,7 +102,7 @@ export function ProjectStatusBadge({
 }: {
   name?: string | null;
   className?: string;
-  /** "sm" untuk kepala halaman proyek, di bawah nama proyek. */
+  /** "sm" untuk kepala halaman proyek (di bawah nama) dan daftar proyek. */
   size?: "md" | "sm";
 }) {
   const label = name ?? "-";

@@ -336,6 +336,8 @@ describe("ProjectsPage", () => {
     const doneText = await screen.findByText("Done");
     const chip = doneText.closest('[data-slot="project-status-chip"]');
     expect(chip).toHaveClass("bg-green-700", "text-white");
+    // Di tabel dipakai ukuran kecil supaya barisnya ringkas.
+    expect(chip).toHaveClass("text-xs");
   });
 
   it("pada role super_admin, kolom Resources mengikutsertakan PM dalam tim", async () => {

@@ -30,16 +30,18 @@ const findings = [
     description: "Input masuk ke query." },
 ];
 
-function mount(role: BuiltInRole = "pentester", status = "Assessment") {
+type Data = { findings?: object[]; assets?: ProjectDetail["assets"] };
+
+function mount(role: BuiltInRole = "pentester", status = "Assessment", data: Data = {}) {
   useSession.setState({ user: sessionUserFor(role, 5) });
   const project: ProjectDetail = {
     project_id: 42, project_name: "Portal pengujian", client_name: "Telkom", total_mandays: 10, projected_mandays: 10, pm_id: 7,
     status: { status_process_id: 1, status_name: status },
-    assets: [{ assets_id: 8, asset_name: "Portal", asset_type: "web", mandays: 10, project_id: 42 }],
+    assets: data.assets ?? [{ assets_id: 8, asset_name: "Portal", asset_type: "web", mandays: 10, project_id: 42 }],
     mandays: [{ mandays_id: 1, asset_id: 8, pentester_id: 5, allocated_mandays: 10 }], resources: [], stages: [],
   };
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
-  client.setQueryData(["findings", 42], findings);
+  client.setQueryData(["findings", 42], data.findings ?? findings);
   client.setQueryData(["catalog", "approved"], []);
   render(
     <QueryClientProvider client={client}>
@@ -78,6 +80,36 @@ describe("daftar Findings dengan modal per temuan", () => {
     await user.clear(screen.getByRole("searchbox", { name: "Search findings" }));
     await user.type(screen.getByRole("searchbox", { name: "Search findings" }), "tidak ada");
     expect(screen.getByText("No matching findings.")).toBeInTheDocument();
+  });
+
+  // Dua asset beda jenis; "android" adalah nilai lama yang dibaca sebagai mobile.
+  const twoAssets: Data = {
+    assets: [
+      { assets_id: 8, asset_name: "Portal", asset_type: "web", mandays: 5, project_id: 42 },
+      { assets_id: 9, asset_name: "Aplikasi Kasir", asset_type: "android", mandays: 5, project_id: 42 },
+    ],
+    findings: [...findings, { vulna_id: 3, project_id: 42, asset_id: 9, pentester_id: 5, finding_code: "P42-H-001", custom_title: "Insecure Storage",
+      severity: "High", status: "open", description: "x" }],
+  };
+  const titles = () => rows().map((r) => within(r).getAllByRole("cell")[0]!.textContent);
+
+  it("bisa disaring per asset", async () => {
+    const { user } = mount("pentester", "Assessment", twoAssets);
+    await user.click(screen.getByRole("button", { name: "Filter Asset" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: /Aplikasi Kasir/ }));
+    expect(titles()).toEqual(["P42-H-001"]);
+
+    await user.click(screen.getByRole("menuitem", { name: "Clear selection" }));
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("bisa disaring per jenis asset, hanya jenis yang ada di proyek yang ditawarkan", async () => {
+    const { user } = mount("pentester", "Assessment", twoAssets);
+    await user.click(screen.getByRole("button", { name: "Filter Asset type" }));
+    expect(screen.getAllByRole("menuitemcheckbox").map((o) => o.textContent)).toEqual(["Web App2", "Mobile App1"]);
+
+    await user.click(screen.getByRole("menuitemcheckbox", { name: /Web App/ }));
+    expect(titles()).toEqual(["P42-C-001", "P42-L-001"]);
   });
 
   it("klik baris membuka detail di modal; menutupnya kembali ke daftar", async () => {
