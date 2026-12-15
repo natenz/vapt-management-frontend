@@ -15,5 +15,14 @@ export const canEditFinding = (access: Access, isOwner: boolean) =>
 export const canDeleteFinding = (access: Access, isOwner: boolean) =>
   access.can("findings", "can_delete") && (!ownFindingsOnly(access) || isOwner);
 
+/**
+ * Foto evidence di temuan yang sudah disimpan, cermin BE (UploadEvidence dan DeleteEvidence): menambah butuh hak create
+ * Findings, menghapus butuh hak delete, dan pencatat berkecakupan assigned hanya menghapus foto yang ia unggah sendiri.
+ */
+export const canAddEvidence = (access: Access) => access.can("findings", "can_create");
+
+export const canDeleteEvidence = (access: Access, uploadedByMe: boolean) =>
+  access.can("findings", "can_delete") && (!ownFindingsOnly(access) || uploadedByMe);
+
 /** Kode temuan manual: hak khusus (technical writer). */
 export const canEditFindingCode = (access: Access) => access.can("finding_code", "can_update");

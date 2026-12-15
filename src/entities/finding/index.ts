@@ -15,3 +15,4 @@ export * from "./ui/severity-badge";
 
 export { EvidencePhoto } from "./ui/evidence-photo";
 export * from "./model/access";
+export * from "./model/evidence-rules";

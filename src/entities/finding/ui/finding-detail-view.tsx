@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SegmentedTabsList, SegmentedTabsTrigger, Tabs, TabsContent } from "@/shared/ui/tabs";
 import { findingRows, type FindingRow } from "../model/finding-rows";
 import type { Finding } from "../model/types";
@@ -32,7 +33,7 @@ function Rows({ rows, columns = false }: { rows: FindingRow[]; columns?: boolean
  * Isi detail satu temuan, dibagi per tab supaya tidak jadi satu halaman panjang.
  * Dipakai modal Findings di proyek dan modal Details di halaman Report.
  */
-export function FindingDetailView({ finding: f, assetType }: { finding: Finding; assetType?: string | null }) {
+export function FindingDetailView({ finding: f, assetType, evidence }: { finding: Finding; assetType?: string | null; evidence?: ReactNode }) {
   const rows = findingRows(f, assetType);
   const description = rows.filter((r) => DESCRIPTION.has(r.key));
   const recommendation = rows.filter((r) => RECOMMENDATION.has(r.key));
@@ -64,21 +65,26 @@ export function FindingDetailView({ finding: f, assetType }: { finding: Finding;
         <Rows rows={recommendation} />
       </TabsContent>
       <TabsContent value="evidence" className="mt-0 min-h-0 flex-1 overflow-y-auto">
-        {evidences.length === 0 ? <p className="text-body-sm text-ink-muted">No evidence uploaded.</p> : null}
-        {photos.length > 0 ? (
-          <div className="flex flex-wrap gap-2" aria-label={`Evidence ${f.custom_title}`}>
-            {photos.map((e) => (
-              <EvidencePhoto key={e.evidence_id} evidence={e} />
-            ))}
-          </div>
-        ) : null}
-        {files.length > 0 ? (
-          <ul className="flex flex-col gap-1 break-all text-body-sm text-ink-secondary">
-            {files.map((e) => (
-              <li key={e.evidence_id}>{e.file_name}</li>
-            ))}
-          </ul>
-        ) : null}
+        {/* Halaman yang boleh mengubah foto (tab Findings) memasang pengelolanya di sini; yang lain tetap hanya melihat. */}
+        {evidence ?? (
+          <>
+            {evidences.length === 0 ? <p className="text-body-sm text-ink-muted">No evidence uploaded.</p> : null}
+            {photos.length > 0 ? (
+              <div className="flex flex-wrap gap-2" aria-label={`Evidence ${f.custom_title}`}>
+                {photos.map((e) => (
+                  <EvidencePhoto key={e.evidence_id} evidence={e} />
+                ))}
+              </div>
+            ) : null}
+            {files.length > 0 ? (
+              <ul className="flex flex-col gap-1 break-all text-body-sm text-ink-secondary">
+                {files.map((e) => (
+                  <li key={e.evidence_id}>{e.file_name}</li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        )}
       </TabsContent>
     </Tabs>
   );

@@ -295,6 +295,8 @@ export const evidenceSchema = z.object({
   s3_bucket: z.string(),
   s3_key: z.string(),
   s3_url: z.string().optional().nullable(),
+  /** sys_user_id pengunggah; dipakai untuk menentukan foto mana yang boleh dihapus pentester. */
+  uploaded_by: z.number().optional().nullable(),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 

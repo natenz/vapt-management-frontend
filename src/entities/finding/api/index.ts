@@ -55,4 +55,7 @@ export const uploadEvidence = async (id: number, file: File) => {
   return (await apiRequest(`/vulnas/${id}/evidences/upload`, { method: "POST", body }, evidenceSchema)).data;
 };
 
-export const getEvidencePhoto = (id: number) => apiBlobRequest(`/evidences/${id}/file`);
+export const deleteEvidence = async (id: number) =>
+  (await apiRequest(`/evidences/${id}`, { method: "DELETE" }, z.unknown())).data;
+
+export const getEvidencePhoto =(id: number) => apiBlobRequest(`/evidences/${id}/file`);

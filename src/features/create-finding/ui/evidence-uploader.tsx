@@ -1,5 +1,6 @@
 import { ImagePlus, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { checkEvidenceFiles } from "@/entities/finding";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/input";
@@ -32,10 +33,9 @@ export function EvidenceUploader({ files, onChange, disabled = false, label = "E
 
   function addFiles(selected: File[]) {
     if (disabled) return;
-    if (files.length + selected.length > 5) { setError("At most 5 photos. Remove one to replace it."); return; }
-    if (selected.some((file) => !["image/png", "image/jpeg"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
-      setError("Use PNG/JPEG photos, at most 5 MB each."); return;
-    }
+    const problem = checkEvidenceFiles(files.length, selected);
+    if (problem?.code === "too_many") { setError("At most 5 photos. Remove one to replace it."); return; }
+    if (problem) { setError("Use PNG/JPEG photos, at most 5 MB each."); return; }
     setError("");
     onChange([...files, ...selected]);
   }

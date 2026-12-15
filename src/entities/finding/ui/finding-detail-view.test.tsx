@@ -48,6 +48,13 @@ describe("FindingDetailView", () => {
     expect(screen.getByText("Telnet aktif.")).toBeInTheDocument();
   });
 
+  it("isi tab Evidence bisa diganti pemakainya, mis. untuk menambah dan menghapus foto", async () => {
+    render(<FindingDetailView finding={web} assetType="web" evidence={<p>Pengelola foto</p>} />);
+    await openTab("Evidence");
+    expect(screen.getByText("Pengelola foto")).toBeInTheDocument();
+    expect(screen.queryByText("No evidence uploaded.")).not.toBeInTheDocument();
+  });
+
   it("tab Evidence menampilkan berkas, atau bilang belum ada", async () => {
     const { unmount } = render(<FindingDetailView finding={web} assetType="web" />);
     await openTab("Evidence");

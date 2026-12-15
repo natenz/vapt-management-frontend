@@ -3,6 +3,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, Eye, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import {
+  canAddEvidence,
+  canDeleteEvidence,
   canDeleteFinding,
   canEditFinding,
   canRecordFindings,
@@ -16,6 +18,7 @@ import {
   SEVERITY_META,
   SeverityBadge,
   severityRank,
+  type Evidence,
   type Finding,
 } from "@/entities/finding";
 import { useAccess, useSession } from "@/entities/session";
@@ -33,6 +36,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
 import { allowedFindingStatuses, EDITABLE_STATUSES } from "../model/statuses";
 import { EditFindingForm } from "./edit-finding-form";
+import { EvidenceManager } from "./evidence-manager";
 import { NoteEditor, StatusSelect } from "./finding-status";
 
 // `from` menentukan ke mana sunting dan catatan kembali: ke detail, atau modalnya ditutup.
@@ -84,6 +88,10 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
   // Catatan hanya ada di status "Ditutup dengan catatan"; yang boleh mengubah status juga boleh mengubah catatannya.
   const canNote = (f: Finding) => f.status === "closed_with_note" && allowedFindingStatuses(f, projectStatus, access).length > 1;
   const canDelete = (f: Finding) => ["Assessment", "Retesting"].includes(projectStatus) && canDeleteFinding(access, isOwner(f));
+  // Foto evidence mengikuti hak Findings: tambah = create, hapus = delete (pentester hanya fotonya sendiri). Beda dari
+  // hapus temuan, tidak dibatasi ke tahap Assessment/Retesting: BE menerimanya di semua tahap pencatatan.
+  const canAddPhotos = statusOpen && canAddEvidence(access);
+  const canDeletePhoto = (e: Evidence) => statusOpen && canDeleteEvidence(access, e.uploaded_by === user?.sys_user_id);
 
   const assetOf = (f: Finding) => f.asset ?? project.assets.find((a) => a.assets_id === f.asset_id);
   const assetName = (f: Finding) => assetOf(f)?.asset_name ?? `Asset ${f.asset_id}`;
@@ -330,7 +338,12 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
                 {statusControl(selected, "detail")}
                 {cvssSummary(selected) ? <span className="text-ink-muted">{cvssSummary(selected)}</span> : null}
               </div>
-              <FindingDetailView key={selected.vulna_id} finding={selected} assetType={assetOf(selected)?.asset_type} />
+              <FindingDetailView
+                key={selected.vulna_id}
+                finding={selected}
+                assetType={assetOf(selected)?.asset_type}
+                evidence={<EvidenceManager finding={selected} canAdd={canAddPhotos} canDelete={canDeletePhoto} />}
+              />
               <DialogFooter className="mt-0 shrink-0 flex-wrap gap-2">
                 {canDelete(selected) ? (
                   <Button type="button" variant="quiet" className="mr-auto text-error" leadingIcon={<Trash2 aria-hidden />} onClick={() => askDelete(selected)}>
