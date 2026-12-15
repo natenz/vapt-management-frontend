@@ -10,7 +10,7 @@ describe("toCatalogCvssPayload (katalog diganti penuh, nama field skornya cvss_s
     ["tanpa CVSS", { cvss_vector: "", cvss_base_score: "" }, {}],
     ["skor manual", { cvss_vector: "", cvss_base_score: "5,5" }, { cvss_score: 5.5 }],
     ["vektor v3.x, skor dihitung BE", { cvss_vector: ` ${V31}\n`, cvss_base_score: "1" }, { cvss_vector: V31 }],
-    ["vektor v4.0 dengan skor", { cvss_vector: V40, cvss_base_score: "5.1" }, { cvss_vector: V40, cvss_score: 5.1 }],
+    ["vektor v4.0, skor dihitung BE", { cvss_vector: V40, cvss_base_score: "5.1" }, { cvss_vector: V40 }],
     ["isian rusak", { cvss_vector: "CVSS:3.1/AV:N", cvss_base_score: "" }, {}],
   ])("%s", (_name, values, want) => {
     expect(toCatalogCvssPayload(values)).toEqual(want);

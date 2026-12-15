@@ -10,7 +10,7 @@ export type CatalogInput = {
   description?: string;
   severity: string;
   cvss_score?: number;
-  /** Vektor v3.x: BE menghitung skornya. Vektor v4.0: `cvss_score` wajib ikut. */
+  /** Bila ada vektor (3.x atau 4.0), BE yang menghitung skornya. */
   cvss_vector?: string;
   cve_id?: string;
   /** Diisi hanya bila vektor (dan skor v4.0) masih sama persis dengan penilaian yang dipilih dari NVD. */

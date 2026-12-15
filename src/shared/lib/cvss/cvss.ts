@@ -1,13 +1,13 @@
 /**
- * CVSS di sisi FE untuk pratinjau langsung di form: mengurai vektor, menghitung skor dasar v3.0/v3.1, dan memberi
- * rating. Cermin paket Go `internal/cvss` (BE tetap sumber kebenaran: ia yang menghitung ulang, merapikan vektor,
- * dan menolak yang salah). Tes memakai vektor dan skor yang sama dengan tes Go supaya kedua sisi sepakat.
+ * CVSS di sisi FE untuk pratinjau langsung di form: mengurai vektor, menghitung skor v3.0, v3.1, dan v4.0, dan
+ * memberi rating. Cermin paket Go `internal/cvss` (BE tetap sumber kebenaran: ia yang menghitung ulang, merapikan
+ * vektor, dan menolak yang salah). Tes memakai vektor dan skor yang sama dengan tes Go supaya kedua sisi sepakat.
  *
- * v4.0 hanya divalidasi strukturnya; skornya tidak dihitung (rumusnya memakai tabel pencarian besar) dan harus
- * diisi dari sumbernya, mis. NVD. Metrik temporal/environmental tidak ikut dihitung: nilainya diteruskan apa adanya
- * (nilai X dibuang) dan BE yang menilai sah atau tidaknya.
+ * Pada v3.x metrik temporal/environmental tidak ikut dihitung: nilainya diteruskan apa adanya (nilai X dibuang)
+ * dan BE yang menilai sah atau tidaknya. Pada v4.0 semuanya ikut dihitung (cvss4.ts), jadi nilainya diperiksa.
  */
 import type { Severity } from "@/shared/api/schemas";
+import { CVSS_V4_OPTIONAL, cvss4Score } from "./cvss4";
 
 export type CvssVersion = "3.0" | "3.1" | "4.0";
 export type CvssRating = "None" | "Low" | "Medium" | "High" | "Critical";
@@ -33,8 +33,8 @@ export const CVSS_V3_METRICS: readonly CvssMetricDef[] = [
   { code: "A", name: "Availability", values: CIA },
 ];
 
-/** 11 metrik dasar v4.0, hanya untuk validasi bentuk. */
-const CVSS_V4_METRICS: readonly CvssMetricDef[] = [
+/** 11 metrik dasar v4.0, urut seperti di vektor. Dipakai kalkulator dan validasi. */
+export const CVSS_V4_METRICS: readonly CvssMetricDef[] = [
   { code: "AV", name: "Attack Vector", values: [v("N", "Network"), v("A", "Adjacent"), v("L", "Local"), v("P", "Physical")] },
   { code: "AC", name: "Attack Complexity", values: [v("L", "Low"), v("H", "High")] },
   { code: "AT", name: "Attack Requirements", values: [v("N", "None"), v("P", "Present")] },
@@ -84,7 +84,9 @@ export function parseCvssVector(input: string): CvssParseResult {
     if (!code || !value) return fail(`Metric "${clip(pair)}" is not in CODE:VALUE form.`);
     if (seen.has(code)) return fail(`Metric ${clip(code)} appears more than once.`);
     const def = base.find((d) => d.code === code);
-    if (def && !def.values.some((x) => x.code === value)) {
+    const optional = !def && version === "4.0" ? CVSS_V4_OPTIONAL[code] : undefined;
+    if (!def && version === "4.0" && !optional) return fail(`Metric ${clip(code)} is unknown in CVSS ${version}.`);
+    if ((def && !def.values.some((x) => x.code === value)) || (optional && !optional.includes(value))) {
       return fail(`Value "${clip(value)}" is not valid for metric ${code} in CVSS ${version}.`);
     }
     seen.set(code, value);
@@ -123,9 +125,9 @@ export function roundUp31(x: number): number {
   return (Math.floor(n / 10000) + 1) / 10;
 }
 
-/** Skor dasar v3.0/v3.1 dari metrik dasar; `null` untuk v4.0 (tidak dihitung di sini). */
-export function cvssBaseScore(parsed: ParsedCvss): number | null {
-  if (parsed.version === "4.0") return null;
+/** Skor vektor: v3.x dari metrik dasar saja, v4.0 dari semua metrik yang ada. */
+export function cvssBaseScore(parsed: ParsedCvss): number {
+  if (parsed.version === "4.0") return cvss4Score(parsed.metrics);
   const m = parsed.metrics;
   const changed = m.S === "C";
   const iss = 1 - (1 - W_CIA[m.C!]!) * (1 - W_CIA[m.I!]!) * (1 - W_CIA[m.A!]!);
@@ -149,13 +151,22 @@ export function ratingSeverity(rating: CvssRating): Severity {
   return rating === "None" ? "Informational" : rating;
 }
 
-/** Membangun vektor v3.1 kanonik dari pilihan kalkulator; `null` selama belum semua 8 metrik terisi. */
-export function buildV31Vector(picks: Record<string, string | undefined>): string | null {
+/** Membangun vektor v4.0 kanonik dari pilihan kalkulator; `null` selama belum semua 11 metrik terisi. */
+export function buildV4Vector(picks: Record<string, string | undefined>): string | null {
+  return build("4.0", CVSS_V4_METRICS, picks);
+}
+
+function build(version: CvssVersion, definitions: readonly CvssMetricDef[], picks: Record<string, string | undefined>): string | null {
   const parts: string[] = [];
-  for (const def of CVSS_V3_METRICS) {
+  for (const def of definitions) {
     const value = picks[def.code];
     if (!value || !def.values.some((x) => x.code === value)) return null;
     parts.push(`${def.code}:${value}`);
   }
-  return `CVSS:3.1/${parts.join("/")}`;
+  return `CVSS:${version}/${parts.join("/")}`;
+}
+
+/** Membangun vektor v3.1 kanonik dari pilihan kalkulator; `null` selama belum semua 8 metrik terisi. */
+export function buildV31Vector(picks: Record<string, string | undefined>): string | null {
+  return build("3.1", CVSS_V3_METRICS, picks);
 }

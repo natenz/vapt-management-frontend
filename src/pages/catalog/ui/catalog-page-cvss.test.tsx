@@ -95,16 +95,15 @@ describe("katalog: form tambah dengan CVSS", () => {
     for (const key of ["cvss_vector", "cvss_score", "cvss_base_score"]) expect(sent()).not.toHaveProperty(key);
   });
 
-  it("vector v4.0 wajib skor, lalu keduanya dikirim", async () => {
+  it("vector v4.0 cukup sendiri: skornya tampil dan hanya vector yang dikirim", async () => {
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByLabelText("CVSS"), { target: { value: V40 } });
-    submit(dialog);
-    expect(await within(dialog).findByText(/Enter the CVSS v4\.0 score from its source/)).toBeInTheDocument();
-    expect(api.createCatalog).not.toHaveBeenCalled();
-    fireEvent.change(within(dialog).getByLabelText("CVSS score"), { target: { value: "5.1" } });
+    expect(within(dialog).getByText(/Score 5\.1 · Medium/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("CVSS score")).not.toBeInTheDocument();
     submit(dialog);
     await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
-    expect(sent()).toMatchObject({ cvss_vector: V40, cvss_score: 5.1 });
+    expect(sent()).toMatchObject({ cvss_vector: V40 });
+    expect(sent()).not.toHaveProperty("cvss_score");
   });
 
   it("vector rusak menahan penyimpanan", async () => {
@@ -125,7 +124,7 @@ describe("katalog: form tambah dengan CVSS", () => {
   it("kalkulator tersedia di dialog katalog", async () => {
     const dialog = await openDialog();
     await userEvent.click(within(dialog).getByRole("button", { name: "Calculator" }));
-    expect(within(dialog).getByRole("group", { name: "CVSS 3.1 Calculator" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("group", { name: "CVSS 4.0 Calculator" })).toBeInTheDocument();
   });
 });
 

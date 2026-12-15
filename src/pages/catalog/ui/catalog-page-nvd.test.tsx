@@ -149,17 +149,18 @@ describe("katalog: mengambil CVSS dari NVD", () => {
     expect(created()).not.toHaveProperty("cvss_score");
   });
 
-  it("pilihan v4.0 mengisi skornya juga", async () => {
+  it("pilihan v4.0 cukup vector-nya, skornya dihitung", async () => {
     const dialog = await openAdd();
     type(dialog, "Title", "XSS");
     type(dialog, "Severity", "Medium");
     await fetchCve(dialog);
     await userEvent.click(radios(dialog)[2]!);
-    expect(field(dialog, "CVSS score").value).toBe("5.1");
+    expect(within(dialog).getByText(/Score 5\.1 · Medium/)).toBeInTheDocument();
     expect(within(dialog).getByText("From vuldb.com, fetched 4 Dec 2026")).toBeInTheDocument();
     save(dialog);
     await waitFor(() => expect(api.createCatalog).toHaveBeenCalled());
-    expect(created()).toMatchObject({ cvss_vector: V40, cvss_score: 5.1, cvss_source: "cna@vuldb.com" });
+    expect(created()).toMatchObject({ cvss_vector: V40, cvss_source: "cna@vuldb.com" });
+    expect(created()).not.toHaveProperty("cvss_score");
   });
 
   it("vector yang diubah jadi manual, dan sumbernya kembali bila dikembalikan", async () => {

@@ -12,7 +12,7 @@ const issues = (cvss_vector: string, cvss_base_score = "") => {
 };
 
 describe("refineCvss", () => {
-  it("lolos untuk kosong, skor manual, v3.x, dan v4.0 dengan skor", () => {
+  it("lolos untuk kosong, skor manual, v3.x, dan v4.0", () => {
     expect(issues("")).toEqual([]);
     expect(issues("", "7,5")).toEqual([]);
     expect(issues(V31)).toEqual([]);
@@ -26,10 +26,8 @@ describe("refineCvss", () => {
     expect(issue?.message).toContain("AC");
   });
 
-  it("v4.0 tanpa skor dilaporkan di field skor", () => {
-    const [issue] = issues(V40, "");
-    expect(issue?.path).toBe("cvss_base_score");
-    expect(issue?.message).toContain("4.0");
+  it("v4.0 tanpa skor lolos: skornya dihitung dari vector", () => {
+    expect(issues(V40, "")).toEqual([]);
   });
 
   it("skor manual yang salah dilaporkan di field skor", () => {

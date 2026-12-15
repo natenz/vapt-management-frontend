@@ -198,7 +198,7 @@ export const catalogSchema = z.object({
   description: z.string().optional().nullable(),
   severity: z.string(),
   cvss_score: z.number().optional().nullable(),
-  /** Terisi bersama `cvss_vector`; skor katalog tetap di `cvss_score` (hitungan v3.x, atau skor v4.0 yang diisi). */
+  /** Terisi bersama `cvss_vector`; skor katalog tetap di `cvss_score` (hitungan dari vector, atau skor manual). */
   cvss_version: z.string().optional().nullable(),
   cvss_vector: z.string().optional().nullable(),
   /** Hitungan BE dari skor dan vektor, tidak disimpan. */
@@ -239,7 +239,7 @@ export const nvdResultSchema = z.object({
   cve_id: z.string(),
   description: z.string(),
   cwes: z.array(z.string()),
-  /** Sudah diurutkan BE: v3.1, v3.0, lalu v4.0; di tiap versi NVD lebih dulu. */
+  /** Sudah diurutkan BE: v4.0, v3.1, lalu v3.0; di tiap versi NVD lebih dulu. */
   options: z.array(nvdOptionSchema),
   fetched_at: z.string(),
   from_cache: z.boolean(),

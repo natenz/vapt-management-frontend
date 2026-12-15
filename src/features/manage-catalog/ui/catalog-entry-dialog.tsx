@@ -45,10 +45,9 @@ const selectClass = "h-10 w-full min-w-0 rounded-sm border border-border-control
 function suggestedSeverity(vector: string, score: string) {
   const r = resolveCvss(vector, score);
   if (r.kind === "none" || r.kind === "invalid") return null;
-  if (r.kind !== "v3") return ratingSeverity(cvssRating(r.score));
+  if (r.kind === "manual") return ratingSeverity(cvssRating(r.score));
   const parsed = parseCvssVector(normalizeCvssInput(r.vector));
-  const computed = parsed.ok ? cvssBaseScore(parsed.value) : null;
-  return computed === null ? null : ratingSeverity(cvssRating(computed));
+  return parsed.ok ? ratingSeverity(cvssRating(cvssBaseScore(parsed.value))) : null;
 }
 
 type Props = {
@@ -103,7 +102,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const change = { shouldDirty: true, shouldValidate: isSubmitted };
   const applyOption = (o: NvdOption) => {
     setValue("cvss_vector", o.vector, change);
-    setValue("cvss_base_score", o.version === "4.0" ? String(o.score) : "", change);
+    setValue("cvss_base_score", "", change);
     setPicked(optionKey(o));
   };
 

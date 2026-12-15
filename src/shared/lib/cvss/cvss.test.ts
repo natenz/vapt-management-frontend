@@ -71,8 +71,8 @@ describe("cvssBaseScore: sama dengan paket Go (vektor dan skor dari NVD dan CVE 
     expect(cvssBaseScore(parsed(vector))).toBe(score);
   });
 
-  it("v4.0 tidak dihitung", () => {
-    expect(cvssBaseScore(parsed(V40))).toBeNull();
+  it("v4.0 dihitung, sama dengan skor yang dipublikasikan NVD", () => {
+    expect(cvssBaseScore(parsed(V40))).toBe(5.1);
   });
 });
 

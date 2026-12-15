@@ -1,5 +1,5 @@
 import type { CatalogVulna, NvdOption, NvdResult } from "@/entities/catalog";
-import { normalizeCvssInput, parseCvssScore, parseCvssVector } from "@/shared/lib/cvss";
+import { normalizeCvssInput, parseCvssVector } from "@/shared/lib/cvss";
 import { normalizeCveId } from "./catalog-form";
 
 export const optionKey = (o: Pick<NvdOption, "source" | "vector">) => `${o.source}|${o.vector}`;
@@ -14,8 +14,8 @@ function readVector(input: string) {
 
 /**
  * Sumber NVD yang boleh diklaim isian sekarang, atau `null` (isian manual). Diturunkan dari isian, tidak disimpan:
- * mengubah CVE, vector, atau skor v4.0 menghapus klaim, mengembalikannya memunculkan klaim lagi. Aturannya sama
- * dengan BE, yang menolak `cvss_source` bila vector atau skornya tidak sama dengan penilaian sumber itu.
+ * mengubah CVE atau vector menghapus klaim, mengembalikannya memunculkan klaim lagi. Aturannya sama dengan BE,
+ * yang menolak `cvss_source` bila vector-nya tidak sama dengan penilaian sumber itu (skor dihitung dari vector).
  */
 export function matchNvdSource(
   form: { cve_id: string; cvss_vector: string; cvss_base_score: string },
@@ -24,15 +24,13 @@ export function matchNvdSource(
   const cve = normalizeCveId(form.cve_id);
   const current = readVector(form.cvss_vector);
   if (!cve || !current) return null;
-  const score = parseCvssScore(form.cvss_base_score);
-  const same = (vector: string, published: number) =>
-    readVector(vector)?.vector === current.vector && (current.version !== "4.0" || (score.ok && score.value === published));
+  const same = (vector: string) => readVector(vector)?.vector === current.vector;
 
   const kept =
-    stored?.cvss_source && stored.cve_id === cve && stored.cvss_vector && stored.cvss_score != null && same(stored.cvss_vector, stored.cvss_score)
+    stored?.cvss_source && stored.cve_id === cve && stored.cvss_vector && stored.cvss_score != null && same(stored.cvss_vector)
       ? { source: stored.cvss_source, fetchedAt: stored.nvd_fetched_at ?? null }
       : null;
-  const fetched = result?.cve_id === cve ? result.options.filter((o) => same(o.vector, o.score)) : [];
+  const fetched = result?.cve_id === cve ? result.options.filter((o) => same(o.vector)) : [];
   // Dua sumber bisa memberi vector yang sama: yang diklik menang, lalu sumber yang sudah tersimpan.
   const chosen = fetched.find((o) => optionKey(o) === picked) ?? fetched.find((o) => o.source === kept?.source) ?? fetched[0];
 

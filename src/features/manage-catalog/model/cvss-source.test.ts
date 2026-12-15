@@ -28,10 +28,9 @@ describe("sumber CVSS yang boleh diklaim dari NVD", () => {
     expect(matchNvdSource({ ...form, cvss_vector: "" }, { result })).toBeNull();
   });
 
-  it("v4.0 menuntut skor yang sama", () => {
-    const v4 = { ...form, cvss_vector: V40, cvss_base_score: "5,1" };
+  it("v4.0 dikenali dari vector-nya saja, skornya dihitung", () => {
+    const v4 = { ...form, cvss_vector: V40, cvss_base_score: "" };
     expect(matchNvdSource(v4, { result })?.source).toBe("cna@vuldb.com");
-    expect(matchNvdSource({ ...v4, cvss_base_score: "9.9" }, { result })).toBeNull();
   });
 
   it("dua sumber dengan vector sama: pilihan yang diklik menang", () => {

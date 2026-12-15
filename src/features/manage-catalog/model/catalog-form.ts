@@ -24,7 +24,7 @@ export const catalogFormSchema = z
     // Kosong berarti entri berlaku untuk semua tipe asset.
     asset_types: z.array(z.enum(ASSET_TYPES)),
     cve_id: z.string().refine((v) => !v.trim() || isCveId(v), CVE_FORMAT_MESSAGE),
-    // Vector (boleh ditempel) dan skor (hanya untuk v4.0 atau tanpa vector); aturannya di refineCvss.
+    // Vector (boleh ditempel) dan skor (hanya bila tanpa vector); aturannya di refineCvss.
     cvss_vector: z.string().max(2000, "CVSS vector can be at most 2000 characters"),
     cvss_base_score: z.string(),
     description: z.string().optional(),
@@ -42,8 +42,8 @@ export type CatalogFormDraft = Omit<CatalogFormValues, "severity"> & { severity?
 export function catalogFormDefaults(entry?: CatalogVulna): CatalogFormDraft {
   const vector = entry?.cvss_vector ?? "";
   const parsed = vector ? parseCvssVector(normalizeCvssInput(vector)) : null;
-  // Skor vector v3.x hitungan BE, bukan ketikan: kalau ikut diisi, ia tertinggal jadi skor manual saat vector dihapus.
-  const computed = Boolean(parsed?.ok && parsed.value.version !== "4.0");
+  // Skor milik vector adalah hitungan BE, bukan ketikan: kalau ikut diisi, ia tertinggal jadi skor manual saat vector dihapus.
+  const computed = Boolean(parsed?.ok);
   const score = entry?.cvss_score;
   return {
     title: entry?.title ?? "",

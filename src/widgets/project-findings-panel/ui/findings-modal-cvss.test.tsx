@@ -114,32 +114,32 @@ describe("form tambah temuan: CVSS", () => {
     expect(createFinding).not.toHaveBeenCalled();
   });
 
-  it("vector v4.0 wajib skor dari sumbernya, lalu keduanya dikirim", async () => {
+  it("vector v4.0 cukup sendiri: skornya dihitung dan hanya vector yang dikirim", async () => {
     renderPanel();
     openCreate("Medium");
     fireEvent.change(screen.getByLabelText("CVSS"), { target: { value: V40 } });
-    save();
-    expect(await screen.findByText(/Enter the CVSS v4\.0 score from its source/)).toBeInTheDocument();
-    expect(createFinding).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "5,1" } });
+    expect(screen.getByText(/Score 5\.1 · Medium/)).toBeInTheDocument();
     save();
     await waitFor(() => expect(createFinding).toHaveBeenCalled());
-    expect(sentCreate()).toMatchObject({ cvss_vector: V40, cvss_base_score: 5.1 });
+    expect(sentCreate()).toMatchObject({ cvss_vector: V40 });
+    expect(sentCreate()).not.toHaveProperty("cvss_base_score");
   });
 
-  it("kalkulator membangun vector v3.1 yang ikut terkirim", async () => {
+  it("kalkulator membangun vector v4.0 yang ikut terkirim", async () => {
     renderPanel();
     openCreate();
     await userEvent.click(screen.getByRole("button", { name: "Calculator" }));
-    for (const [name, value] of [
-      ["Attack Vector (AV)", "N"], ["Attack Complexity (AC)", "L"], ["Privileges Required (PR)", "L"], ["User Interaction (UI)", "N"],
-      ["Scope (S)", "U"], ["Confidentiality (C)", "H"], ["Integrity (I)", "H"], ["Availability (A)", "N"],
-    ] as const) await userEvent.selectOptions(screen.getByLabelText(name), value);
-    expect(screen.getByLabelText("CVSS")).toHaveValue(V31);
+    for (const [metric, value] of [
+      ["Attack Vector (AV)", "Network"], ["Attack Complexity (AC)", "Low"], ["Attack Requirements (AT)", "None"], ["Privileges Required (PR)", "Low"],
+      ["User Interaction (UI)", "Passive"], ["Vulnerable System Confidentiality (VC)", "None"], ["Vulnerable System Integrity (VI)", "Low"],
+      ["Vulnerable System Availability (VA)", "None"], ["Subsequent System Confidentiality (SC)", "None"], ["Subsequent System Integrity (SI)", "None"],
+      ["Subsequent System Availability (SA)", "None"],
+    ] as const) await userEvent.click(within(screen.getByRole("group", { name: metric })).getByRole("button", { name: value }));
+    expect(screen.getByLabelText("CVSS")).toHaveValue(V40);
     save();
     await waitFor(() => expect(createFinding).toHaveBeenCalled());
-    expect(sentCreate()).toMatchObject({ cvss_vector: V31 });
-  });
+    expect(sentCreate()).toMatchObject({ cvss_vector: V40 });
+  }, 20_000);
 
   it("severity yang beda dari rating hanya diperingatkan, tidak menahan penyimpanan", async () => {
     renderPanel();
@@ -226,13 +226,13 @@ describe("form edit temuan: CVSS", () => {
     expect(sentUpdate()).not.toHaveProperty("cvss_base_score");
   });
 
-  it("v4.0 yang hanya diganti skornya tetap mengirim vector supaya tidak terhapus", async () => {
+  it("v4.0 tersimpan tidak ditulis ulang bila CVSS-nya tidak diubah", async () => {
     await openEdit({ ...base, cvss_score: `5.1 — ${V40}`, cvss_version: "4.0", cvss_vector: V40, cvss_base_score: 5.1 });
-    expect(screen.getByLabelText("CVSS score")).toHaveValue("5.1");
-    fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "9,3" } });
+    expect(screen.queryByLabelText("CVSS score")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Judul baru" } });
     saveEdit();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
-    expect(sentUpdate()).toMatchObject({ cvss_vector: V40, cvss_base_score: 9.3 });
+    noCvssKeys();
   });
 
   it("mengosongkan vector menghapus CVSS", async () => {

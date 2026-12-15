@@ -36,8 +36,8 @@ describe("form katalog: isian awal", () => {
     });
   });
 
-  it("v4.0 dan skor manual membawa skornya, dibulatkan satu desimal", () => {
-    expect(catalogFormDefaults({ ...entry, cvss_vector: V40, cvss_score: 5.1 }).cvss_base_score).toBe("5.1");
+  it("hanya skor manual yang diisikan (dibulatkan satu desimal); skor milik vector tidak", () => {
+    expect(catalogFormDefaults({ ...entry, cvss_vector: V40, cvss_score: 5.1 }).cvss_base_score).toBe("");
     expect(catalogFormDefaults({ ...entry, cvss_vector: null, cvss_score: 5.25 }).cvss_base_score).toBe("5.3");
   });
 
@@ -59,8 +59,10 @@ describe("form katalog: payload simpan", () => {
     expect(toCatalogInput({ ...values, asset_types: ["network", "api"] }, null).asset_types).toEqual(["api", "network"]);
   });
 
-  it("v4.0 ikut skornya", () => {
-    expect(toCatalogInput({ ...values, cvss_vector: V40, cvss_base_score: "5.1" }, "cna@vuldb.com")).toMatchObject({ cvss_vector: V40, cvss_score: 5.1, cvss_source: "cna@vuldb.com" });
+  it("v4.0 cukup vector-nya, skor dihitung BE", () => {
+    const sent = toCatalogInput({ ...values, cvss_vector: V40, cvss_base_score: "5.1" }, "cna@vuldb.com");
+    expect(sent).toMatchObject({ cvss_vector: V40, cvss_source: "cna@vuldb.com" });
+    expect(sent).not.toHaveProperty("cvss_score");
   });
 
   it("tanpa CVE dan tanpa sumber, kuncinya tidak dikirim", () => {

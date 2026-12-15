@@ -19,8 +19,8 @@ describe("toFindingCvssPayload (buat temuan)", () => {
   it("vektor v3.x: hanya vektor kanonik, skor dihitung BE", () => {
     expect(toFindingCvssPayload(form(V31_SHUFFLED, "1"))).toEqual({ cvss_vector: V31 });
   });
-  it("vektor v4.0: vektor dan skor", () => {
-    expect(toFindingCvssPayload(form(V40, "5,1"))).toEqual({ cvss_vector: V40, cvss_base_score: 5.1 });
+  it("vektor v4.0: hanya vektor, skor dihitung BE", () => {
+    expect(toFindingCvssPayload(form(V40, "5,1"))).toEqual({ cvss_vector: V40 });
   });
   it("tidak pernah mengirim cvss_score teks lama", () => {
     for (const v of [form("", ""), form("", "5"), form(V31), form(V40, "5")]) {
@@ -43,8 +43,8 @@ describe("toFindingCvssUpdate (edit temuan): hanya kirim bila CVSS berubah, sela
     ["kosongkan skor manual", form("", "7.5"), form("", ""), { cvss_vector: "" }],
     ["dari vektor ke skor manual", form(V31, "8.1"), form("", "7.5"), { cvss_vector: "", cvss_base_score: 7.5 }],
     ["dari skor manual ke vektor v3.x", form("", "7.5"), form(V31, "7.5"), { cvss_vector: V31 }],
-    ["v4.0 baru dengan skor", form("", ""), form(V40, "9.3"), { cvss_vector: V40, cvss_base_score: 9.3 }],
-    ["v4.0 hanya ganti skor: vektor tetap ikut dikirim agar tidak terhapus", form(V40, "5.1"), form(V40, "9.3"), { cvss_vector: V40, cvss_base_score: 9.3 }],
+    ["v4.0 baru: hanya vektor", form("", ""), form(V40), { cvss_vector: V40 }],
+    ["v4.0: angka skor yang berbeda bukan perubahan, skornya milik vektor", form(V40, "5.1"), form(V40, "9.3"), {}],
     ["baris lama tanpa vektor, hanya skor diganti", form("", "10"), form("", "9"), { cvss_vector: "", cvss_base_score: 9 }],
   ];
   it.each(cases)("%s", (_name, initial, current, want) => {

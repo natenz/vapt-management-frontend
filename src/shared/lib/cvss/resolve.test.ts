@@ -54,10 +54,14 @@ describe("withMetric: ganti satu metrik tanpa mengubah sisanya", () => {
     expect(withMetric(parse("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"), "S", "C")).toBe("CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H");
   });
 
-  it("tidak mengubah apa pun untuk nilai yang tidak sah atau vektor v4.0", () => {
+  it("tidak mengubah apa pun untuk nilai atau kode yang tidak sah", () => {
     expect(withMetric(parse(V31), "AV", "Z")).toBe(V31);
     expect(withMetric(parse(V31), "ZZ", "N")).toBe(V31);
-    expect(withMetric(parse(V40), "AV", "A")).toBe(V40);
+    expect(withMetric(parse(V40), "AV", "Z")).toBe(V40);
+  });
+
+  it("mengganti metrik v4.0 dan menjaga metrik tambahannya", () => {
+    expect(withMetric(parse(`${V40}/E:P`), "AV", "A")).toBe(`${V40.replace("AV:N", "AV:A")}/E:P`);
   });
 });
 
@@ -78,17 +82,15 @@ describe("resolveCvss: dari isian form menjadi satu keadaan", () => {
   });
 
   it("vektor v3.x: dikanonikkan, skor isian diabaikan (BE yang menghitung)", () => {
-    expect(resolveCvss(` ${V31}\n`, "")).toEqual({ kind: "v3", vector: V31 });
-    expect(resolveCvss("CVSS:3.1/A:N/I:H/C:H/S:U/UI:N/PR:L/AC:L/AV:N", "sampah")).toEqual({ kind: "v3", vector: V31 });
-    expect(resolveCvss(`${V31}/E:X/RL:O`, "9.9")).toEqual({ kind: "v3", vector: `${V31}/RL:O` });
+    expect(resolveCvss(` ${V31}\n`, "")).toEqual({ kind: "vector", vector: V31 });
+    expect(resolveCvss("CVSS:3.1/A:N/I:H/C:H/S:U/UI:N/PR:L/AC:L/AV:N", "sampah")).toEqual({ kind: "vector", vector: V31 });
+    expect(resolveCvss(`${V31}/E:X/RL:O`, "9.9")).toEqual({ kind: "vector", vector: `${V31}/RL:O` });
   });
 
-  it("vektor v4.0 butuh skor dari sumbernya", () => {
-    expect(resolveCvss(V40, "5,1")).toEqual({ kind: "v4", vector: V40, score: 5.1 });
-    const missing = resolveCvss(V40, "");
-    expect(missing).toMatchObject({ kind: "invalid", field: "score" });
-    if (missing.kind === "invalid") expect(missing.error).toContain("4.0");
-    expect(resolveCvss(V40, "x")).toMatchObject({ kind: "invalid", field: "score" });
+  it("vektor v4.0 sama: skor dihitung dari vector, isian skor diabaikan", () => {
+    expect(resolveCvss(V40, "")).toEqual({ kind: "vector", vector: V40 });
+    expect(resolveCvss(V40, "sampah")).toEqual({ kind: "vector", vector: V40 });
+    expect(resolveCvss(`${V40}/E:Z`, "")).toMatchObject({ kind: "invalid", field: "vector" });
   });
 
   it("vektor rusak menyebut metrik yang bermasalah", () => {

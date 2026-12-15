@@ -5,17 +5,15 @@ type CvssPayload = Pick<CatalogInput, "cvss_vector" | "cvss_score">;
 
 /**
  * Katalog disimpan sebagai penggantian penuh, jadi yang dikirim selalu keadaan CVSS lengkap. Nama field skornya
- * `cvss_score` (angka), bukan `cvss_base_score` seperti temuan. Vektor v3.x: BE menghitung skornya; v4.0: skor ikut.
+ * `cvss_score` (angka), bukan `cvss_base_score` seperti temuan. Bila ada vektor, BE yang menghitung skornya.
  */
 export function toCatalogCvssPayload(values: { cvss_vector: string; cvss_base_score: string }): CvssPayload {
   const r = resolveCvss(values.cvss_vector, values.cvss_base_score);
   switch (r.kind) {
     case "manual":
       return { cvss_score: r.score };
-    case "v3":
+    case "vector":
       return { cvss_vector: r.vector };
-    case "v4":
-      return { cvss_vector: r.vector, cvss_score: r.score };
     default:
       return {};
   }

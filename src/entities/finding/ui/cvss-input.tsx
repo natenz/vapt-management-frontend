@@ -2,6 +2,7 @@ import { Calculator } from "lucide-react";
 import { useId, useState } from "react";
 import {
   buildV31Vector,
+  buildV4Vector,
   CVSS_V3_METRICS,
   cvssBaseScore,
   cvssRating,
@@ -14,12 +15,13 @@ import {
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
+import { Cvss4Calculator } from "./cvss4-calculator";
 
 const selectClass = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-disabled";
 
 export type CvssInputProps = {
   vector: string;
-  /** Skor yang diketik: skor manual (tanpa vektor) atau skor v4.0 dari sumbernya. Tidak terpakai untuk vektor v3.x. */
+  /** Skor yang diketik: skor manual tanpa vektor. Tidak terpakai bila ada vektor (skornya dihitung). */
   score: string;
   onVectorChange: (vector: string) => void;
   onScoreChange: (score: string) => void;
@@ -35,8 +37,8 @@ export type CvssInputProps = {
 };
 
 /**
- * Input CVSS: kolom vektor (boleh ditempel), kalkulator 8 metrik v3.1, pratinjau skor dan rating, serta kolom skor
- * untuk v4.0 atau tanpa vektor. Murni terkontrol: nilai form adalah satu-satunya sumber kebenaran, pilihan
+ * Input CVSS: kolom vektor (boleh ditempel), kalkulator 4.0 (3.x untuk temuan lama), pratinjau skor dan rating, serta kolom skor
+ * manual bila tanpa vektor. Murni terkontrol: nilai form adalah satu-satunya sumber kebenaran, pilihan
  * kalkulator dan pratinjau diturunkan dari situ. Hanya draf pilihan yang belum lengkap (vektor masih kosong) yang
  * disimpan lokal, supaya memilih satu-dua metrik tidak menimpa isian apa pun.
  */
@@ -47,22 +49,23 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
 
   const normalized = normalizeCvssInput(vector);
   const parsed = normalized ? parseCvssVector(normalized) : null;
-  const v3 = parsed?.ok && parsed.value.version !== "4.0" ? parsed.value : null;
-  const v4 = parsed?.ok && parsed.value.version === "4.0";
+  const current = parsed?.ok ? parsed.value : null;
+  // Temuan lama 3.x tetap disunting dengan kalkulator 3.x; selebihnya (isian baru) memakai 4.0.
+  const legacy3 = normalized.startsWith("CVSS:3");
   const invalid = parsed && !parsed.ok ? parsed.error : null;
   const typedScore = parseCvssScore(score);
 
-  // Skor yang diketahui untuk pratinjau dan peringatan: hitungan v3.x, atau skor yang diketik (v4.0 / manual).
-  const known = v3 ? cvssBaseScore(v3) : !invalid && typedScore.ok ? typedScore.value : null;
+  // Skor yang diketahui untuk pratinjau dan peringatan: hitungan dari vektor, atau skor manual yang diketik.
+  const known = current ? cvssBaseScore(current) : !invalid && typedScore.ok ? typedScore.value : null;
   const rating = known === null ? null : cvssRating(known);
   const mismatch = rating !== null && severity && ratingSeverity(rating).toLowerCase() !== severity.toLowerCase();
 
-  const picks = v3 ? v3.metrics : draft;
-  const calculatorLocked = Boolean(v4 || invalid);
+  const picks = current ? current.metrics : draft;
+  const calculatorLocked = Boolean(invalid);
   const onPick = (code: string, value: string) => {
-    if (v3) return onVectorChange(withMetric(v3, code, value));
+    if (current) return onVectorChange(withMetric(current, code, value));
     const next = { ...draft, [code]: value };
-    const built = buildV31Vector(next);
+    const built = legacy3 ? buildV31Vector(next) : buildV4Vector(next);
     if (built) {
       setDraft({});
       onVectorChange(built);
@@ -82,7 +85,7 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
             Calculator
           </Button>
         }
-        helper={invalid ?? "Paste a CVSS 3.1 vector or use the Calculator. The score is computed automatically."}
+        helper={invalid ?? "Paste a CVSS vector or use the Calculator. The score is computed automatically."}
         error={vectorError}
       >
         {(f) => (
@@ -92,7 +95,7 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
             className="font-mono"
             spellCheck={false}
             autoComplete="off"
-            placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"
+            placeholder="CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"
             value={vector}
             disabled={disabled}
             onChange={(e) => onVectorChange(e.target.value)}
@@ -103,9 +106,9 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
 
       {open ? (
         <fieldset id={panelId} disabled={disabled || calculatorLocked} className="flex min-w-0 flex-col gap-3 rounded-sm border border-border p-4">
-          <legend className="px-1 text-button text-ink">CVSS 3.1 Calculator</legend>
-          {v4 ? <p className="text-caption text-ink-muted">The calculator is for CVSS 3.x only. A 4.0 vector is not changed here.</p> : null}
+          <legend className="px-1 text-button text-ink">{legacy3 ? "CVSS 3.1 Calculator" : "CVSS 4.0 Calculator"}</legend>
           {invalid ? <p className="text-caption text-ink-muted">Calculator locked: fix or clear the vector first.</p> : null}
+          {legacy3 ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {CVSS_V3_METRICS.map((m) => (
               <Field key={m.code} label={`${m.name} (${m.code})`}>
@@ -118,6 +121,9 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
               </Field>
             ))}
           </div>
+          ) : (
+            <Cvss4Calculator picks={picks} onPick={onPick} />
+          )}
         </fieldset>
       ) : null}
 
@@ -125,11 +131,8 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
         {known !== null && rating !== null ? (
           <p className="text-body-sm text-ink">
             <span className="font-medium tabular">{`Score ${known.toFixed(1)} · ${rating}`}</span>
-            {v3 ? <span className="text-ink-muted"> (computed from the vector)</span> : null}
+            {current ? <span className="text-ink-muted"> (computed from the vector)</span> : null}
           </p>
-        ) : null}
-        {v4 ? (
-          <p className="text-caption text-ink-muted">CVSS 4.0: the score is not computed automatically. Enter it from its source, for example NVD.</p>
         ) : null}
         {mismatch && rating !== null && known !== null ? (
           <Alert
@@ -140,10 +143,10 @@ export function CvssInput({ vector, score, onVectorChange, onScoreChange, onBlur
         ) : null}
       </div>
 
-      {!v3 && !invalid ? (
+      {!current && !invalid ? (
         <Field
           label="CVSS score"
-          helper={v4 ? "Required for this vector." : "Optional. Leave it empty, or enter a vector above so the score is computed."}
+          helper="Optional. Leave it empty, or enter a vector above so the score is computed."
           error={scoreError}
         >
           {(f) => (

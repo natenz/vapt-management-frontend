@@ -41,7 +41,7 @@ export type FindingInput = {
   custom_title?: string;
   severity?: string;
   /**
-   * CVSS terstruktur. Vektor v3.x: BE menghitung skornya. Vektor v4.0: `cvss_base_score` wajib ikut. Skor tanpa vektor =
+   * CVSS terstruktur. Bila ada vektor (3.x atau 4.0), BE yang menghitung skornya. Skor tanpa vektor =
    * skor manual. Pada update, `cvss_vector: ""` tanpa skor mengosongkan CVSS, dan dengan skor berarti skor manual.
    * Teks lama `cvss_score` tidak dikirim lagi.
    */

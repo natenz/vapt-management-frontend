@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -23,6 +23,8 @@ const state = () => JSON.parse(screen.getByTestId("state").textContent ?? "{}") 
 const vectorInput = () => screen.getByLabelText("CVSS");
 const openCalculator = () => userEvent.click(screen.getByRole("button", { name: "Calculator" }));
 const select = (name: string) => screen.getByLabelText(name) as HTMLSelectElement;
+const choice = (metric: string, value: string) => within(screen.getByRole("group", { name: metric })).getByRole("button", { name: value });
+const pick = (metric: string, value: string) => userEvent.click(choice(metric, value));
 
 afterEach(cleanup);
 
@@ -45,38 +47,58 @@ describe("CvssInput: vektor v3.x", () => {
   });
 });
 
-describe("CvssInput: kalkulator", () => {
-  it("tertutup di awal, dibuka dengan tombol Kalkulator, lalu 8 pilihan membangun vektor v3.1", async () => {
+describe("CvssInput: kalkulator 4.0 (isian baru)", () => {
+  it("tertutup di awal, dibuka dengan tombol Calculator, lalu 11 pilihan membangun vektor v4.0 dan skornya", async () => {
     render(<Harness />);
     const toggle = screen.getByRole("button", { name: "Calculator" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByLabelText("Attack Vector (AV)")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "CVSS 4.0 Calculator" })).not.toBeInTheDocument();
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("group", { name: "CVSS 4.0 Calculator" })).toBeInTheDocument();
 
     const picks: [string, string][] = [
-      ["Attack Vector (AV)", "N"], ["Attack Complexity (AC)", "L"], ["Privileges Required (PR)", "L"], ["User Interaction (UI)", "N"],
-      ["Scope (S)", "U"], ["Confidentiality (C)", "H"], ["Integrity (I)", "H"], ["Availability (A)", "N"],
+      ["Attack Vector (AV)", "Network"], ["Attack Complexity (AC)", "Low"], ["Attack Requirements (AT)", "None"],
+      ["Privileges Required (PR)", "Low"], ["User Interaction (UI)", "Passive"],
+      ["Vulnerable System Confidentiality (VC)", "None"], ["Vulnerable System Integrity (VI)", "Low"], ["Vulnerable System Availability (VA)", "None"],
+      ["Subsequent System Confidentiality (SC)", "None"], ["Subsequent System Integrity (SI)", "None"],
     ];
-    for (const [name, value] of picks.slice(0, 7)) {
-      await userEvent.selectOptions(select(name), value);
+    for (const [metric, value] of picks) {
+      await pick(metric, value);
       expect(state().vector).toBe(""); // belum lengkap: vektor tidak ditulis
     }
-    await userEvent.selectOptions(select("Availability (A)"), "N");
-    expect(state().vector).toBe(V31);
-    expect(screen.getByText(/Score 8\.1 · High/)).toBeInTheDocument();
-  });
+    await pick("Subsequent System Availability (SA)", "None");
+    expect(state().vector).toBe(V40);
+    expect(screen.getByText(/Score 5\.1 · Medium/)).toBeInTheDocument();
+  }, 20_000);
 
-  it("pilihan yang belum lengkap tidak menghapus apa pun yang sudah diketik dan tidak mengunci kalkulator", async () => {
+  it("pilihan yang belum lengkap tidak menghapus apa pun yang sudah diketik", async () => {
     render(<Harness score="7,5" />);
     await openCalculator();
-    await userEvent.selectOptions(select("Attack Vector (AV)"), "N");
+    await pick("Attack Vector (AV)", "Network");
     expect(state()).toEqual({ vector: "", score: "7,5" });
-    expect(select("Attack Vector (AV)").value).toBe("N");
-    await userEvent.selectOptions(select("Attack Vector (AV)"), "L");
-    expect(select("Attack Vector (AV)").value).toBe("L");
+    expect(choice("Attack Vector (AV)", "Network")).toHaveAttribute("aria-pressed", "true");
+    await pick("Attack Vector (AV)", "Local");
+    expect(choice("Attack Vector (AV)", "Local")).toHaveAttribute("aria-pressed", "true");
+    expect(choice("Attack Vector (AV)", "Network")).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("mengubah satu pilihan hanya mengganti metrik itu, metrik tambahan ikut terjaga", async () => {
+    render(<Harness vector={`${V40}/E:P`} />);
+    await openCalculator();
+    await pick("Attack Vector (AV)", "Adjacent");
+    expect(state().vector).toBe(`${V40.replace("AV:N", "AV:A")}/E:P`);
+  });
+
+  it("menjelaskan arti pilihan", async () => {
+    render(<Harness />);
+    await openCalculator();
+    await pick("Attack Requirements (AT)", "Present");
+    expect(screen.getByText(/Attack Requirements, Present:/)).toBeInTheDocument();
+  });
+});
+
+describe("CvssInput: kalkulator 3.x (temuan lama)", () => {
   it("mengikuti vektor yang diketik, dan mengubah satu pilihan hanya mengganti metrik itu (metrik opsional ikut terjaga)", async () => {
     render(<Harness vector={`${V31}/E:P`} />);
     await openCalculator();
@@ -99,20 +121,16 @@ describe("CvssInput: kalkulator", () => {
 });
 
 describe("CvssInput: vektor v4.0", () => {
-  it("skor tidak dihitung: ada penjelasan dan kolom skor wajib, kalkulator v3.1 terkunci", async () => {
+  it("skornya dihitung dari vektor, tanpa kolom skor manual", () => {
     render(<Harness vector={V40} />);
-    expect(screen.getByText(/CVSS 4\.0/)).toBeInTheDocument();
-    const score = screen.getByLabelText("CVSS score");
-    fireEvent.change(score, { target: { value: "5,1" } });
-    expect(state().score).toBe("5,1");
     expect(screen.getByText(/Score 5\.1 · Medium/)).toBeInTheDocument();
-    await openCalculator();
-    expect(select("Attack Vector (AV)")).toBeDisabled();
+    expect(screen.queryByLabelText("CVSS score")).not.toBeInTheDocument();
   });
 
-  it("tanpa skor belum ada pratinjau skor", () => {
-    render(<Harness vector={V40} />);
-    expect(screen.queryByText(/^Score \d/)).not.toBeInTheDocument();
+  it("vektor yang ditempel tanpa skor langsung punya skor", () => {
+    render(<Harness />);
+    fireEvent.change(vectorInput(), { target: { value: "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N" } });
+    expect(screen.getByText(/Score 9\.3 · Critical/)).toBeInTheDocument();
   });
 });
 
