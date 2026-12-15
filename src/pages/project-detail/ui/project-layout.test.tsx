@@ -279,6 +279,14 @@ describe("Halaman proyek: sub menu", () => {
     expect(screen.queryByRole("heading", { name: /Findings/ })).not.toBeInTheDocument();
   });
 
+  it("status proyek tampil kecil di bawah nama, juga saat ada tombol pindah tahap", async () => {
+    mount("project_manager", 3);
+    const title = await screen.findByRole("heading", { level: 1, name: "Audit Keamanan Portal" });
+    const badge = title.parentElement!.querySelector('[data-slot="project-status-chip"]');
+    expect(badge).toHaveClass("text-xs");
+    expect(await screen.findByRole("button", { name: /Start Assessment/ })).toBeInTheDocument();
+  });
+
   it("judul dan tombol status tetap ada saat berpindah tab", async () => {
     const user = userEvent.setup();
     mount("project_manager", 3);

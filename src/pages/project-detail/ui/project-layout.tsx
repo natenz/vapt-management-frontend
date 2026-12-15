@@ -57,6 +57,7 @@ export function ProjectLayout() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={p.project_name}
+        badge={<ProjectStatusBadge name={current} size="sm" />}
         description={`${p.client_name} · ${fmtRange(p.start_date, p.end_date)} · PM: ${p.pm?.profile?.full_name ?? p.pm?.username ?? "-"}`}
         action={
           canAdvance ? (
@@ -82,9 +83,7 @@ export function ProjectLayout() {
                 <span className="text-caption text-ink-muted">Advances automatically after this stage's date passes.</span>
               ) : null}
             </div>
-          ) : (
-            <ProjectStatusBadge name={current} />
-          )
+          ) : null
         }
       />
 

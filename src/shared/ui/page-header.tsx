@@ -12,11 +12,14 @@ import { cn } from "@/shared/lib/cn";
 
 export function PageHeader({
   title,
+  badge,
   description,
   action,
   className,
 }: {
   title: string;
+  /** Penanda kecil di bawah judul, sebaris di depan deskripsi (mis. status proyek). */
+  badge?: ReactNode;
   description?: string;
   action?: ReactNode;
   className?: string;
@@ -25,8 +28,11 @@ export function PageHeader({
     <header className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="flex flex-col gap-2">
         <h1 className="text-heading-1 text-ink">{title}</h1>
-        {description ? (
-          <p className="max-w-copy text-body-sm text-ink-muted">{description}</p>
+        {badge || description ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {badge}
+            {description ? <p className="max-w-copy text-body-sm text-ink-muted">{description}</p> : null}
+          </div>
         ) : null}
       </div>
       {action}

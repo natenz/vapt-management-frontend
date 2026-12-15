@@ -98,9 +98,12 @@ export function getProjectStatusStyle(name?: string | null): StatusConfig {
 export function ProjectStatusBadge({
   name,
   className,
+  size = "md",
 }: {
   name?: string | null;
   className?: string;
+  /** "sm" untuk kepala halaman proyek, di bawah nama proyek. */
+  size?: "md" | "sm";
 }) {
   const label = name ?? "-";
   const config = getProjectStatusStyle(label);
@@ -113,9 +116,15 @@ export function ProjectStatusBadge({
     >
       <span
         data-slot="project-status-chip"
-        className={cn("inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-body-sm font-normal text-white", config.solid)}
+        className={cn(
+          "inline-flex items-center rounded-sm",
+          size === "sm" ? "gap-1 px-1.5 py-0.5 text-xs" : "gap-1.5 px-2 py-1 text-body-sm",
+          // Warna teks sesudah ukuran: twMerge membuang salah satu dari dua kelas text-* yang tak dikenalnya.
+          "font-normal text-white",
+          config.solid,
+        )}
       >
-        <Icon className="size-3.5 shrink-0" aria-hidden />
+        <Icon className={cn("shrink-0", size === "sm" ? "size-3" : "size-3.5")} aria-hidden />
         <span>{projectStatusLabel(label)}</span>
       </span>
     </span>
