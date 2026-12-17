@@ -254,16 +254,17 @@
   background-image: linear-gradient(135deg, var(--color-red-800), var(--color-red-950));
 }
 
+/* Memakai token tile sendiri, bukan warna alert: latar alert jadi pucat di tema terang. */
 @utility gradient-info-tile {
-  background-image: linear-gradient(135deg, var(--color-info-bg), var(--color-info-border));
+  background-image: linear-gradient(135deg, var(--color-surface-tile-info), var(--color-surface-tile-info-raised));
 }
 
 @utility gradient-warning-tile {
-  background-image: linear-gradient(135deg, var(--color-warning-bg), var(--color-warning-border));
+  background-image: linear-gradient(135deg, var(--color-surface-tile-warning), var(--color-surface-tile-warning-raised));
 }
 
 @utility gradient-success-tile {
-  background-image: linear-gradient(135deg, var(--color-success-bg), var(--color-success-border));
+  background-image: linear-gradient(135deg, var(--color-surface-tile-success), var(--color-surface-tile-success-raised));
 }
 
 /* Di belakang hero: pink naik dari bawah lalu pudar ke putih. */

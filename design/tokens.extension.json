@@ -358,6 +358,36 @@
         "name": "project-chip-fg",
         "value": "#991b1b",
         "usage": "Teks deep red compact chip nama proyek aktif pada tabel resource."
+      },
+      {
+        "name": "surface-tile-info",
+        "value": "#1a1e26",
+        "usage": "Awal gradient SummaryTile biru-abu. Tidak ikut tema, karena teks tile selalu ink-inverse."
+      },
+      {
+        "name": "surface-tile-info-raised",
+        "value": "#3a4557",
+        "usage": "Ujung terang gradient SummaryTile biru-abu."
+      },
+      {
+        "name": "surface-tile-warning",
+        "value": "#2b1f08",
+        "usage": "Awal gradient SummaryTile amber. Tidak ikut tema."
+      },
+      {
+        "name": "surface-tile-warning-raised",
+        "value": "#6b4a10",
+        "usage": "Ujung terang gradient SummaryTile amber."
+      },
+      {
+        "name": "surface-tile-success",
+        "value": "#0e2a1a",
+        "usage": "Awal gradient SummaryTile hijau. Tidak ikut tema."
+      },
+      {
+        "name": "surface-tile-success-raised",
+        "value": "#1f5c38",
+        "usage": "Ujung terang gradient SummaryTile hijau."
       }
     ]
   }

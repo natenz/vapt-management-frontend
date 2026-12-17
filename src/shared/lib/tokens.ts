@@ -1129,6 +1129,60 @@ export const tokens = {
       "usage": "Teks deep red compact chip nama proyek aktif pada tabel resource.",
       "derived": true,
       "changedInDark": true
+    },
+    {
+      "name": "surface-tile-info",
+      "value": "#1a1e26",
+      "dark": "#1a1e26",
+      "alias": null,
+      "usage": "Awal gradient SummaryTile biru-abu. Tidak ikut tema, karena teks tile selalu ink-inverse.",
+      "derived": true,
+      "changedInDark": false
+    },
+    {
+      "name": "surface-tile-info-raised",
+      "value": "#3a4557",
+      "dark": "#3a4557",
+      "alias": null,
+      "usage": "Ujung terang gradient SummaryTile biru-abu.",
+      "derived": true,
+      "changedInDark": false
+    },
+    {
+      "name": "surface-tile-warning",
+      "value": "#2b1f08",
+      "dark": "#2b1f08",
+      "alias": null,
+      "usage": "Awal gradient SummaryTile amber. Tidak ikut tema.",
+      "derived": true,
+      "changedInDark": false
+    },
+    {
+      "name": "surface-tile-warning-raised",
+      "value": "#6b4a10",
+      "dark": "#6b4a10",
+      "alias": null,
+      "usage": "Ujung terang gradient SummaryTile amber.",
+      "derived": true,
+      "changedInDark": false
+    },
+    {
+      "name": "surface-tile-success",
+      "value": "#0e2a1a",
+      "dark": "#0e2a1a",
+      "alias": null,
+      "usage": "Awal gradient SummaryTile hijau. Tidak ikut tema.",
+      "derived": true,
+      "changedInDark": false
+    },
+    {
+      "name": "surface-tile-success-raised",
+      "value": "#1f5c38",
+      "dark": "#1f5c38",
+      "alias": null,
+      "usage": "Ujung terang gradient SummaryTile hijau.",
+      "derived": true,
+      "changedInDark": false
     }
   ],
   "typeStyles": [

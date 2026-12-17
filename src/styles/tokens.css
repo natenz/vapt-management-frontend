@@ -12,7 +12,7 @@
 
 @theme {
 
-  /* Warna - 54 token spec + 70 derived */
+  /* Warna - 54 token spec + 76 derived */
   --color-bg: #ffffff;
   --color-bg-wash: #fff5f5;
   --color-surface: #ffffff;
@@ -137,6 +137,12 @@
   --color-inverse-success: #7ee2a3; /* derived */
   --color-project-chip-bg: #fcebec; /* derived */
   --color-project-chip-fg: #991b1b; /* derived */
+  --color-surface-tile-info: #1a1e26; /* derived */
+  --color-surface-tile-info-raised: #3a4557; /* derived */
+  --color-surface-tile-warning: #2b1f08; /* derived */
+  --color-surface-tile-warning-raised: #6b4a10; /* derived */
+  --color-surface-tile-success: #0e2a1a; /* derived */
+  --color-surface-tile-success-raised: #1f5c38; /* derived */
 
   /* Spacing - space-N identik dengan skala Tailwind (p-6 = space-6 = 24px) */
   --spacing: 4px;
