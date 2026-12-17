@@ -16,7 +16,6 @@ import {
   ProjectSummaryTab,
   ProjectReportGate,
 } from "@/pages/project-detail";
-import { ProjectNewPage } from "@/pages/project-new";
 import { ProjectsPage } from "@/pages/projects";
 import { ReportPage, ReportsIndexPage } from "@/pages/reports";
 import { ResourcesPage } from "@/pages/resources";
@@ -58,7 +57,7 @@ export const routes: RouteObject[] = [
         path: "/projects/new",
         element: (
           <RequireAuth menu="projects" action="can_create">
-            <ProjectNewPage />
+            <ProjectsPage startCreating />
           </RequireAuth>
         ),
       },

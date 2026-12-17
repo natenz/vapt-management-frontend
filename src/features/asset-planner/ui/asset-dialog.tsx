@@ -48,14 +48,16 @@ export interface AssetDialogProps {
   projectId?: number;
   /** Kembalikan daftar error untuk draf ini; kosong = boleh diterapkan. */
   check: (draft: DraftAsset) => string[];
-  onApply: (draft: DraftAsset) => void;
+  /** Draf yang sudah lolos `check`; pemanggil yang menyimpannya ke server. */
+  onSave: (draft: DraftAsset) => void;
   onClose: () => void;
+  saving?: boolean;
+  saveError?: string | null;
+  /** Asset ini berubah di server sesudah popup dibuka: menyimpan akan menimpa perubahan itu. */
+  stale?: boolean;
 }
 
-/**
- * Modal isian satu aset beserta pentester-nya. Hanya mengubah draf lokal modal;
- * "Terapkan" memindahkan hasilnya ke daftar aset (masih draf sampai Simpan).
- */
+/** Popup isian satu aset beserta pentester-nya. "Save asset" langsung menyimpan ke server. */
 export function AssetDialog({
   initial,
   isNew,
@@ -67,8 +69,11 @@ export function AssetDialog({
   defaultRange,
   projectId,
   check,
-  onApply,
+  onSave,
   onClose,
+  saving = false,
+  saveError = null,
+  stale = false,
 }: AssetDialogProps) {
   const [a, setA] = useState<DraftAsset | null>(initial);
   const [errors, setErrors] = useState<string[]>([]);
@@ -111,12 +116,12 @@ export function AssetDialog({
   const apply = () => {
     const errs = check(a);
     setErrors(errs);
-    if (errs.length === 0) onApply(a);
+    if (errs.length === 0) onSave(a);
   };
 
   return (
-    <Dialog open onOpenChange={(o) => (!o ? onClose() : undefined)}>
-      <DialogContent size="lg" className="max-h-[90dvh] overflow-y-auto">
+    <Dialog open onOpenChange={(o) => (!o && !saving ? onClose() : undefined)}>
+      <DialogContent size="lg" persistent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isNew ? "Add asset" : `Edit asset ${a.name || ""}`.trim()}</DialogTitle>
           <DialogDescription>
@@ -132,6 +137,16 @@ export function AssetDialog({
             apply();
           }}
         >
+          {stale ? (
+            <Alert tone="warning" title="This asset changed on the server while you were editing" compact>
+              Saving is disabled so that change is not overwritten. Close this popup and open the asset again.
+            </Alert>
+          ) : null}
+          {saveError ? (
+            <Alert tone="error" title="Could not save the asset" compact>
+              {saveError}
+            </Alert>
+          ) : null}
           {errors.length > 0 ? (
             <Alert tone="error" title="Check these fields" compact>
               <ul className="list-disc pl-5">
@@ -438,11 +453,11 @@ export function AssetDialog({
           ) : null}
 
           <DialogFooter>
-            <Button type="button" variant="quiet" onClick={onClose}>
+            <Button type="button" variant="quiet" disabled={saving} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" variant="solid">
-              {isNew ? "Add to list" : "Apply changes"}
+            <Button type="submit" variant="solid" loading={saving} disabled={stale}>
+              Save asset
             </Button>
           </DialogFooter>
         </form>

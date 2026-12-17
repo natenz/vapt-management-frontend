@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarRange, Pencil, Plus, Trash2, Undo2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarRange, Pencil, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
   addResources,
   assetIdentity,
@@ -29,24 +29,24 @@ import {
   type DraftAsset,
 } from "../model/asset-plan";
 import { Alert } from "@/shared/ui/alert";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { RowActions } from "@/shared/ui/row-actions";
 import { notify } from "@/shared/ui/toast";
 import { cn } from "@/shared/lib/cn";
+import { plural } from "@/shared/lib/plural";
 import { AssetDialog, type PentesterPerson } from "./asset-dialog";
 import { hasRole } from "@/entities/user";
+import { WriterDialog } from "./writer-dialog";
 
-const sel = "h-9 w-full rounded-sm border border-border-control bg-surface px-2 text-input text-ink focus-ring";
 const fmt = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "-");
 
 const shortDate = (iso: string) =>
   iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${iso}T00:00:00`)) : "?";
 
 /**
- * Perencanaan aset + assign pentester. Aset diisi/diubah lewat modal (`AssetDialog`); hasilnya tampil
- * sebagai kartu ringkasan di daftar. Semua perubahan hanya ada di state (draf) sampai tombol "Simpan"
- * ditekan. Mandays tiap pentester = mandays aset dibagi jumlah pentester (bisa diisi manual).
+ * Perencanaan aset + assign pentester. Daftar menampilkan data server; tambah, ubah, hapus, dan Technical Writer
+ * lewat popup yang langsung menyimpan. Mandays tiap pentester = mandays aset dibagi jumlah pentester (bisa manual).
  */
 export function AssetPlanner({
   project,
@@ -78,43 +78,6 @@ export function AssetPlanner({
     [project.resources],
   );
   const serverTwIds = useMemo(() => serverTw.map((t) => t.userId), [serverTw]);
-  const [drafts, setDrafts] = useState<DraftAsset[]>(server);
-  // `base` = snapshot server yang jadi dasar draf. Diff dan simpan selalu terhadap base, bukan terhadap data yang baru masuk.
-  const [base, setBase] = useState<DraftAsset[]>(server);
-  const [twDraftIds, setTwDraftIds] = useState<number[]>(serverTwIds);
-  const [baseTwIds, setBaseTwIds] = useState<number[]>(serverTwIds);
-  const [stale, setStale] = useState(false);
-  const justSaved = useRef(false);
-
-  const sameIds = (a: number[], b: number[]) =>
-    a.length === b.length && a.every((x) => b.includes(x));
-
-  useEffect(() => {
-    const serverChanged = buildOps(base, server).length > 0 || !sameIds(serverTwIds, baseTwIds);
-    if (!serverChanged) return;
-    const edited = buildOps(base, drafts).length > 0 || !sameIds(baseTwIds, twDraftIds);
-    if (justSaved.current || !edited) {
-      // simpan sendiri (penuh/sebagian) atau belum ada suntingan: ikut data server
-      justSaved.current = false;
-      setBase(server);
-      setDrafts(server);
-      setBaseTwIds(serverTwIds);
-      setTwDraftIds(serverTwIds);
-      setStale(false);
-    } else {
-      // server berubah SAAT ada suntingan: jangan timpa draf, jangan simpan di atas data yang tidak dilihat user
-      setStale(true);
-    }
-  }, [server, serverTwIds]);
-
-  useEffect(() => {
-    if (!buildOps(base, drafts).length && sameIds(baseTwIds, twDraftIds)) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [base, drafts, baseTwIds, twDraftIds]);
 
   const writers = useQuery({
     queryKey: ["users", "technical_writer"],
@@ -127,9 +90,6 @@ export function AssetPlanner({
     queryFn: () => listUsers({ role: "pentester", limit: 100 }),
     enabled: canAssign,
   });
-
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [failure, setFailure] = useState<string | null>(null);
 
   const people = useMemo<PentesterPerson[]>(() => {
     const map = new Map<number, PentesterPerson>();
@@ -183,131 +143,117 @@ export function AssetPlanner({
       u.profile?.user_id != null &&
       (serverTwIds.includes(u.profile.user_id) || !project.resources.some((r) => r.user_id === u.profile!.user_id)),
   );
-  const twNameOf = (userId: number) => {
-    const fromServer = serverTw.find((t) => t.userId === userId);
-    if (fromServer) return fromServer.name;
-    const fromCatalog = twCatalog.find((u) => u.profile?.user_id === userId);
-    return fromCatalog?.profile?.full_name ?? fromCatalog?.username ?? `User ${userId}`;
-  };
-  const availableTws = twCatalog.filter((u) => !twDraftIds.includes(u.profile!.user_id));
+  // Pilihan di popup writer: yang sudah tersimpan plus yang masih bisa ditambahkan.
+  const writerChoices = [
+    ...serverTw.map((t) => ({ userId: t.userId, name: t.name })),
+    ...twCatalog
+      .filter((u) => !serverTwIds.includes(u.profile!.user_id))
+      .map((u) => ({ userId: u.profile!.user_id, name: u.profile!.full_name ?? u.username })),
+  ];
 
-  const twDirty = !sameIds(baseTwIds, twDraftIds);
-  const dirty = useMemo(() => buildOps(base, drafts).length > 0 || twDirty, [base, drafts, twDirty]);
-  const patch = (key: string, p: Partial<DraftAsset>) =>
-    setDrafts((d) => d.map((a) => (a.key === key ? { ...a, ...p } : a)));
-  // Modal isian aset: null = tertutup. Salinan draf diedit di modal, baru masuk daftar saat diterapkan.
-  const [editing, setEditing] = useState<{ draft: DraftAsset; isNew: boolean } | null>(null);
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["project", project.project_id] }),
+      qc.invalidateQueries({ queryKey: ["projects"] }),
+      qc.invalidateQueries({ queryKey: ["workload"] }),
+    ]);
+
   const range = { start: project.start_date?.slice(0, 10) ?? "", end: project.end_date?.slice(0, 10) ?? "" };
-  const addAsset = () =>
-    setEditing({ draft: { key: newKey(), name: "", type: "web", domain: "", ip: "", mandays: "", pentesters: [] }, isNew: true });
-  const editAsset = (a: DraftAsset) =>
-    setEditing({ draft: { ...a, pentesters: a.pentesters.map((r) => ({ ...r })) }, isNew: false });
+  // Popup aset: null = tertutup. `before` = isi aset saat popup dibuka; yang disimpan hanya selisih terhadapnya.
+  const [editing, setEditing] = useState<{ draft: DraftAsset; before: DraftAsset | null } | null>(null);
+  // Simpan yang berhenti di tengah jalan: popup ditutup dan penjelasannya tampil di halaman.
+  const [failure, setFailure] = useState<string | null>(null);
+
   const withDraft = (d: DraftAsset) =>
-    drafts.some((x) => x.key === d.key) ? drafts.map((x) => (x.key === d.key ? d : x)) : [...drafts, d];
+    server.some((x) => x.key === d.key) ? server.map((x) => (x.key === d.key ? d : x)) : [...server, d];
   const checkDraft = (d: DraftAsset) => {
-    const own = validate([d], { start: project.start_date, end: project.end_date }, base, 0, d.key)[d.key] ?? [];
-    const over = budgetError(withDraft(d), project.projected_mandays);
-    return over ? [...own, over] : own;
+    const own = validate([d], { start: project.start_date, end: project.end_date }, server, 0, d.key)[d.key] ?? [];
+    const next = withDraft(d);
+    const over = budgetError(next, project.projected_mandays);
+    // Proyek yang sudah kelebihan (jatahnya diturunkan Tech Lead) tetap boleh dikurangi satu per satu.
+    return over && totalAssetMandays(next) > totalAssetMandays(server) + 1e-9 ? [...own, over] : own;
   };
-  const applyDraft = (d: DraftAsset) => {
-    setDrafts(withDraft(d));
-    setErrors((e) => {
-      const rest = { ...e };
-      delete rest[d.key];
-      return rest;
-    });
-    setEditing(null);
-  };
-  const removeAsset = (a: DraftAsset) =>
-    a.id != null ? patch(a.key, { removed: true }) : setDrafts((d) => d.filter((x) => x.key !== a.key));
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const bad = validate(drafts, { start: project.start_date, end: project.end_date }, base, project.projected_mandays);
-      setErrors(bad);
-      if (Object.keys(bad).length > 0) throw new Error("__validasi__");
+  const saveAsset = useMutation({
+    mutationFn: async ({ draft, before }: { draft: DraftAsset; before: DraftAsset | null }) => {
+      // Pentester yang di-assign namun belum ada di project.resources didaftarkan dulu.
+      const members = new Set(project.resources.map((r) => r.user?.sys_user?.sys_user_id ?? r.user?.sys_user_id));
+      const toJoin = draft.pentesters
+        .filter((p) => p.pentesterId && !members.has(p.pentesterId))
+        .flatMap((p) => people.find((x) => x.sys_user_id === p.pentesterId)?.userId ?? []);
+      if (toJoin.length > 0) await addResources(project.project_id, toJoin);
 
-      // Cek pentester yang di-assign namun belum ada di project.resources
-      const assignedSysUserIds = new Set<number>();
-      for (const asset of drafts) {
-        if (asset.removed) continue;
-        for (const p of asset.pentesters) {
-          if (p.pentesterId) {
-            assignedSysUserIds.add(p.pentesterId);
-          }
-        }
-      }
-
-      const existingResourceSysIds = new Set<number>();
-      for (const r of project.resources) {
-        const sid = r.user?.sys_user?.sys_user_id ?? r.user?.sys_user_id;
-        if (sid) existingResourceSysIds.add(sid);
-      }
-
-      const pentesterUserIdsToAdd: number[] = [];
-      for (const sysId of assignedSysUserIds) {
-        if (!existingResourceSysIds.has(sysId)) {
-          const person = people.find((p) => p.sys_user_id === sysId);
-          if (person?.userId) {
-            pentesterUserIdsToAdd.push(person.userId);
-          }
-        }
-      }
-
-      if (pentesterUserIdsToAdd.length > 0) {
-        await addResources(project.project_id, pentesterUserIdsToAdd);
-      }
-
-      const ops = buildOps(base, drafts);
-      await runOps(ops, {
+      await runOps(buildOps(before ? [before] : [], [draft]), {
         createAsset: (b) => createAsset(project.project_id, b),
         updateAsset: (id, b) => updateAsset(id, b),
         deleteAsset,
-        createMandays: (assetId, b) =>
-          createMandays(project.project_id, { asset_id: assetId, status: "planned", ...b }),
+        createMandays: (assetId, b) => createMandays(project.project_id, { asset_id: assetId, status: "planned", ...b }),
         updateMandays: (id, b) => updateMandays(id, b),
         deleteMandays,
       });
-      const toAdd = twDraftIds.filter((id) => !baseTwIds.includes(id));
-      const toRemove = serverTw.filter((t) => baseTwIds.includes(t.userId) && !twDraftIds.includes(t.userId));
-      if (toAdd.length > 0) {
-        await addResources(project.project_id, toAdd);
-      }
-      for (const t of toRemove) {
-        await removeResource(project.project_id, t.resourceId);
-      }
-      return ops.length + pentesterUserIdsToAdd.length + toAdd.length + toRemove.length;
     },
-    onSuccess: (n) => {
-      justSaved.current = true;
-      setFailure(null);
-      void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
-      void qc.invalidateQueries({ queryKey: ["projects"] });
-      void qc.invalidateQueries({ queryKey: ["workload"] });
-      notify.success("Plan saved", { description: `${n} changes saved.` });
+    onSuccess: async () => {
+      // Popup baru ditutup sesudah data proyek termuat ulang, supaya daftar tidak sempat menampilkan data lama.
+      await refresh();
+      setEditing(null);
+      notify.success("Asset saved");
     },
     onError: (e) => {
-      if (e.message === "__validasi__") {
-        setFailure(null);
-        return;
+      void refresh();
+      // Sebagian sudah tersimpan: menyimpan ulang popup yang sama bisa membuat asset dobel, jadi popupnya ditutup.
+      if (e instanceof CommitError && e.done > 0) {
+        setEditing(null);
+        setFailure(`${e.message} Stopped at step ${e.done + 1} of ${e.total}; ${plural(e.done, "earlier change is", "earlier changes are")} already saved and now show in the list. Open the asset again and fill in the unsaved part.`);
       }
-      if (e instanceof CommitError) justSaved.current = true;
-      void qc.invalidateQueries({ queryKey: ["project", project.project_id] });
-      setFailure(
-        e instanceof CommitError
-          ? `${e.message} Stopped at step ${e.done + 1} of ${e.total}; ${e.done} earlier changes are already saved and now show in the table. Fill in the unsaved part again, then save.`
-          : e.message,
-      );
     },
   });
 
-  const shown = drafts.filter((a) => !a.removed);
-  const removed = drafts.filter((a) => a.removed);
+  // Berubah di server sesudah popup dibuka (orang lain): menyimpan akan menimpanya.
+  const current = editing?.before ? server.find((x) => x.id === editing.before!.id) : undefined;
+  const stale = Boolean(editing?.before && !saveAsset.isPending && (!current || buildOps([editing.before], [current]).length > 0));
+
+  const openAsset = (next: { draft: DraftAsset; before: DraftAsset | null }) => {
+    saveAsset.reset();
+    setFailure(null);
+    setEditing(next);
+  };
+  const addAsset = () =>
+    openAsset({ draft: { key: newKey(), name: "", type: "web", domain: "", ip: "", mandays: "", pentesters: [] }, before: null });
+  const editAsset = (a: DraftAsset) => openAsset({ draft: { ...a, pentesters: a.pentesters.map((r) => ({ ...r })) }, before: a });
+
+  const [deleting, setDeleting] = useState<DraftAsset | null>(null);
+  const removeAsset = useMutation({
+    mutationFn: (id: number) => deleteAsset(id),
+    onSuccess: async () => {
+      await refresh();
+      setDeleting(null);
+      notify.success("Asset deleted");
+    },
+  });
+
+  // Popup writer menyimpan selisih terhadap isinya saat dibuka, jadi perubahan orang lain tidak dibalikkan.
+  const [writersAtOpen, setWritersAtOpen] = useState<number[] | null>(null);
+  const saveWriters = useMutation({
+    mutationFn: async (selected: number[]) => {
+      const opened = writersAtOpen ?? [];
+      const toAdd = selected.filter((id) => !opened.includes(id) && !serverTwIds.includes(id));
+      if (toAdd.length > 0) await addResources(project.project_id, toAdd);
+      for (const t of serverTw.filter((t) => opened.includes(t.userId) && !selected.includes(t.userId))) {
+        await removeResource(project.project_id, t.resourceId);
+      }
+    },
+    onSuccess: async () => {
+      await refresh();
+      setWritersAtOpen(null);
+      notify.success("Technical Writer saved");
+    },
+    onError: () => void refresh(),
+  });
+
   const projected = project.projected_mandays;
-  const used = totalAssetMandays(drafts);
-  const overBudget = budgetError(drafts, projected) !== null;
-  const allErrors = Object.values(errors).flat();
-  const hasMissing = shown.some((a) => a.pentesters.length === 0);
+  const used = totalAssetMandays(server);
+  const overBudget = budgetError(server, projected) !== null;
+  const hasMissing = server.some((a) => a.pentesters.length === 0);
   const canDeleteSavedAssets = ["Draft", "Scoping"].includes(project.status?.status_name ?? "");
 
   return (
@@ -322,38 +268,14 @@ export function AssetPlanner({
             {canAssign
               ? "Add pentesters under each asset; their mandays are split evenly from the asset mandays. "
               : ""}
-            Pentester mandays can be changed manually (the total cannot exceed the asset mandays); leave empty for automatic. Changes are only saved when you press Save.
+            Pentester mandays can be changed manually (the total cannot exceed the asset mandays); leave empty for automatic.
           </p>
         </div>
-        <span className="flex gap-2">
-          {canAdd ? (
-            <Button type="button" leadingIcon={<Plus />} onClick={addAsset}>
-              Add asset
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!dirty || save.isPending}
-            onClick={() => {
-              setDrafts(base);
-              setTwDraftIds(baseTwIds);
-              setErrors({});
-              setFailure(null);
-            }}
-          >
-            Discard changes
+        {canAdd ? (
+          <Button type="button" variant="solid" leadingIcon={<Plus />} onClick={addAsset}>
+            Add asset
           </Button>
-          <Button
-            type="button"
-            variant="solid"
-            loading={save.isPending}
-            disabled={!dirty || stale}
-            onClick={() => save.mutate()}
-          >
-            Save
-          </Button>
-        </span>
+        ) : null}
       </div>
 
       {projected > 0 ? (
@@ -365,89 +287,38 @@ export function AssetPlanner({
         <p className="text-caption text-ink-muted">Projected mandays are not set, so total asset mandays are not limited yet.</p>
       )}
 
-      {stale ? (
-        <Alert tone="warning" title="The project data on the server changed while you were editing" compact>
-          Your draft has not been overwritten, but Save is disabled so those changes are not lost.
-          <Button
-            type="button"
-            variant="outline"
-            leadingIcon={<Undo2 />}
-            onClick={() => {
-              setBase(server);
-              setDrafts(server);
-              setBaseTwIds(serverTwIds);
-              setTwDraftIds(serverTwIds);
-              setStale(false);
-              setErrors({});
-            }}
-          >
-            Discard draft and reload
-          </Button>
-        </Alert>
-      ) : null}
-
-      {dirty ? (
-        <Alert tone="info" title="There are unsaved changes" compact>
-          The list below is still a draft. The server has not changed.
-        </Alert>
-      ) : null}
-
       {failure ? (
         <Alert tone="error" title="Saving stopped" compact>
           {failure}
         </Alert>
       ) : null}
 
-      {allErrors.length > 0 ? (
-        <Alert tone="error" title="Check these fields" compact>
-          <ul className="list-disc pl-5">
-            {allErrors.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </Alert>
-      ) : null}
-
-      {shown.length === 0 ? (
+      {server.length === 0 ? (
         <p className="text-body-sm text-ink-muted">{canAdd ? 'No assets yet. Press "Add asset".' : "No assets yet."}</p>
       ) : (
         <ul className="flex flex-col gap-3" aria-label="Assets under test">
-          {shown.map((a, idx) => {
+          {server.map((a, idx) => {
             const md = num(a.mandays);
             const alloc = allocate(md > 0 ? md : 0, a.pentesters);
             const label = a.name.trim() || `Asset ${idx + 1}`;
+            const actions = [
+              ...(canEdit || canAssign ? [{ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => editAsset(a) }] : []),
+              ...(canDelete && canDeleteSavedAssets
+                ? [{ label: "Delete", icon: <Trash2 aria-hidden />, danger: true, onSelect: () => { removeAsset.reset(); setDeleting(a); } }]
+                : []),
+            ];
             return (
-              <li
-                key={a.key}
-                className={cn(
-                  "flex flex-col gap-3 rounded-md border border-border bg-surface p-4",
-                  errors[a.key] && "border-error bg-error-bg",
-                )}
-              >
+              <li key={a.key} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="flex min-w-0 flex-col">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-title-sm text-ink">{label}</span>
-                      {a.id == null ? <Badge variant="tag">draft</Badge> : null}
-                    </span>
+                    <span className="truncate text-title-sm text-ink">{label}</span>
                     <span className="text-body-sm text-ink-muted">
                       {assetTypeLabel(a.type)} · {assetIdentity({ asset_type: a.type, attributes: a.attributes, domain: a.domain, ip_address: a.ip })}
                     </span>
                   </span>
                   <span className="flex items-center gap-1">
                     <span className="mr-2 text-body-sm text-ink-secondary tabular">{fmt(md)} md</span>
-                    {/* Draf baru selalu bisa diubah; asset tersimpan butuh hak update, atau hak assign untuk mengisi pentester. */}
-                    <RowActions
-                      label={a.name ? `Actions for asset ${a.name}` : "Actions for new asset"}
-                      actions={[
-                        ...(a.id == null || canEdit || canAssign
-                          ? [{ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => editAsset(a) }]
-                          : []),
-                        ...(a.id == null || (canDelete && canDeleteSavedAssets)
-                          ? [{ label: "Delete", icon: <Trash2 aria-hidden />, danger: true, onSelect: () => removeAsset(a) }]
-                          : []),
-                      ]}
-                    />
+                    <RowActions label={a.name ? `Actions for asset ${a.name}` : "Actions for new asset"} actions={actions} />
                   </span>
                 </div>
                 {canAssign ? (
@@ -480,7 +351,7 @@ export function AssetPlanner({
 
       <AssetDialog
         initial={editing?.draft ?? null}
-        isNew={editing?.isNew ?? true}
+        isNew={!editing?.before}
         canAssign={canAssign}
         canEditAsset={canEdit}
         canReschedule={canReschedule}
@@ -489,86 +360,63 @@ export function AssetPlanner({
         defaultRange={range}
         projectId={project.project_id}
         check={checkDraft}
-        onApply={applyDraft}
+        onSave={(draft) => editing && saveAsset.mutate({ draft, before: editing.before })}
         onClose={() => setEditing(null)}
+        saving={saveAsset.isPending}
+        saveError={saveAsset.error?.message ?? null}
+        stale={stale}
       />
 
-      {removed.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-body-sm text-ink-muted" aria-label="Asset to be deleted">
-          {removed.map((a) => (
-            <li key={a.key} className="flex items-center gap-2">
-              <span className="line-through">{a.name}</span> will be deleted on save.
-              <Button
-                type="button"
-                variant="quiet"
-                leadingIcon={<Undo2 />}
-                onClick={() => patch(a.key, { removed: false })}
-              >
-                Undo
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {canAssign ? (
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-subtle p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-overline text-ink-muted uppercase">Assign Technical Writer</span>
-            <span className="text-caption text-ink-muted">
-              {twDraftIds.length === 0
-                ? "No Technical Writer yet"
-                : `${twDraftIds.length} Technical Writer selected`}
-            </span>
-          </div>
-          {twDraftIds.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {twDraftIds.map((uid) => (
-                <span
-                  key={uid}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 text-body-sm text-ink"
-                >
-                  <span>{twNameOf(uid)}</span>
-                  {canUnassign || !baseTwIds.includes(uid) ? (
-                    <button
-                      type="button"
-                      aria-label={`Remove Technical Writer ${twNameOf(uid)}`}
-                      className="rounded-sm p-0.5 text-ink-muted hover:text-ink focus-ring"
-                      onClick={() => setTwDraftIds((ids) => ids.filter((x) => x !== uid))}
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  ) : null}
-                </span>
-              ))}
+      <Dialog open={deleting !== null} onOpenChange={(open) => !open && !removeAsset.isPending && setDeleting(null)}>
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Delete asset?</DialogTitle>
+            <DialogDescription>{deleting?.name} and its pentester assignments are deleted.</DialogDescription>
+          </DialogHeader>
+          {removeAsset.error ? (
+            <div className="mt-4">
+              <Alert tone="error" title="Could not delete the asset" compact>{removeAsset.error.message}</Alert>
             </div>
           ) : null}
-          <select
-            aria-label="Add Technical Writer"
-            className={sel}
-            value=""
-            disabled={availableTws.length === 0}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              if (id && !twDraftIds.includes(id)) setTwDraftIds((ids) => [...ids, id]);
-            }}
-          >
-            <option value="">
-              {availableTws.length === 0
-                ? twCatalog.length === 0
-                  ? "No Technical Writer data"
-                  : "All Technical Writers have been added"
-                : "+ Add Technical Writer"}
-            </option>
-            {availableTws.map((u) => (
-              <option key={u.sys_user_id} value={u.profile!.user_id}>
-                {u.profile?.full_name ?? u.username}
-              </option>
-            ))}
-          </select>
+          <DialogFooter>
+            <Button type="button" variant="quiet" disabled={removeAsset.isPending} onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button type="button" variant="solid" loading={removeAsset.isPending} onClick={() => deleting?.id != null && removeAsset.mutate(deleting.id)}>Delete asset</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {canAssign ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface-subtle p-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            <span className="text-overline text-ink-muted uppercase">Technical Writer</span>
+            {serverTw.length === 0 ? (
+              <span className="text-body-sm text-ink-muted">No Technical Writer yet</span>
+            ) : (
+              <span className="flex flex-wrap gap-2">
+                {serverTw.map((t) => (
+                  <span key={t.userId} className="rounded-sm border border-border bg-surface px-2.5 py-1 text-body-sm text-ink">{t.name}</span>
+                ))}
+              </span>
+            )}
+          </div>
+          <Button type="button" variant="outline" aria-label="Edit Technical Writer" leadingIcon={<Pencil />} onClick={() => { saveWriters.reset(); setWritersAtOpen(serverTwIds); }}>
+            Edit
+          </Button>
         </div>
       ) : null}
+      {writersAtOpen ? (
+        <WriterDialog
+          writers={writerChoices}
+          initial={writersAtOpen}
+          canUnassign={canUnassign}
+          saving={saveWriters.isPending}
+          saveError={saveWriters.error?.message ?? null}
+          onSave={(selected) => saveWriters.mutate(selected)}
+          onClose={() => setWritersAtOpen(null)}
+        />
+      ) : null}
 
-      {canAssign && shown.length > 0 && hasMissing ? (
+      {canAssign && server.length > 0 && hasMissing ? (
         <p className="text-caption text-ink-muted">
           Every asset needs at least 1 pentester before the project can enter the Pentest stage.
         </p>

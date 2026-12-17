@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/entities/user";
 import { ApiError } from "@/shared/api";
-import { UserRolesSheet } from "./user-roles-sheet";
+import { UserRolesDialog } from "./user-roles-dialog";
 
 const api = vi.hoisted(() => ({ listRoles: vi.fn(), getRolePermissions: vi.fn(), setUserRoles: vi.fn() }));
 vi.mock("@/entities/user", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/entities/user")>()), ...api }));
@@ -38,16 +38,18 @@ function open() {
   const onClose = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <UserRolesSheet user={dimas} onClose={onClose} />
+      <UserRolesDialog user={dimas} onClose={onClose} />
     </QueryClientProvider>,
   );
   return onClose;
 }
 
-describe("UserRolesSheet", () => {
+describe("UserRolesDialog", () => {
   it("menampilkan role orangnya dan apa yang bisa dilakukan sebagai role itu", async () => {
     open();
     const panel = screen.getByRole("dialog", { name: "Dimas Saputra" });
+    // Popup di tengah layar, bukan panel geser dari samping.
+    expect(panel).toHaveAttribute("data-slot", "dialog-content");
     expect(await within(panel).findByRole("checkbox", { name: "Pentester" })).toBeChecked();
     expect(within(panel).getByRole("checkbox", { name: "Tech Writer" })).not.toBeChecked();
     expect(within(panel).getByText("Default")).toBeInTheDocument();
@@ -79,6 +81,15 @@ describe("UserRolesSheet", () => {
     await person.click(pentester);
     await person.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.setUserRoles).toHaveBeenCalledWith(9, { role_ids: [5], default_role_id: 5 }));
+  });
+
+  it("Cancel menutup tanpa menyimpan", async () => {
+    const person = userEvent.setup();
+    const onClose = open();
+    await person.click(await screen.findByRole("checkbox", { name: "Tech Writer" }));
+    await person.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(api.setUserRoles).not.toHaveBeenCalled();
   });
 
   it("menampilkan alasan dari server dan tetap terbuka", async () => {

@@ -34,7 +34,7 @@ const draft: DraftAsset = {
   ],
 };
 
-function renderDialog(onApply = vi.fn()) {
+function renderDialog(onSave = vi.fn()) {
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -47,17 +47,17 @@ function renderDialog(onApply = vi.fn()) {
         people={[{ sys_user_id: 5, name: "Budi" }]}
         defaultRange={{ start: "2026-12-01", end: "2026-12-31" }}
         check={() => []}
-        onApply={onApply}
+        onSave={onSave}
         onClose={() => {}}
       />
     </QueryClientProvider>,
   );
-  return onApply;
+  return onSave;
 }
 
 describe("AssetDialog: jadwal dan peringatan pentester", () => {
   it("menampilkan identitas sesuai keempat tipe dan mengirim atribut mobile", async () => {
-    const onApply = renderDialog();
+    const onSave = renderDialog();
     const u = userEvent.setup();
     expect(screen.getByRole("option", { name: "Web App" })).toBeInTheDocument();
     expect(screen.getByLabelText("Domain")).toBeInTheDocument();
@@ -74,8 +74,8 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
     await u.selectOptions(screen.getByLabelText("Mobile platform"), "ios");
     await u.type(screen.getByLabelText("Package / Bundle ID"), "id.test.app");
     await u.type(screen.getByLabelText("App version"), "2.1");
-    await u.click(screen.getByRole("button", { name: "Apply changes" }));
-    expect(onApply).toHaveBeenCalledWith(
+    await u.click(screen.getByRole("button", { name: "Save asset" }));
+    expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "mobile",
         attributes: { platform: "ios", package: "id.test.app", app_version: "2.1" },
@@ -95,15 +95,15 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
   });
 
   it("tanggal per pentester bisa diubah di dalam rentang proyek", async () => {
-    const onApply = renderDialog();
+    const onSave = renderDialog();
     const start = screen.getByLabelText("Pentester start 1");
     expect(start).toHaveValue("2026-12-01");
     expect(start).toHaveAttribute("min", "2026-12-01");
     expect(screen.getByLabelText("Pentester end 1")).toHaveAttribute("max", "2026-12-31");
     await userEvent.clear(screen.getByLabelText("Pentester end 1"));
     await userEvent.type(screen.getByLabelText("Pentester end 1"), "2026-12-04");
-    await userEvent.click(screen.getByRole("button", { name: "Apply changes" }));
-    expect(onApply).toHaveBeenCalledWith(
+    await userEvent.click(screen.getByRole("button", { name: "Save asset" }));
+    expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         pentesters: [expect.objectContaining({ start: "2026-12-01", end: "2026-12-04" })],
       }),
@@ -111,7 +111,7 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
   });
 
   it("menampilkan peringatan bentrok dari BE tanpa memblokir simpan", async () => {
-    const onApply = renderDialog();
+    const onSave = renderDialog();
     const warnings = await screen.findByRole("list", { name: "Pentester schedule warnings 1" });
     expect(
       within(warnings).getByText("Conflicts with another project on 3 Dec 2026"),
@@ -125,7 +125,7 @@ describe("AssetDialog: jadwal dan peringatan pentester", () => {
       project_id: 9,
       exclude_mandays_id: 11,
     });
-    await userEvent.click(screen.getByRole("button", { name: "Apply changes" }));
-    await waitFor(() => expect(onApply).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "Save asset" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 });

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentType, ReactNode } from "react";
 import { MemoryRouter } from "react-router";
@@ -165,12 +165,54 @@ describe("CalendarPage", () => {
     await mount("tech_lead", "/calendar?tab=libur");
     await waitFor(() => expect(api.listHolidays).toHaveBeenCalledWith(2026));
     expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Holiday date"), "2026-12-31");
-    await user.type(screen.getByLabelText("Holiday name"), "Tutup buku");
+    // Form-nya tidak lagi menempel di halaman: baru ada sesudah tombolnya ditekan.
+    expect(screen.queryByLabelText("Holiday date")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add holiday" }));
+    const form = await screen.findByRole("dialog", { name: "Add holiday" });
+    await user.type(within(form).getByLabelText("Holiday date"), "2026-12-31");
+    await user.type(within(form).getByLabelText("Holiday name"), "Tutup buku");
+    await user.click(within(form).getByRole("button", { name: "Add holiday" }));
     await waitFor(() => expect(api.createHoliday).toHaveBeenCalledWith({ date: "2026-12-31", name: "Tutup buku" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("popup tambah libur menolak isian kosong, dan isian lama hilang sesudah ditutup", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead", "/calendar?tab=libur");
+    await user.click(await screen.findByRole("button", { name: "Add holiday" }));
+    const form = await screen.findByRole("dialog", { name: "Add holiday" });
+    await user.click(within(form).getByRole("button", { name: "Add holiday" }));
+    expect(within(form).getByText("Enter the holiday date and name")).toBeInTheDocument();
+    await user.type(within(form).getByLabelText("Holiday name"), "Setengah jadi");
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Add holiday" }));
+    expect(await screen.findByLabelText("Holiday name")).toHaveValue("");
+    expect(screen.queryByText("Enter the holiday date and name")).not.toBeInTheDocument();
+    expect(api.createHoliday).not.toHaveBeenCalled();
+  });
+
+  it("hapus libur minta konfirmasi dulu", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead", "/calendar?tab=libur");
+    await user.click(await screen.findByRole("button", { name: "Remove Libur kantor" }));
+    const confirm = await screen.findByRole("dialog", { name: "Remove holiday?" });
+    expect(confirm).toHaveTextContent("Libur kantor");
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    expect(api.deleteHoliday).not.toHaveBeenCalled();
+
     await user.click(screen.getByRole("button", { name: "Remove Libur kantor" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(api.deleteHoliday).toHaveBeenCalledWith(1));
+  });
+
+  it("gagal menghapus libur dijelaskan di popup yang tetap terbuka", async () => {
+    const user = userEvent.setup();
+    api.deleteHoliday.mockRejectedValue(new Error("Holiday is locked."));
+    await mount("tech_lead", "/calendar?tab=libur");
+    await user.click(await screen.findByRole("button", { name: "Remove Libur kantor" }));
+    const confirm = await screen.findByRole("dialog");
+    await user.click(within(confirm).getByRole("button", { name: "Remove" }));
+    expect(await within(confirm).findByText("Holiday is locked.")).toBeInTheDocument();
   });
 
   it("PM hanya melihat hari libur", async () => {

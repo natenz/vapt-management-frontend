@@ -144,7 +144,7 @@ describe("DashboardPage", () => {
 
     // CTA Linimasa Tim dihapus dari dashboard Tech Lead
     expect(screen.queryByRole("link", { name: "Linimasa Tim" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create Project Template" })).toHaveAttribute("href", "/projects/new");
+    expect(screen.getByRole("button", { name: "Create Project Template" })).toBeInTheDocument();
 
     // Exposure vulnerability dari GET /dashboard/exposure
     const severitySec = screen.getByRole("region", { name: "Open Findings by Severity" });
@@ -164,7 +164,7 @@ describe("DashboardPage", () => {
     const off = withoutRights(withoutRights(useSession.getState().user!, "projects", "can_create"), "catalog", "can_read");
     useSession.setState({ user: off });
     const summary = await screen.findByRole("region", { name: "Tech Lead Operations Summary" });
-    await waitFor(() => expect(screen.queryByRole("link", { name: "Create Project Template" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Create Project Template" })).not.toBeInTheDocument());
     expect(within(summary).queryByText("Catalog Proposals")).not.toBeInTheDocument();
   });
 

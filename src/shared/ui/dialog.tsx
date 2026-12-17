@@ -42,9 +42,11 @@ function DialogOverlay({
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   /** Dua lebar yang diizinkan spec. */
   size?: "sm" | "lg";
+  /** Untuk dialog berisi form: klik di luar tidak menutupnya, supaya isian tidak hilang tanpa sengaja. */
+  persistent?: boolean;
 };
 
-function DialogContent({ className, children, size = "sm", ...props }: DialogContentProps) {
+function DialogContent({ className, children, size = "sm", persistent = false, onInteractOutside, ...props }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
@@ -58,6 +60,10 @@ function DialogContent({ className, children, size = "sm", ...props }: DialogCon
           "duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.98] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]",
           className,
         )}
+        onInteractOutside={(event) => {
+          if (persistent) event.preventDefault();
+          onInteractOutside?.(event);
+        }}
         {...props}
       >
         {children}

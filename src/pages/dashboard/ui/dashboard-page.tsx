@@ -7,7 +7,6 @@ import {
   FileText,
   Clock,
   FolderKanban,
-  Plus,
   ShieldAlert,
   UserPlus,
 } from "lucide-react";
@@ -30,6 +29,7 @@ import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { PageHeader } from "@/shared/ui/page-header";
+import { CreateProjectButton } from "@/widgets/create-project-wizard";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { PentesterDashboard } from "./pentester-dashboard";
@@ -226,9 +226,7 @@ export function DashboardPage() {
             ) : undefined
           ) : isTechLead ? (
             access.can("projects", "can_create") ? (
-              <Button asChild variant="solid" leadingIcon={<Plus />}>
-                <Link to="/projects/new">Create Project Template</Link>
-              </Button>
+              <CreateProjectButton />
             ) : undefined
           ) : isPentester || isWriter || isPm ? (
             <div className="flex items-center gap-2">

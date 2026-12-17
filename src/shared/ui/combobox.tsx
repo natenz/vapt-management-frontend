@@ -96,6 +96,9 @@ export function Combobox({ id, options, onSelect, placeholder = "Type to search"
         className="max-h-72 w-(--radix-popover-trigger-width) overflow-y-auto p-1"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onInteractOutside={(e) => { if ((e.target as HTMLElement).id === id) e.preventDefault(); }}
+        // Daftar dirender di luar dialog; tanpa ini pengunci gulir dialog membatalkan gulirnya.
+        onWheel={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
       >
         <ul id={listId} role="listbox" className="flex flex-col">
           {shown.length === 0 ? <li className="px-3 py-2 text-body-sm text-ink-muted">{emptyText}</li> : null}

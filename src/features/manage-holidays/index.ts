@@ -1,1 +1,1 @@
-export { AddHolidayForm, DeleteHolidayButton } from "./ui/holiday-controls";
+export { AddHolidayButton, DeleteHolidayButton } from "./ui/holiday-controls";

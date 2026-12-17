@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarOff, ChevronLeft, ChevronRight } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { listHolidays } from "@/entities/calendar";
-import { AddHolidayForm, DeleteHolidayButton } from "@/features/manage-holidays";
+import { AddHolidayButton, DeleteHolidayButton } from "@/features/manage-holidays";
 import { fmtDate } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -26,10 +26,12 @@ export function HolidayTab({ canAdd, canDelete }: { canAdd: boolean; canDelete: 
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-body-sm text-ink-muted">
-        Saturdays and Sundays are never working days. Holidays here reduce every pentester's effective working days and are shaded in the calendar.
-      </p>
-      {canAdd ? <AddHolidayForm /> : null}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="min-w-0 flex-1 basis-64 text-body-sm text-ink-muted">
+          Saturdays and Sundays are never working days. Holidays here reduce every pentester's effective working days and are shaded in the calendar.
+        </p>
+        {canAdd ? <AddHolidayButton /> : null}
+      </div>
       <div className="flex items-center gap-2">
         <Button type="button" variant="outline" size="icon" aria-label="Previous year" onClick={() => setYear(year - 1)}>
           <ChevronLeft className="size-4" aria-hidden />

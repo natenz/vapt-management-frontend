@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FolderKanban, Boxes, Building2, CalendarCheck, CalendarDays, Clock, Plus, ShieldAlert, Users } from "lucide-react";
+import { FolderKanban, Boxes, Building2, CalendarCheck, CalendarDays, Clock, ShieldAlert, Users } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -10,6 +10,7 @@ import {
   type Project,
 } from "@/entities/project";
 import { useAccess, useSession } from "@/entities/session";
+import { CreateProjectButton } from "@/widgets/create-project-wizard";
 import { ProjectMetricsSection, type ScheduleView } from "@/widgets/project-metrics-section";
 import { ProjectTimeline } from "@/widgets/project-timeline";
 import { fmtDate } from "@/shared/lib/format";
@@ -35,7 +36,10 @@ import { ProjectAssetsCell } from "./project-assets-cell";
 import { ProjectResourcesCell } from "./project-resources-cell";
 import { ProjectsFilterBar } from "./projects-filter-bar";
 
-export function ProjectsPage() {
+export function ProjectsPage({ startCreating = false }: {
+  /** Alamat /projects/new: wizard "Create Project Template" langsung terbuka di atas daftar. */
+  startCreating?: boolean;
+}) {
   // Filter & ukuran halaman disimpan di URL agar bisa dibagikan dan bertahan saat kembali
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseProjectFilters(searchParams), [searchParams]);
@@ -197,9 +201,7 @@ export function ProjectsPage() {
         description={hidesProjectDescription ? undefined : "Projects you can open."}
         action={
           access.can("projects", "can_create") ? (
-            <Button asChild variant="solid" leadingIcon={<Plus />}>
-              <Link to="/projects/new">Create Project Template</Link>
-            </Button>
+            <CreateProjectButton startOpen={startCreating} onClose={startCreating ? () => navigate("/projects", { replace: true }) : undefined} />
           ) : undefined
         }
       />

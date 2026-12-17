@@ -3,12 +3,12 @@ import { useState } from "react";
 import { setUserRoles, type User } from "@/entities/user";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
-import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { notify } from "@/shared/ui/toast";
 import { RolePicker, type RoleChoice } from "./role-picker";
 
-/** Panel samping: role seseorang, role defaultnya, dan apa yang bisa dilakukan sebagai tiap role. */
-export function UserRolesSheet({ user, onClose }: { user: User; onClose: () => void }) {
+/** Popup: role seseorang, role defaultnya, dan apa yang bisa dilakukan sebagai tiap role. */
+export function UserRolesDialog({ user, onClose }: { user: User; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [choice, setChoice] = useState<RoleChoice>(() => ({
     selected: user.roles?.map((r) => r.role_id) ?? [user.role_id],
@@ -26,31 +26,31 @@ export function UserRolesSheet({ user, onClose }: { user: User; onClose: () => v
   });
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent>
-        <SheetHeader className="px-5 py-5 sm:px-8">
-          <SheetTitle className="break-words">{user.profile?.full_name ?? user.username}</SheetTitle>
-          <SheetDescription className="break-all">{user.email}</SheetDescription>
-        </SheetHeader>
+    <Dialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
+      <DialogContent size="lg" persistent className="flex max-h-[90dvh] flex-col p-5 sm:p-8">
+        <DialogHeader>
+          <DialogTitle className="break-words">{user.profile?.full_name ?? user.username}</DialogTitle>
+          <DialogDescription className="break-all">{user.email}</DialogDescription>
+        </DialogHeader>
 
-        <SheetBody className="flex flex-col gap-6 px-5 sm:px-8">
+        <div className="mt-6 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pr-1">
           {save.error ? (
             <Alert tone="error" title="Could not save roles">
               {save.error.message}
             </Alert>
           ) : null}
           <RolePicker value={choice} onChange={setChoice} />
-        </SheetBody>
+        </div>
 
-        <SheetFooter className="px-5 sm:px-8">
-          <SheetClose asChild>
-            <Button variant="quiet">Cancel</Button>
-          </SheetClose>
+        <DialogFooter className="mt-6">
+          <Button variant="quiet" disabled={save.isPending} onClick={onClose}>
+            Cancel
+          </Button>
           <Button variant="solid" loading={save.isPending} onClick={() => save.mutate()}>
             Save changes
           </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

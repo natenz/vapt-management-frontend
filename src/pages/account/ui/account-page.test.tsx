@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { permissionsFor } from "@/shared/testing/default-access";
 import { withoutRights } from "@/shared/testing/without-rights";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
@@ -61,22 +61,32 @@ describe("AccountPage", () => {
       </QueryClientProvider>,
     );
 
-  it("merender informasi akun dan role dengan benar untuk Superadmin", async () => {
+  const heading = (name: string) => screen.findByRole("heading", { name });
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>, button: string, title: string) => {
+    await user.click(screen.getByRole("button", { name: button }));
+    return screen.findByRole("dialog", { name: title });
+  };
+
+  it("merender informasi akun sebagai teks, tanpa form di halaman", async () => {
     renderComponent();
-    expect(await screen.findByText("Super Admin")).toBeInTheDocument();
+    expect(await heading("Super Admin")).toBeInTheDocument();
     expect(screen.getByText("@superadmin")).toBeInTheDocument();
     expect(screen.getByText("Superadmin")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /save changes/i })).toBeInTheDocument();
+    expect(screen.getByText("superadmin@vapt.local")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Enter your current password")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit profile" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeInTheDocument();
   });
 
-  it("form profil mengikuti hak ubah user, bukan nama role", async () => {
+  it("tombol Edit profile mengikuti hak ubah user, bukan nama role", async () => {
     useSession.setState({ user: withoutRights(mockSuperadmin, "users", "can_update") });
     renderComponent();
-    expect(await screen.findByText("Super Admin")).toBeInTheDocument();
-    expect(screen.queryByDisplayValue("Super Admin")?.closest("form")?.querySelector('button[type="submit"]') ?? null).toBeNull();
+    expect(await heading("Super Admin")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit profile" })).not.toBeInTheDocument();
   });
 
-  it("mengizinkan Superadmin mengedit informasi profil", async () => {
+  it("Superadmin mengedit profil lewat popup, yang menutup sesudah tersimpan", async () => {
     const user = userEvent.setup();
     mockUpdateUser.mockResolvedValueOnce({
       ...mockSuperadmin,
@@ -84,24 +94,33 @@ describe("AccountPage", () => {
     });
 
     renderComponent();
-    await screen.findByText("Super Admin");
-
-    const nameInput = screen.getByDisplayValue("Super Admin");
+    await heading("Super Admin");
+    const dialog = await openDialog(user, "Edit profile", "Edit profile");
+    const nameInput = within(dialog).getByLabelText("Full Name");
+    expect(within(dialog).getByRole("button", { name: "Save Changes" })).toBeDisabled();
     await user.clear(nameInput);
     await user.type(nameInput, "Super Admin Updated");
-
-    const submitBtn = screen.getByRole("button", { name: /save changes/i });
-    expect(submitBtn).toBeEnabled();
-    await user.click(submitBtn);
+    await user.click(within(dialog).getByRole("button", { name: "Save Changes" }));
 
     await waitFor(() => {
-      expect(mockUpdateUser).toHaveBeenCalledWith(1, expect.objectContaining({
-        full_name: "Super Admin Updated",
-      }));
+      expect(mockUpdateUser).toHaveBeenCalledWith(1, expect.objectContaining({ full_name: "Super Admin Updated" }));
     });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("menampilkan form profil dalam mode read-only dan info kontak superadmin untuk non-superadmin", async () => {
+  it("Cancel membuang isian profil; dibuka lagi isinya data tersimpan", async () => {
+    const user = userEvent.setup();
+    renderComponent();
+    await heading("Super Admin");
+    let dialog = await openDialog(user, "Edit profile", "Edit profile");
+    await user.type(within(dialog).getByLabelText("Full Name"), " diubah");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    dialog = await openDialog(user, "Edit profile", "Edit profile");
+    expect(within(dialog).getByLabelText("Full Name")).toHaveValue("Super Admin");
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it("non-superadmin hanya melihat profil, dengan keterangan siapa yang mengubah", async () => {
     useSession.getState().setSession({
       access_token: "token",
       expires_at: new Date(Date.now() + 86400000).toISOString(),
@@ -113,56 +132,46 @@ describe("AccountPage", () => {
     vi.spyOn(authModule, "me").mockResolvedValueOnce(mockPentester);
 
     renderComponent();
-    expect(await screen.findByText("Budi Santoso")).toBeInTheDocument();
+    expect(await heading("Budi Santoso")).toBeInTheDocument();
     expect(screen.getByText("Pentester")).toBeInTheDocument();
     expect(screen.getByText(/Profile changes.*managed by the Superadmin/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /save changes/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit profile" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeInTheDocument();
   });
 
-  it("mengizinkan user memperbarui password secara mandiri dengan verifikasi password lama", async () => {
+  const fillPasswords = async (user: ReturnType<typeof userEvent.setup>, confirm: string) => {
+    const dialog = await openDialog(user, "Change password", "Change password");
+    await user.type(within(dialog).getByPlaceholderText("Enter your current password"), "Password123!");
+    await user.type(within(dialog).getByPlaceholderText("Enter the new password"), "PasswordBaru456!");
+    await user.type(within(dialog).getByPlaceholderText("Repeat the new password"), confirm);
+    await user.click(within(dialog).getByRole("button", { name: "Update Password" }));
+    return dialog;
+  };
+
+  it("user memperbarui password lewat popup, dengan verifikasi password lama", async () => {
     const user = userEvent.setup();
     mockChangePassword.mockResolvedValueOnce({});
-
     renderComponent();
-    await screen.findByText("Super Admin");
-
-    const oldPasswordInput = screen.getByPlaceholderText("Enter your current password");
-    const newPasswordInput = screen.getByPlaceholderText("Enter the new password");
-    const confirmPasswordInput = screen.getByPlaceholderText("Repeat the new password");
-
-    await user.type(oldPasswordInput, "Password123!");
-    await user.type(newPasswordInput, "PasswordBaru456!");
-    await user.type(confirmPasswordInput, "PasswordBaru456!");
-
-    const submitBtn = screen.getByRole("button", { name: /update password/i });
-    await user.click(submitBtn);
+    await heading("Super Admin");
+    await fillPasswords(user, "PasswordBaru456!");
 
     await waitFor(() => {
-      expect(mockChangePassword).toHaveBeenCalledWith({
-        old_password: "Password123!",
-        new_password: "PasswordBaru456!",
-      });
+      expect(mockChangePassword).toHaveBeenCalledWith({ old_password: "Password123!", new_password: "PasswordBaru456!" });
     });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("menolak submit jika konfirmasi password baru tidak cocok", async () => {
+  it("menolak submit jika konfirmasi password baru tidak cocok, dan isiannya tidak tersimpan sesudah ditutup", async () => {
     const user = userEvent.setup();
-
     renderComponent();
-    await screen.findByText("Super Admin");
+    await heading("Super Admin");
+    let dialog = await fillPasswords(user, "PasswordBeda999!");
 
-    const oldPasswordInput = screen.getByPlaceholderText("Enter your current password");
-    const newPasswordInput = screen.getByPlaceholderText("Enter the new password");
-    const confirmPasswordInput = screen.getByPlaceholderText("Repeat the new password");
-
-    await user.type(oldPasswordInput, "Password123!");
-    await user.type(newPasswordInput, "PasswordBaru456!");
-    await user.type(confirmPasswordInput, "PasswordBeda999!");
-
-    const submitBtn = screen.getByRole("button", { name: /update password/i });
-    await user.click(submitBtn);
-
-    expect(await screen.findByText("The new password confirmation does not match")).toBeInTheDocument();
+    expect(await within(dialog).findByText("The new password confirmation does not match")).toBeInTheDocument();
     expect(mockChangePassword).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    dialog = await openDialog(user, "Change password", "Change password");
+    expect(within(dialog).getByPlaceholderText("Enter your current password")).toHaveValue("");
   });
 });

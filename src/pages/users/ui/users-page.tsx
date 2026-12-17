@@ -30,7 +30,7 @@ import {
   updateUser,
   type User,
 } from "@/entities/user";
-import { RolePicker, UserRolesSheet, type RoleChoice } from "@/features/manage-user-roles";
+import { RolePicker, UserRolesDialog, type RoleChoice } from "@/features/manage-user-roles";
 import { Alert } from "@/shared/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -666,7 +666,7 @@ export function UsersPage() {
         </DialogContent>
       </Dialog>
 
-      {rolesUser ? <UserRolesSheet key={rolesUser.sys_user_id} user={rolesUser} onClose={() => setRolesUser(null)} /> : null}
+      {rolesUser ? <UserRolesDialog key={rolesUser.sys_user_id} user={rolesUser} onClose={() => setRolesUser(null)} /> : null}
 
       {/* Dialog Konfirmasi Hapus User */}
       <Dialog open={!!deleteUserTarget} onOpenChange={(open) => !open && setDeleteUserTarget(null)}>

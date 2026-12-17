@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type React from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
@@ -249,7 +249,25 @@ describe("ProjectsPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search projects" })).toBeInTheDocument();
     expect(screen.getByText("2 projects")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create Project Template" })).toHaveAttribute("href", "/projects/new");
+    expect(screen.getByRole("button", { name: "Create Project Template" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("alamat /projects/new membuka wizard di atas daftar proyek; ditutup kembali ke /projects", async () => {
+    useSession.setState({ token: "token", user: sessionUserFor("tech_lead", 1) });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/projects/new"]}>
+          <Routes>
+            <Route path="/projects" element={<p>daftar proyek saja</p>} />
+            <Route path="/projects/new" element={<ProjectsPage startCreating />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Create Project Template" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByText("daftar proyek saja")).toBeInTheDocument();
   });
 
   it("menggunakan label Projects untuk Project Manager", async () => {
