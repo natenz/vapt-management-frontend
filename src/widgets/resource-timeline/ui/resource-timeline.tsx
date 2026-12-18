@@ -3,6 +3,7 @@ import type { IApi, IColumnConfig, ITask } from "@svar-ui/react-gantt";
 import { format } from "date-fns";
 import { enGB as dateLocale } from "date-fns/locale";
 import {
+  ArrowUpDown,
   CalendarCheck,
   FolderKanban,
   ShieldCheck,
@@ -18,11 +19,13 @@ import { RoleBadge, type User } from "@/entities/user";
 import type { ScheduleRangeValue } from "@/features/schedule-range";
 import { getDefaultScheduleRangeValue } from "@/features/schedule-range";
 import { cn } from "@/shared/lib/cn";
+import { PERSON_SORT_OPTIONS } from "@/shared/lib/person-sort";
+import { HIDDEN_PROJECT_COLOR, projectColor } from "@/shared/lib/project-color";
 import { Alert } from "@/shared/ui/alert";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { FacetFilter } from "@/shared/ui/facet-filter";
+import { FacetFilter, SingleSelectFilter } from "@/shared/ui/facet-filter";
 import { SearchInput } from "@/shared/ui/input";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
@@ -40,7 +43,6 @@ import {
   type ResourceTimelineFilters,
   type ResourceTimelineTask,
 } from "../model/resource-timeline-tasks";
-import { assignmentBarClass } from "../model/status-colors";
 import { projectStatusLabel } from "@/shared/lib/status-label";
 import { plural } from "@/shared/lib/plural";
 
@@ -227,9 +229,7 @@ export function ResourceTimeline({
             <Button
               type="button"
               variant="quiet"
-              onClick={() =>
-                setFilters({ search: "", roles: [] })
-              }
+              onClick={() => setFilters((prev) => ({ ...prev, search: "", roles: [] }))}
             >
               <X aria-hidden />
               Reset filters
@@ -242,6 +242,15 @@ export function ResourceTimeline({
             options={ROLE_OPTIONS}
             selected={filters.roles}
             onChange={(roles) => updateFilters({ roles })}
+          />
+
+          <SingleSelectFilter
+            title="Sort"
+            icon={<ArrowUpDown />}
+            options={PERSON_SORT_OPTIONS}
+            value={filters.sort}
+            alwaysShowValue
+            onChange={(sort) => updateFilters({ sort })}
           />
 
           <Button
@@ -297,9 +306,7 @@ export function ResourceTimeline({
               isFiltered ? (
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    setFilters({ search: "", roles: [] })
-                  }
+                  onClick={() => setFilters((prev) => ({ ...prev, search: "", roles: [] }))}
                 >
                   Reset filters
                 </Button>
@@ -470,7 +477,8 @@ function ResourceTimelineBar({ data }: { data: ITask }) {
     );
   }
 
-  const barClass = assignmentBarClass(t.statusName);
+  // Warna menurut proyek: proyek yang sama satu warna, status proyek tetap terbaca di kolom Role / Status.
+  const barClass = (t.projectId === undefined ? HIDDEN_PROJECT_COLOR : projectColor(t.projectId)).tint;
 
   return (
     <div

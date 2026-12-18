@@ -1,25 +1,30 @@
 /**
  * Kalender tim berbentuk Gantt (SVAR, sama dengan timeline Resource dan Proyek): satu baris per
- * pentester dengan warnanya sendiri, akhir pekan dan hari libur diarsir. Proyeknya tampil saat nama
- * atau batang diklik.
+ * pentester, batangnya berwarna menurut proyek (proyek yang sama, warna yang sama), akhir pekan dan
+ * hari libur diarsir. Hover nama atau batang menampilkan proyek orang itu beserta warnanya; klik
+ * membuka daftar lengkapnya.
  */
 import { Gantt, Willow } from "@svar-ui/react-gantt";
 import type { IApi, IColumnConfig, ITask } from "@svar-ui/react-gantt";
 import { isWeekend, max, startOfDay, subDays } from "date-fns";
 import { CalendarCheck, CalendarOff } from "lucide-react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
-import type { MouseEvent, UIEvent } from "react";
+import type { ComponentProps, MouseEvent, PointerEvent, ReactNode, UIEvent } from "react";
 import { Link } from "react-router";
 import type { TeamCalendar as CalendarData } from "@/entities/calendar";
 import type { ScheduleRangeValue } from "@/features/schedule-range";
 import { cn } from "@/shared/lib/cn";
 import { formatDateRangeLabel } from "@/shared/lib/date-range";
 import { fmtDate } from "@/shared/lib/format";
+import type { PersonSortKey } from "@/shared/lib/person-sort";
+import { plural } from "@/shared/lib/plural";
+import { HIDDEN_PROJECT_COLOR, projectColor } from "@/shared/lib/project-color";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
+  GanttTooltip,
   TODAY_CELL_CLASS,
   WEEKEND_CELL_CLASS,
   exclusiveEnd,
@@ -32,6 +37,7 @@ import {
   buildPersonRows,
   currentMonthSchedule,
   toIsoDate,
+  type CalendarEntry,
   type CalendarFilters,
   type PersonRow,
 } from "../model/person-rows";
@@ -42,22 +48,11 @@ const SCALE_HEIGHT = 32;
 const DAY_CELL_WIDTH = 28;
 /** Ruang untuk scrollbar horizontal dan garis tepi agar baris terakhir tidak tertutup. */
 const CHART_PADDING = 28;
+/** Kartu hover tidak bisa di-scroll, jadi daftarnya dipotong dan sisanya ada di daftar lengkap (klik). */
+const CARD_MAX_ENTRIES = 6;
 
-/** Warna per orang, otomatis menurut urutannya; berulang setelah orang ke-10. Merah sengaja tidak dipakai. */
-const PERSON_COLORS = [
-  "bg-blue-500",
-  "bg-emerald-500",
-  "bg-amber-500",
-  "bg-violet-500",
-  "bg-cyan-500",
-  "bg-orange-500",
-  "bg-fuchsia-500",
-  "bg-lime-500",
-  "bg-indigo-500",
-  "bg-teal-500",
-];
-
-const colorOf = (row: PersonRow) => PERSON_COLORS[row.color % PERSON_COLORS.length];
+const colorOf = (entry: Pick<CalendarEntry, "projectId">) =>
+  (entry.projectId ? projectColor(entry.projectId) : HIDDEN_PROJECT_COLOR).solid;
 
 /** Data baris dan pengaturan batang; taskTemplate SVAR tidak menerima props tambahan. */
 const CalendarContext = createContext<{ rows: ReadonlyMap<string, PersonRow>; showNames: boolean }>({
@@ -74,9 +69,10 @@ export interface TeamCalendarProps {
   schedule: ScheduleRangeValue;
   onScheduleChange: (next: ScheduleRangeValue) => void;
   filters?: CalendarFilters;
+  sort?: PersonSortKey;
 }
 
-export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filters }: TeamCalendarProps) {
+export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filters, sort }: TeamCalendarProps) {
   const colorScheme = useColorScheme();
   const isWide = useMediaQuery("(min-width: 768px)");
   const apiRef = useRef<IApi | null>(null);
@@ -84,8 +80,8 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
 
   const { granularity, range } = schedule;
   const rows = useMemo(
-    () => buildPersonRows(data, range, { splitDays: granularity === "day", filters }),
-    [data, range, granularity, filters],
+    () => buildPersonRows(data, range, { splitDays: granularity === "day", filters, sort }),
+    [data, range, granularity, filters, sort],
   );
   const tasks = useMemo<CalendarTask[]>(
     () =>
@@ -159,11 +155,12 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
     tasks.map((t) => t.id).join(","),
   ].join("|");
   const chartHeight = SCALE_HEIGHT * scales.length + CELL_HEIGHT * tasks.length + CHART_PADDING;
+  const rangeLabel = formatDateRangeLabel(range);
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Legend />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <Legend rows={rows} />
         <Button type="button" variant="quiet" onClick={handleToday}>
           <CalendarCheck aria-hidden />
           Today
@@ -180,7 +177,9 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
         </div>
       ) : (
         <CalendarContext.Provider value={barContext}>
-          <div
+          <PersonHover
+            rows={barContext.rows}
+            rangeLabel={rangeLabel}
             data-slot="team-calendar-chart"
             role="region"
             aria-label="Team schedule"
@@ -216,7 +215,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
                 }}
               />
             </Willow>
-          </div>
+          </PersonHover>
         </CalendarContext.Provider>
       )}
 
@@ -232,9 +231,78 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
 
       {/* Di luar kontainer chart agar klik di dalam dialog tidak diteruskan ke handler chart. */}
       <Dialog open={Boolean(openRow)} onOpenChange={(open) => (open ? undefined : setOpenId(null))}>
-        {openRow ? <PersonProjects row={openRow} rangeLabel={formatDateRangeLabel(range)} /> : null}
+        {openRow ? <PersonProjects row={openRow} rangeLabel={rangeLabel} /> : null}
       </Dialog>
     </div>
+  );
+}
+
+/* ---------- Hover ---------- */
+
+/**
+ * Kontainer chart yang menampilkan kartu proyek saat nama atau batang seseorang di-hover. State hover
+ * ada di sini, dan chart-nya masuk lewat `children`, jadi gerak kursor tidak menggambar ulang Gantt.
+ */
+function PersonHover({
+  rows,
+  rangeLabel,
+  children,
+  ...div
+}: ComponentProps<"div"> & { rows: ReadonlyMap<string, PersonRow>; rangeLabel: string; children: ReactNode }) {
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
+    const id = (event.target as HTMLElement).closest<HTMLElement>("[data-person]")?.dataset.person;
+    setHover(id ? { id, x: event.clientX, y: event.clientY } : null);
+  };
+  const row = hover ? rows.get(hover.id) : undefined;
+
+  return (
+    <div {...div} onPointerMove={handleMove} onPointerLeave={() => setHover(null)}>
+      {children}
+      {hover && row ? <PersonCard row={row} rangeLabel={rangeLabel} x={hover.x} y={hover.y} /> : null}
+    </div>
+  );
+}
+
+function PersonCard({ row, rangeLabel, x, y }: { row: PersonRow; rangeLabel: string; x: number; y: number }) {
+  const shown = row.entries.slice(0, CARD_MAX_ENTRIES);
+  const more = row.entries.length - shown.length;
+  return (
+    <GanttTooltip x={x} y={y} data-slot="person-hover-card">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col">
+          <span className="text-xs font-medium text-ink">{row.name}</span>
+          <span className="text-[11px] text-ink-muted">Assignments {rangeLabel}</span>
+        </div>
+        {row.entries.length === 0 ? (
+          <p className="text-[11px] text-ink-muted">No assignments in this range.</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {shown.map((entry) => (
+              <li key={entry.mandaysId} className="flex gap-2 border-t border-border pt-1.5">
+                <Swatch entry={entry} className="mt-0.5" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-xs font-medium text-ink">{entry.projectName}</span>
+                  <span className="text-[11px] text-ink-muted tabular-nums">{entryDetail(entry)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {more > 0 ? <p className="text-[11px] text-ink-muted">+{more} more. Click the name to see all.</p> : null}
+      </div>
+    </GanttTooltip>
+  );
+}
+
+const entryDetail = (entry: CalendarEntry) =>
+  [entry.asset, `${fmtDate(entry.startDate)} – ${fmtDate(entry.endDate)}`, `${entry.allocatedMandays} MD`]
+    .filter(Boolean)
+    .join(" · ");
+
+function Swatch({ entry, className }: { entry: Pick<CalendarEntry, "projectId">; className?: string }) {
+  return (
+    <span data-slot="legend-swatch" aria-hidden className={cn("size-3 shrink-0 rounded-xs", colorOf(entry), className)} />
   );
 }
 
@@ -251,7 +319,6 @@ function PersonCell(props: { row: unknown }) {
       title={row.periods || undefined}
       className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-xs pr-2 text-left leading-4 focus-ring"
     >
-      <ColorDot row={row} />
       <span className="flex min-w-0 flex-col items-start">
         <span className="max-w-full truncate text-xs font-medium text-ink">{row.name}</span>
         {row.periods ? (
@@ -260,12 +327,13 @@ function PersonCell(props: { row: unknown }) {
           <span className="rounded-xs bg-success-bg px-1.5 text-[10px] text-success">Free</span>
         )}
       </span>
+      {/* Jumlah proyek, supaya urutan "Most projects" bisa dibaca. */}
+      <span className="ml-auto shrink-0 rounded-full bg-surface-subtle px-1.5 text-[10px] text-ink-muted tabular-nums">
+        <span className="sr-only">{plural(row.projectCount, "project")}</span>
+        <span aria-hidden>{row.projectCount}</span>
+      </span>
     </button>
   );
-}
-
-function ColorDot({ row }: { row: PersonRow }) {
-  return <span data-slot="person-color" aria-hidden className={cn("size-2.5 shrink-0 rounded-full", colorOf(row))} />;
 }
 
 /* ---------- Batang ---------- */
@@ -284,34 +352,74 @@ function CalendarBar({ data }: { data: ITask }) {
           className="absolute top-0 left-0 flex cursor-pointer items-center gap-1 pl-1.5 text-[11px] leading-4 whitespace-nowrap text-ink focus-ring"
           style={{ transform: "translateX(var(--calendar-scroll, 0px))" }}
         >
-          <ColorDot row={row} />
           <span className="font-medium">{row.name}</span>
           <span className="text-ink-muted"> · {row.periods || "Free"}</span>
         </button>
       ) : null}
-      {row.segments.map((segment) => (
-        <span
-          key={segment.startsAt}
-          data-slot="calendar-segment"
-          data-person={row.id}
-          data-start={segment.startsAt}
-          data-end={segment.endsAt}
-          className={cn("absolute cursor-pointer rounded-sm", showNames ? "bottom-0 h-4" : "inset-y-0.5", colorOf(row))}
-          style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
-        />
-      ))}
+      <div className={cn("absolute inset-x-0", showNames ? "bottom-0 h-4" : "inset-y-0.5")}>
+        {row.entries.flatMap((entry) =>
+          entry.segments.map((segment) => (
+            <span
+              key={`${entry.mandaysId}:${segment.startsAt}`}
+              data-slot="calendar-segment"
+              data-person={row.id}
+              data-project={entry.projectId ?? "hidden"}
+              data-start={segment.startsAt}
+              data-end={segment.endsAt}
+              data-lane={entry.lane}
+              data-lanes={entry.lanes}
+              className={cn("absolute cursor-pointer rounded-sm", colorOf(entry), entry.lanes > 1 && "my-px")}
+              style={{
+                left: `${segment.left}%`,
+                width: `${segment.width}%`,
+                top: `${(entry.lane / entry.lanes) * 100}%`,
+                height: `${100 / entry.lanes}%`,
+              }}
+            />
+          )),
+        )}
+      </div>
     </div>
   );
 }
 
 /* ---------- Keterangan dan daftar proyek ---------- */
 
-function Legend() {
+/** Keterangan warna: hari libur dan akhir pekan, lalu proyek yang sedang tampil. */
+function Legend({ rows }: { rows: readonly PersonRow[] }) {
+  const projects = new Map<number, string>();
+  let hidden = false;
+  for (const row of rows) {
+    for (const entry of row.entries) {
+      if (entry.projectId) projects.set(entry.projectId, entry.projectName);
+      else hidden = true;
+    }
+  }
+  const named = [...projects].sort((a, b) => a[1].localeCompare(b[1]));
+
   return (
-    <p className="flex items-center gap-1.5 text-caption text-ink-muted">
-      <span className="inline-block size-3 rounded-xs border border-border bg-info-bg" aria-hidden />
-      Holiday / weekend
-    </p>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-caption text-ink-muted">
+      <p className="flex items-center gap-1.5">
+        <span className="inline-block size-3 rounded-xs border border-border bg-info-bg" aria-hidden />
+        Holiday / weekend
+      </p>
+      {named.length > 0 || hidden ? (
+        <ul aria-label="Projects in this range" className="flex min-w-0 flex-wrap gap-x-4 gap-y-1.5">
+          {named.map(([id, name]) => (
+            <li key={id} className="flex items-center gap-1.5">
+              <Swatch entry={{ projectId: id }} />
+              {name}
+            </li>
+          ))}
+          {hidden ? (
+            <li className="flex items-center gap-1.5">
+              <Swatch entry={{}} />
+              Another project
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -327,26 +435,21 @@ function PersonProjects({ row, rangeLabel }: { row: PersonRow; rangeLabel: strin
       ) : (
         <ul className="mt-4 flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto">
           {row.entries.map((entry) => (
-            <li key={entry.mandaysId} className="flex flex-col gap-0.5 py-2.5">
-              {entry.projectId ? (
-                <Link
-                  to={`/projects/${entry.projectId}`}
-                  className="self-start rounded-xs text-title-sm text-brand focus-ring hover:underline"
-                >
-                  {entry.projectName}
-                </Link>
-              ) : (
-                <span className="text-title-sm text-ink">{entry.projectName}</span>
-              )}
-              <span className="text-body-sm text-ink-secondary tabular-nums">
-                {[
-                  entry.asset,
-                  `${fmtDate(entry.startDate)} – ${fmtDate(entry.endDate)}`,
-                  `${entry.allocatedMandays} MD`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+            <li key={entry.mandaysId} className="flex gap-2.5 py-2.5">
+              <Swatch entry={entry} className="mt-1.5" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                {entry.projectId ? (
+                  <Link
+                    to={`/projects/${entry.projectId}`}
+                    className="self-start rounded-xs text-title-sm text-brand focus-ring hover:underline"
+                  >
+                    {entry.projectName}
+                  </Link>
+                ) : (
+                  <span className="text-title-sm text-ink">{entry.projectName}</span>
+                )}
+                <span className="text-body-sm text-ink-secondary tabular-nums">{entryDetail(entry)}</span>
+              </div>
             </li>
           ))}
         </ul>

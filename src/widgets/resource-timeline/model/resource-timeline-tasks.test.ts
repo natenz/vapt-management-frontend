@@ -149,3 +149,69 @@ describe("buildResourceTimelineTasks", () => {
     expect(userRows.some((u) => u.userName === "Citra Maharani")).toBe(false);
   });
 });
+
+describe("urutan orang", () => {
+  const build = (sort: "name" | "projects" | "busy" | "free", loadMap: Record<number, { mandays?: number }> = {}, collapsed = new Set<string>()) =>
+    buildResourceTimelineTasks(
+      mockUsers,
+      mockProjects,
+      { ...DEFAULT_RESOURCE_TIMELINE_FILTERS, sort },
+      testRange,
+      collapsed,
+      loadMap,
+    );
+  const names = (tasks: ReturnType<typeof build>) => tasks.filter((t) => t.kind === "user").map((t) => t.userName);
+
+  it("bawaannya menurut nama A sampai Z, bukan urutan daftar user", () => {
+    expect(DEFAULT_RESOURCE_TIMELINE_FILTERS.sort).toBe("name");
+    expect(names(buildResourceTimelineTasks(mockUsers, mockProjects, DEFAULT_RESOURCE_TIMELINE_FILTERS, testRange, new Set()))).toEqual([
+      "Andi PM", "Budi Santoso", "Citra Maharani", "Eka Writer",
+    ]);
+  });
+
+  it("proyek terbanyak dulu, dihitung dari baris proyek di bawah tiap orang", () => {
+    // Andi (PM dua proyek) dan Budi masing-masing 2, Eka 1, Citra 0; yang sama menurut nama.
+    expect(names(build("projects"))).toEqual(["Andi PM", "Budi Santoso", "Eka Writer", "Citra Maharani"]);
+  });
+
+  it("paling sibuk dulu menurut mandays bulan ini, yang sama menurut nama", () => {
+    expect(names(build("busy", { 5: { mandays: 22 }, 6: { mandays: 3 } }))).toEqual([
+      "Budi Santoso", "Citra Maharani", "Andi PM", "Eka Writer",
+    ]);
+  });
+
+  it("paling lowong dulu", () => {
+    expect(names(build("free", { 5: { mandays: 22 }, 6: { mandays: 3 } }))).toEqual([
+      "Andi PM", "Eka Writer", "Citra Maharani", "Budi Santoso",
+    ]);
+  });
+
+  it("proyek tiap orang tetap menempel di bawah orangnya sesudah diurutkan", () => {
+    const tasks = build("busy", { 5: { mandays: 22 } });
+    let current = "";
+    for (const task of tasks) {
+      if (task.kind === "user") current = task.id;
+      else expect(task.parent).toBe(current);
+    }
+    expect(tasks[0]!.id).toBe("user:5");
+    expect(tasks[1]!.parent).toBe("user:5");
+  });
+
+  it("baris yang ditutup tetap tertutup sesudah diurutkan", () => {
+    const tasks = build("busy", { 5: { mandays: 22 } }, new Set(["user:5"]));
+    expect(tasks.find((t) => t.id === "user:5")?.open).toBe(false);
+    expect(tasks.find((t) => t.id === "user:6")?.open).toBe(true);
+  });
+
+  it("urutan tidak menghilangkan filter role", () => {
+    const tasks = buildResourceTimelineTasks(
+      mockUsers,
+      mockProjects,
+      { ...DEFAULT_RESOURCE_TIMELINE_FILTERS, roles: ["pentester"], sort: "free" },
+      testRange,
+      new Set(),
+      { 5: { mandays: 22 } },
+    );
+    expect(names(tasks)).toEqual(["Citra Maharani", "Budi Santoso"]);
+  });
+});

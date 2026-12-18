@@ -3,6 +3,7 @@ import type { ProjectDetail } from "@/entities/project";
 import type { User } from "@/entities/user";
 import type { DateRange } from "@/shared/lib/date-range";
 import { parseDateOnly } from "@/shared/lib/date-range";
+import { DEFAULT_PERSON_SORT, sortPeople, type PersonSortKey } from "@/shared/lib/person-sort";
 import { exclusiveEnd } from "@/shared/ui/svar-gantt";
 import { roleNamesOf } from "@/entities/user";
 
@@ -10,11 +11,14 @@ import { roleNamesOf } from "@/entities/user";
 export interface ResourceTimelineFilters {
   search: string;
   roles: string[];
+  /** Urutan baris orang; proyek tiap orang mengikuti di bawahnya. */
+  sort: PersonSortKey;
 }
 
 export const DEFAULT_RESOURCE_TIMELINE_FILTERS: ResourceTimelineFilters = {
   search: "",
   roles: [],
+  sort: DEFAULT_PERSON_SORT,
 };
 
 export interface ResourceTimelineTask {
@@ -179,10 +183,17 @@ export function buildResourceTimelineTasks(
     return true;
   });
 
+  // Beban dan jumlah proyek yang tampil di kolom baris orang: itulah yang dipakai mengurutkan.
+  const orderedUsers = sortPeople(filteredUsers, filters.sort, (u) => ({
+    name: nameOf(u),
+    projects: userAssignments.get(u.sys_user_id)?.length ?? 0,
+    load: loadMap[u.sys_user_id]?.mandays ?? 0,
+  }));
+
   // Susun hirarki tasks untuk SVAR Gantt
   const result: ResourceTimelineTask[] = [];
 
-  for (const u of filteredUsers) {
+  for (const u of orderedUsers) {
     const uid = u.sys_user_id;
     const userKey = `user:${uid}`;
     const assignments = userAssignments.get(uid) ?? [];

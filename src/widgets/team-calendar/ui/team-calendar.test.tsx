@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { ComponentType, ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarBooking, TeamCalendar as CalendarData } from "@/entities/calendar";
@@ -85,13 +85,15 @@ function ProjectStub() {
 
 const onScheduleChange = vi.fn();
 
-function mount(calendar: CalendarData | undefined = data) {
+function mount(calendar: CalendarData | undefined = data, extra: Partial<ComponentProps<typeof TeamCalendar>> = {}) {
   return render(
     <MemoryRouter initialEntries={["/calendar"]}>
       <Routes>
         <Route
           path="/calendar"
-          element={<TeamCalendar data={calendar} isLoading={false} schedule={schedule} onScheduleChange={onScheduleChange} />}
+          element={
+            <TeamCalendar data={calendar} isLoading={false} schedule={schedule} onScheduleChange={onScheduleChange} {...extra} />
+          }
         />
         <Route path="/projects/:projectId" element={<ProjectStub />} />
       </Routes>
@@ -102,6 +104,9 @@ function mount(calendar: CalendarData | undefined = data) {
 const row = (id: string) => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)!;
 const chartOf = (id: string) => row(id).querySelector<HTMLElement>(".wx-bar")!;
 const segments = (id: string) => [...row(id).querySelectorAll<HTMLElement>('[data-slot="calendar-segment"]')];
+const segmentsOf = (id: string, project: string) => segments(id).filter((s) => s.dataset.project === project);
+const fill = (el: Element) => el.className.split(" ").find((c) => c.startsWith("bg-"));
+const region = () => screen.getByRole("region", { name: "Team schedule" });
 const nameButton = (id: string) => within(row(id)).getAllByRole("button")[0]!;
 const narrow = () =>
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -122,34 +127,159 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     expect(within(row("user:5")).getByText("Budi Santoso")).toBeInTheDocument();
     expect(within(row("user:5")).getByText("4–11 Dec")).toBeInTheDocument();
     expect(within(row("user:7")).getByText("Free")).toBeInTheDocument();
-    expect(screen.queryByText(/VAPT HRIS|Another project/)).not.toBeInTheDocument();
+    // Proyeknya tidak ditulis di baris; hanya ada di keterangan warna, kartu hover, dan daftar yang diklik.
+    expect(within(row("user:5")).queryByText(/VAPT HRIS|Another project/)).not.toBeInTheDocument();
   });
 
-  it("memutus batang di hari nonkerja, tanpa tanda bahaya", () => {
+  it("memutus batang tiap penugasan di hari nonkerja, tanpa tanda bahaya", () => {
     mount();
+    // HRIS (4–10 Des) lalu proyek PM lain (8–11 Des); 5–6 akhir pekan, 9 libur.
     expect(segments("user:5").map((s) => [s.dataset.start, s.dataset.end])).toEqual([
       ["2026-12-04", "2026-12-04"],
       ["2026-12-07", "2026-12-08"],
+      ["2026-12-10", "2026-12-10"],
+      ["2026-12-08", "2026-12-08"],
       ["2026-12-10", "2026-12-11"],
     ]);
-    // Satu warna untuk semua batang, tanpa ikon atau keterangan bentrok.
-    expect(new Set(segments("user:5").map((s) => s.className)).size).toBe(1);
     expect(row("user:5").querySelector("svg")).toBeNull();
     expect(screen.queryByText(/conflict/i)).not.toBeInTheDocument();
     expect(segments("user:7")).toHaveLength(0);
   });
 
-  it("memberi tiap pentester warna sendiri, juga untuk yang baru ditambahkan", () => {
-    const added = { sys_user_id: 12, name: "Eka", workdays: 22, bookings: [booking({ mandays_id: 9 })] };
-    mount({ ...data, people: [...data.people, added] });
-    const fill = (el: Element) => el.className.split(" ").find((c) => c.startsWith("bg-"));
-    const dot = (id: string) => row(id).querySelector('[data-slot="person-color"]')!;
+  it("memberi warna menurut proyek: proyek yang sama satu warna, siapa pun pentesternya", () => {
+    const eka = {
+      sys_user_id: 12, name: "Eka", workdays: 22,
+      bookings: [
+        booking({ mandays_id: 9 }),
+        booking({ mandays_id: 10, project_id: 4, project_name: "VAPT Billing", start_date: "2026-12-14", end_date: "2026-12-15" }),
+      ],
+    };
+    mount({ ...data, people: [...data.people, eka] });
 
-    expect(fill(segments("user:5")[0]!)).toBeDefined();
-    expect(fill(segments("user:12")[0]!)).not.toBe(fill(segments("user:5")[0]!));
-    // Titik di samping nama sewarna dengan batangnya.
-    expect(fill(dot("user:5"))).toBe(fill(segments("user:5")[0]!));
-    expect(fill(dot("user:12"))).toBe(fill(segments("user:12")[0]!));
+    expect(fill(segmentsOf("user:5", "3")[0]!)).toBeDefined();
+    // HRIS: Budi dan Eka sewarna. Billing: warnanya lain dari HRIS.
+    expect(fill(segmentsOf("user:12", "3")[0]!)).toBe(fill(segmentsOf("user:5", "3")[0]!));
+    expect(fill(segmentsOf("user:12", "4")[0]!)).not.toBe(fill(segmentsOf("user:12", "3")[0]!));
+    // Semua batang satu penugasan sewarna.
+    expect(new Set(segmentsOf("user:5", "3").map(fill)).size).toBe(1);
+  });
+
+  it("proyek PM lain yang disamarkan abu-abu, dan tidak ada lagi titik warna di samping nama", () => {
+    mount();
+    expect(fill(segmentsOf("user:5", "hidden")[0]!)).toBe("bg-border-strong");
+    expect(fill(segmentsOf("user:5", "3")[0]!)).not.toBe("bg-border-strong");
+    expect(document.querySelector('[data-slot="person-color"]')).toBeNull();
+  });
+
+  it("penugasan yang bertumpang tindih berbagi tinggi baris, yang sendirian memenuhinya", () => {
+    mount();
+    const [hris, hidden] = [segmentsOf("user:5", "3")[0]!, segmentsOf("user:5", "hidden")[0]!];
+    expect([hris.dataset.lane, hris.dataset.lanes]).toEqual(["0", "2"]);
+    expect([hidden.dataset.lane, hidden.dataset.lanes]).toEqual(["1", "2"]);
+    expect(hris.style.top).toBe("0%");
+    expect(hris.style.height).toBe("50%");
+    expect(hidden.style.top).toBe("50%");
+
+    const eka = { sys_user_id: 12, name: "Eka", workdays: 22, bookings: [booking({ mandays_id: 9 })] };
+    cleanup();
+    mount({ ...data, people: [eka] });
+    expect(segments("user:12")[0]!.style.height).toBe("100%");
+  });
+
+  it("keterangan di bawah kalender mendaftar proyek yang tampil beserta warnanya", () => {
+    mount();
+    const legend = screen.getByRole("list", { name: "Projects in this range" });
+    const items = within(legend).getAllByRole("listitem");
+    expect(items.map((i) => i.textContent)).toEqual(["VAPT HRIS", "Another project"]);
+    expect(fill(items[0]!.querySelector("[data-slot='legend-swatch']")!)).toBe(fill(segmentsOf("user:5", "3")[0]!));
+    expect(fill(items[1]!.querySelector("[data-slot='legend-swatch']")!)).toBe("bg-border-strong");
+  });
+
+  it("tidak ada keterangan proyek bila tidak ada penugasan", () => {
+    mount({ ...data, people: [data.people[1]!] });
+    expect(screen.queryByRole("list", { name: "Projects in this range" })).not.toBeInTheDocument();
+  });
+
+  it("menampilkan jumlah proyek di samping nama supaya urutannya terbaca", () => {
+    mount();
+    expect(within(row("user:5")).getByText("2 projects")).toBeInTheDocument();
+    expect(within(row("user:7")).getByText("0 projects")).toBeInTheDocument();
+  });
+
+  it("hover nama atau batang menampilkan proyek orang itu beserta warnanya", () => {
+    mount();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.pointerMove(segmentsOf("user:5", "3")[0]!, { clientX: 100, clientY: 100 });
+    const card = screen.getByRole("tooltip");
+    expect(card).toHaveTextContent("Budi Santoso");
+    expect(card).toHaveTextContent("VAPT HRIS");
+    expect(card).toHaveTextContent("Portal · 4 Dec 2026 – 10 Dec 2026 · 4 MD");
+    expect(card).toHaveTextContent("Another project");
+    const swatches = [...card.querySelectorAll("[data-slot='legend-swatch']")];
+    expect(swatches.map(fill)).toEqual([fill(segmentsOf("user:5", "3")[0]!), "bg-border-strong"]);
+
+    fireEvent.pointerMove(nameButton("user:7"), { clientX: 120, clientY: 140 });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Dimas");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("No assignments in this range.");
+  });
+
+  it("kartu hover memotong daftar yang panjang dan menunjuk ke daftar lengkap", () => {
+    const many = Array.from({ length: 8 }, (_, i) =>
+      booking({ mandays_id: 20 + i, project_id: 30 + i, project_name: `Project ${i + 1}` }),
+    );
+    mount({ ...data, people: [{ sys_user_id: 12, name: "Eka", workdays: 22, bookings: many }] });
+    fireEvent.pointerMove(nameButton("user:12"), { clientX: 100, clientY: 100 });
+    const card = screen.getByRole("tooltip");
+    expect(within(card).getAllByRole("listitem")).toHaveLength(6);
+    expect(card).toHaveTextContent("Project 6");
+    expect(card).not.toHaveTextContent("Project 7");
+    expect(card).toHaveTextContent("+2 more. Click the name to see all.");
+  });
+
+  it("kartu hover hilang saat kursor pergi, dan tidak muncul di area kosong", () => {
+    mount();
+    fireEvent.pointerMove(nameButton("user:5"), { clientX: 100, clientY: 100 });
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.pointerMove(chartOf("user:7"), { clientX: 400, clientY: 100 });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    fireEvent.pointerMove(nameButton("user:5"), { clientX: 100, clientY: 100 });
+    fireEvent.pointerLeave(region());
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("urutan baris mengikuti pilihan sort", () => {
+    const calendar: CalendarData = {
+      ...data,
+      people: [
+        { sys_user_id: 1, name: "Zed", workdays: 22, bookings: [booking({ mandays_id: 1 })] },
+        {
+          sys_user_id: 2, name: "Amir", workdays: 22,
+          bookings: [booking({ mandays_id: 2, start_date: "2026-12-14", end_date: "2026-12-14" }), booking({ mandays_id: 3, project_id: 4, project_name: "VAPT Billing", start_date: "2026-12-15", end_date: "2026-12-15" })],
+        },
+        { sys_user_id: 3, name: "Bayu", workdays: 22, bookings: [] },
+      ],
+    };
+    const order = () => (gantt.props as GanttProps).tasks.map((t) => t.id);
+    mount(calendar);
+    expect(order()).toEqual(["user:2", "user:3", "user:1"]);
+    cleanup();
+    mount(calendar, { sort: "projects" });
+    expect(order()).toEqual(["user:2", "user:1", "user:3"]);
+    cleanup();
+    mount(calendar, { sort: "busy" });
+    expect(order()).toEqual(["user:1", "user:2", "user:3"]);
+    cleanup();
+    mount(calendar, { sort: "free" });
+    expect(order()).toEqual(["user:3", "user:2", "user:1"]);
+  });
+
+  it("filter menyaring baris dan keterangannya", () => {
+    mount(data, { filters: { personIds: [], projectIds: [3] } });
+    expect((gantt.props as GanttProps).tasks.map((t) => t.id)).toEqual(["user:5"]);
+    expect(segments("user:5").every((s) => s.dataset.project === "3")).toBe(true);
+    expect(within(screen.getByRole("list", { name: "Projects in this range" })).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("klik nama menampilkan proyek yang dikerjakan orang itu", () => {

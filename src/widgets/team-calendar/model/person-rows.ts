@@ -1,6 +1,7 @@
 /**
- * Baris Gantt kalender tim: satu baris per pentester. Batang menunjukkan hari dia bekerja;
- * proyeknya baru ditampilkan saat orangnya diklik.
+ * Baris Gantt kalender tim: satu baris per pentester. Tiap penugasan punya batangnya sendiri supaya
+ * bisa diwarnai menurut proyeknya; hari kerja orang itu terbaca dari batang-batang tersebut, dan
+ * daftar proyeknya tampil saat orangnya di-hover atau diklik.
  */
 import {
   addDays,
@@ -17,11 +18,23 @@ import { enGB as dateLocale } from "date-fns/locale";
 import type { TeamCalendar } from "@/entities/calendar";
 import type { ScheduleRangeValue } from "@/features/schedule-range";
 import { parseDateOnly, type DateRange } from "@/shared/lib/date-range";
+import { DEFAULT_PERSON_SORT, sortPeople, type PersonSortKey } from "@/shared/lib/person-sort";
 
 export interface CalendarFilters {
-  /** 0 = semua. */
-  personId: number;
-  projectId: number;
+  /** Kosong = semua pentester. */
+  personIds: number[];
+  /** Kosong = semua proyek. */
+  projectIds: number[];
+}
+
+export const NO_CALENDAR_FILTERS: CalendarFilters = { personIds: [], projectIds: [] };
+
+export interface CalendarSegment {
+  startsAt: string;
+  endsAt: string;
+  /** Posisi dan lebar dalam persen rentang tampilan. */
+  left: number;
+  width: number;
 }
 
 export interface CalendarEntry {
@@ -34,26 +47,24 @@ export interface CalendarEntry {
   startDate: string;
   endDate: string;
   allocatedMandays: number;
-}
-
-export interface CalendarSegment {
-  startsAt: string;
-  endsAt: string;
-  /** Posisi dan lebar dalam persen rentang tampilan. */
-  left: number;
-  width: number;
+  /** Potongan batang penugasan ini; putus di hari nonkerja pada skala harian. */
+  segments: CalendarSegment[];
+  /** Jalur batang: penugasan yang tanggalnya bertumpang tindih dibagi tinggi barisnya. */
+  lane: number;
+  lanes: number;
 }
 
 export interface PersonRow {
   id: string;
   personId: number;
   name: string;
-  /** Urutan orang menurut id: dipakai memilih warnanya, jadi anggota baru tidak menggeser warna lama. */
-  color: number;
   /** Dari kapan sampai kapan dia bekerja, mis. "2–12 Nov, 23–25 Nov"; kosong bila tidak ada penugasan. */
   periods: string;
+  /** Proyek berbeda di rentang tampilan; proyek PM lain yang disamarkan dihitung satu per penugasan. */
+  projectCount: number;
+  /** Hari kerja yang terisi di rentang tampilan (tanpa akhir pekan dan libur, tidak dobel). */
+  bookedDays: number;
   entries: CalendarEntry[];
-  segments: CalendarSegment[];
 }
 
 const MASKED_LABEL = "Another project";
@@ -90,18 +101,36 @@ function workPeriods(booked: readonly Booked[], isOff: (day: Date) => boolean): 
   return merged.map((p) => periodLabel(p.start, p.end)).join(", ");
 }
 
+/** Membagi jalur: tiap penugasan masuk jalur pertama yang sudah selesai sebelum penugasan itu mulai. */
+function assignLanes(entries: readonly Pick<CalendarEntry, "startDate" | "endDate">[]): { lane: number; lanes: number }[] {
+  const laneEnds: string[] = [];
+  const lanes = entries.map((entry) => {
+    let lane = laneEnds.findIndex((end) => end < entry.startDate);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = entry.endDate;
+    return lane;
+  });
+  return lanes.map((lane) => ({ lane, lanes: laneEnds.length }));
+}
+
 export function buildPersonRows(
   data: TeamCalendar | undefined,
   range: DateRange,
-  { splitDays, filters }: { splitDays: boolean; filters?: CalendarFilters },
+  {
+    splitDays,
+    filters = NO_CALENDAR_FILTERS,
+    sort = DEFAULT_PERSON_SORT,
+  }: { splitDays: boolean; filters?: CalendarFilters; sort?: PersonSortKey },
 ): PersonRow[] {
   const first = startOfDay(range.start);
   const total = differenceInCalendarDays(startOfDay(range.end), first) + 1;
   const holidays = new Set((data?.holidays ?? []).map((h) => h.date.slice(0, 10)));
   const isOff = (day: Date) => isWeekend(day) || holidays.has(toIsoDate(day));
   const dayAt = (index: number) => addDays(first, index);
+  const people = new Set(filters.personIds);
+  const projects = new Set(filters.projectIds);
 
-  /** Hari kerja berurutan digabung jadi satu potongan batang. */
+  /** Hari berurutan digabung jadi satu potongan batang; hari nonkerja memutusnya bila diminta. */
   const toSegments = (assigned: ReadonlySet<number>, skipOff: boolean) => {
     const segments: CalendarSegment[] = [];
     let from: number | null = null;
@@ -121,16 +150,16 @@ export function buildPersonRows(
     return segments;
   };
 
-  const ids = (data?.people ?? []).map((person) => person.sys_user_id).sort((a, b) => a - b);
-
-  return (data?.people ?? []).flatMap<PersonRow>((person) => {
-    if (filters?.personId && person.sys_user_id !== filters.personId) return [];
+  const rows = (data?.people ?? []).flatMap<PersonRow>((person) => {
+    if (people.size > 0 && !people.has(person.sys_user_id)) return [];
     const shown: Booked[] = [];
-    const entries: CalendarEntry[] = [];
+    const drawn: Omit<CalendarEntry, "lane" | "lanes">[] = [];
     const assigned = new Set<number>();
+    const projectKeys = new Set<string>();
 
     for (const booking of person.bookings) {
-      if (filters?.projectId && booking.project_id !== filters.projectId) continue;
+      // Proyek PM lain yang disamarkan tidak punya id yang bisa dicocokkan.
+      if (projects.size > 0 && (booking.masked || !projects.has(booking.project_id))) continue;
       const start = parseDateOnly(booking.start_date);
       const end = parseDateOnly(booking.end_date);
       if (!start || !end || end < start) continue;
@@ -138,9 +167,15 @@ export function buildPersonRows(
       const to = Math.min(total - 1, differenceInCalendarDays(end, first));
       if (from > to) continue;
 
-      for (let index = from; index <= to; index++) assigned.add(index);
+      const own = new Set<number>();
+      for (let index = from; index <= to; index++) {
+        own.add(index);
+        assigned.add(index);
+      }
       shown.push({ start, end });
-      entries.push({
+      projectKeys.add(booking.masked ? `masked:${booking.mandays_id}` : `project:${booking.project_id}`);
+      const working = toSegments(own, splitDays);
+      drawn.push({
         mandaysId: booking.mandays_id,
         ...(booking.masked ? {} : { projectId: booking.project_id }),
         projectName: booking.masked ? MASKED_LABEL : booking.project_name,
@@ -148,24 +183,29 @@ export function buildPersonRows(
         startDate: booking.start_date.slice(0, 10),
         endDate: booking.end_date.slice(0, 10),
         allocatedMandays: booking.allocated_mandays,
+        // Penugasan yang seluruhnya jatuh di hari nonkerja tetap digambar.
+        segments: working.length > 0 ? working : toSegments(own, false),
       });
     }
-    if (filters?.projectId && entries.length === 0) return [];
+    if (projects.size > 0 && drawn.length === 0) return [];
 
-    const working = toSegments(assigned, splitDays);
+    drawn.sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
+    const lanes = assignLanes(drawn);
+    let bookedDays = 0;
+    for (const index of assigned) if (!isOff(dayAt(index))) bookedDays++;
+
     return [
       {
         id: `user:${person.sys_user_id}`,
         personId: person.sys_user_id,
         name: person.name,
-        color: ids.indexOf(person.sys_user_id),
         periods: workPeriods(shown, isOff),
-        entries: entries.sort(
-          (a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate),
-        ),
-        // Penugasan yang seluruhnya jatuh di hari nonkerja tetap digambar.
-        segments: working.length > 0 ? working : toSegments(assigned, false),
+        projectCount: projectKeys.size,
+        bookedDays,
+        entries: drawn.map((entry, i) => ({ ...entry, ...lanes[i]! })),
       },
     ];
   });
+
+  return sortPeople(rows, sort, (row) => ({ name: row.name, projects: row.projectCount, load: row.bookedDays }));
 }

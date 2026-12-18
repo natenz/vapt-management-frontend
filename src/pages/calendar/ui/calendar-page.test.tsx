@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentType, ReactNode } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar } from "@/entities/calendar";
 import { useSession } from "@/entities/session";
@@ -58,9 +58,18 @@ const calendar: TeamCalendar = {
   holidays: [],
   people: [
     { sys_user_id: 5, name: "Budi Santoso", workdays: 22, bookings: [booking(1, 3, "VAPT HRIS")] },
-    { sys_user_id: 6, name: "Citra Lestari", workdays: 22, bookings: [booking(2, 4, "VAPT Billing")] },
+    // Citra: dua proyek dan 7 hari kerja; Budi: satu proyek dan 5 hari kerja; Dimas kosong.
+    {
+      sys_user_id: 6, name: "Citra Lestari", workdays: 22,
+      bookings: [booking(2, 4, "VAPT Billing"), { ...booking(3, 5, "VAPT Mobile"), start_date: "2026-12-14", end_date: "2026-12-15" }],
+    },
+    { sys_user_id: 7, name: "Dimas Prakoso", workdays: 22, bookings: [] },
   ],
 };
+
+function Where() {
+  return <output data-testid="where">{useLocation().search}</output>;
+}
 
 async function mount(role: string, path = "/calendar", withoutRead: string[] = []) {
   const user = sessionUserFor(role as BuiltInRole, 2);
@@ -73,11 +82,13 @@ async function mount(role: string, path = "/calendar", withoutRead: string[] = [
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
         <CalendarPage />
+        <Where />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
+const where = () => screen.getByTestId("where");
 const rows = () => [...document.querySelectorAll("[data-row]")].map((r) => r.getAttribute("data-row"));
 
 describe("CalendarPage", () => {
@@ -134,24 +145,133 @@ describe("CalendarPage", () => {
     expect(screen.getByRole("button", { name: /Data range: 1 Dec/ })).toBeInTheDocument();
   });
 
-  it("menyaring menurut pentester dan proyek", async () => {
+  it("filter pentester berupa centang, beberapa sekaligus, dan tersimpan di alamat", async () => {
     const user = userEvent.setup();
     await mount("tech_lead");
     await screen.findByTestId("calendar-gantt");
-    expect(rows()).toEqual(["user:5", "user:6"]);
+    expect(rows()).toEqual(["user:5", "user:6", "user:7"]);
 
-    await user.selectOptions(screen.getByLabelText("Filter by pentester"), "6");
+    await user.click(screen.getByRole("button", { name: "Filter Pentester" }));
+    await user.click(await screen.findByRole("checkbox", { name: /Citra Lestari/ }));
     expect(rows()).toEqual(["user:6"]);
+    expect(where()).toHaveTextContent("orang=6");
 
-    await user.selectOptions(screen.getByLabelText("Filter by pentester"), "");
-    await user.selectOptions(screen.getByLabelText("Filter by project"), "3");
+    await user.click(screen.getByRole("checkbox", { name: /Dimas Prakoso/ }));
+    expect(rows()).toEqual(["user:6", "user:7"]);
+    expect(where()).toHaveTextContent("orang=6%2C7");
+    expect(screen.getByRole("button", { name: "Filter Pentester: Citra Lestari, Dimas Prakoso" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(rows()).toEqual(["user:5", "user:6", "user:7"]);
+    expect(where()).not.toHaveTextContent("orang");
+  });
+
+  it("filter proyek juga centang: yang tidak mengerjakan proyek terpilih hilang", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead");
+    await screen.findByTestId("calendar-gantt");
+
+    await user.click(screen.getByRole("button", { name: "Filter Project" }));
+    expect((await screen.findAllByRole("checkbox")).map((c) => c.closest("label")?.textContent)).toEqual([
+      "VAPT Billing1", "VAPT HRIS1", "VAPT Mobile1",
+    ]);
+    await user.click(screen.getByRole("checkbox", { name: /VAPT HRIS/ }));
+    expect(rows()).toEqual(["user:5"]);
+    expect(where()).toHaveTextContent("proyek=3");
+
+    await user.click(screen.getByRole("checkbox", { name: /VAPT Billing/ }));
+    expect(rows()).toEqual(["user:5", "user:6"]);
+    expect(where()).toHaveTextContent("proyek=4%2C3");
+  });
+
+  it("pentester dan proyek bisa dipakai bersamaan", async () => {
+    await mount("tech_lead", "/calendar?orang=5%2C6&proyek=3");
+    expect(await screen.findByTestId("calendar-gantt")).toBeInTheDocument();
     expect(rows()).toEqual(["user:5"]);
   });
 
-  it("pentester tidak punya filter pentester", async () => {
+  it("alamat lama dengan satu id tetap berlaku", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead", "/calendar?orang=6");
+    await screen.findByTestId("calendar-gantt");
+    expect(rows()).toEqual(["user:6"]);
+    await user.click(screen.getByRole("button", { name: /^Filter Pentester/ }));
+    expect(await screen.findByRole("checkbox", { name: /Citra Lestari/ })).toBeChecked();
+  });
+
+  it("pilihan pentester menunjukkan jumlah proyeknya dan bisa dicari", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead");
+    await screen.findByTestId("calendar-gantt");
+    await user.click(screen.getByRole("button", { name: "Filter Pentester" }));
+    expect((await screen.findAllByRole("checkbox")).map((c) => c.closest("label")?.textContent)).toEqual([
+      "Budi Santoso1", "Citra Lestari2", "Dimas Prakoso0",
+    ]);
+    await user.type(screen.getByRole("searchbox", { name: "Search Pentester" }), "cit");
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  });
+
+  it("tombol Reset filters muncul bila ada filter dan mengosongkan semuanya", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead", "/calendar?orang=6&proyek=4");
+    await screen.findByTestId("calendar-gantt");
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(rows()).toEqual(["user:5", "user:6", "user:7"]);
+    expect(where()).not.toHaveTextContent(/orang|proyek/);
+    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+  });
+
+  it("urutan bawaan menurut nama, dan Sort mengubahnya serta tersimpan di alamat", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead");
+    await screen.findByTestId("calendar-gantt");
+    expect(rows()).toEqual(["user:5", "user:6", "user:7"]);
+
+    await user.click(screen.getByRole("button", { name: "Sort: Name (A–Z)" }));
+    expect(screen.getAllByRole("menuitemcheckbox").map((i) => i.textContent)).toEqual([
+      "Name (A–Z)", "Most projects", "Busiest first", "Most available first",
+    ]);
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Busiest first" }));
+    expect(rows()).toEqual(["user:6", "user:5", "user:7"]);
+    expect(where()).toHaveTextContent("urutan=busy");
+    expect(screen.getByRole("button", { name: "Sort: Busiest first" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Sort/ }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Most available first" }));
+    expect(rows()).toEqual(["user:7", "user:5", "user:6"]);
+
+    await user.click(screen.getByRole("button", { name: /^Sort/ }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Name (A–Z)" }));
+    expect(rows()).toEqual(["user:5", "user:6", "user:7"]);
+    expect(where()).not.toHaveTextContent("urutan");
+  });
+
+  it("alamat dengan urutan dipakai, dan urutan yang tidak dikenal diabaikan", async () => {
+    await mount("tech_lead", "/calendar?urutan=projects");
+    await screen.findByTestId("calendar-gantt");
+    expect(rows()).toEqual(["user:6", "user:5", "user:7"]);
+  });
+
+  it("urutan yang tidak dikenal kembali ke nama", async () => {
+    await mount("tech_lead", "/calendar?urutan=asal");
+    await screen.findByTestId("calendar-gantt");
+    expect(rows()).toEqual(["user:5", "user:6", "user:7"]);
+    expect(screen.getByRole("button", { name: "Sort: Name (A–Z)" })).toBeInTheDocument();
+  });
+
+  it("filter proyek ikut menentukan urutan Sort", async () => {
+    // Hanya proyek Mobile (14–15 Des, 2 hari): Citra saja; urutan tidak mengubah isinya.
+    await mount("tech_lead", "/calendar?proyek=5&urutan=busy");
+    await screen.findByTestId("calendar-gantt");
+    expect(rows()).toEqual(["user:6"]);
+  });
+
+  it("pentester tidak punya filter pentester dan tidak perlu Sort, tetapi masih bisa menyaring proyek", async () => {
     await mount("pentester");
     await screen.findByTestId("calendar-gantt");
-    expect(screen.queryByLabelText("Filter by pentester")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filter Pentester/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sort/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Filter Project/ })).toBeInTheDocument();
   });
 
   it("menjelaskan kegagalan memuat", async () => {
