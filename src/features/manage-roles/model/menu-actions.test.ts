@@ -18,6 +18,8 @@ describe("menuHasAction: aksi yang benar-benar dicek BE di tiap menu", () => {
     ["resources", ["read"]],
     ["calendar", ["read"]],
     ["holidays", ["read", "create", "delete"]],
+    ["leaves", ["read", "create", "delete"]],
+    ["leaves_all", ["update"]],
     ["catalog", ["read", "create", "update", "delete", "approve"]],
     ["users", ["read", "create", "update", "delete"]],
     ["roles", ["read", "create", "update", "delete"]],

@@ -244,6 +244,39 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     expect(card).toHaveTextContent("API · 15 Dec 2026 – 17 Dec 2026 · 3 MD");
   });
 
+  it("cuti digambar sebagai blok arsir di baris orangnya, dengan keterangan, kartu hover, dan daftar klik", () => {
+    const eka = {
+      sys_user_id: 12, name: "Eka", workdays: 22,
+      bookings: [booking({ mandays_id: 20, start_date: "2026-12-14", end_date: "2026-12-15" })],
+      leaves: [{ leave_id: 9, start_date: "2026-12-16", end_date: "2026-12-17", reason: "Family" }],
+    };
+    const solo = { sys_user_id: 13, name: "Gita", workdays: 22, bookings: [], leaves: [{ leave_id: 10, start_date: "2026-12-21", end_date: "2026-12-21", reason: "" }] };
+    mount({ ...data, people: [eka, solo] });
+
+    const leave = (id: string) => [...row(id).querySelectorAll<HTMLElement>('[data-slot="leave-segment"]')];
+    expect(leave("user:12").map((l) => [l.dataset.start, l.dataset.end])).toEqual([["2026-12-16", "2026-12-17"]]);
+    expect(leave("user:12")[0]).toHaveClass("vapt-leave-hatch");
+    expect(screen.getAllByText("Leave").length).toBeGreaterThan(0);
+
+    fireEvent.pointerMove(nameButton("user:12"), { clientX: 100, clientY: 100 });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Leave");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("16 Dec 2026 – 17 Dec 2026 · Family");
+
+    // Orang yang hanya cuti tidak dibilang "No assignments".
+    fireEvent.pointerMove(nameButton("user:13"), { clientX: 100, clientY: 100 });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("21 Dec 2026");
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("No assignments");
+
+    fireEvent.click(nameButton("user:12"));
+    expect(within(screen.getByRole("dialog", { name: "Eka" })).getByText("Leave")).toBeInTheDocument();
+  });
+
+  it("tanpa cuti tidak ada keterangan Leave", () => {
+    mount();
+    expect(row("user:5").querySelector('[data-slot="leave-segment"]')).toBeNull();
+    expect(screen.queryByText("Leave")).not.toBeInTheDocument();
+  });
+
   it("kartu hover memotong daftar yang panjang dan menunjuk ke daftar lengkap", () => {
     const many = Array.from({ length: 8 }, (_, i) =>
       booking({ mandays_id: 20 + i, project_id: 30 + i, project_name: `Project ${i + 1}` }),

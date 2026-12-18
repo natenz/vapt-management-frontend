@@ -12,7 +12,10 @@ export function CalendarPage() {
   const [sp, setSp] = useSearchParams();
   const access = useAccess();
   const canSeeHolidays = access.can("holidays");
-  const tab: Tab = sp.get("tab") === "libur" && canSeeHolidays ? "libur" : "kalender";
+  const canSeeLeave = access.can("leaves");
+  // Tab Holidays memuat hari libur kantor dan cuti; cukup salah satunya yang boleh dibaca.
+  const canSeeTab = canSeeHolidays || canSeeLeave;
+  const tab: Tab = sp.get("tab") === "libur" && canSeeTab ? "libur" : "kalender";
   // Yang hanya menjangkau proyek yang ditugaskan kepadanya melihat kalender kerjanya sendiri.
   const isPentester = access.scope === "assigned";
 
@@ -37,7 +40,7 @@ export function CalendarPage() {
         }
       />
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-5">
-        {canSeeHolidays ? (
+        {canSeeTab ? (
           <SegmentedTabsList aria-label="Calendar sections" className="self-start">
             <SegmentedTabsTrigger value="kalender">Calendar</SegmentedTabsTrigger>
             <SegmentedTabsTrigger value="libur">Holidays</SegmentedTabsTrigger>
@@ -46,9 +49,14 @@ export function CalendarPage() {
         <TabsContent value="kalender" className="mt-0">
           <CalendarTab isPentester={isPentester} />
         </TabsContent>
-        {canSeeHolidays ? (
+        {canSeeTab ? (
           <TabsContent value="libur" className="mt-0">
-            <HolidayTab canAdd={access.can("holidays", "can_create")} canDelete={access.can("holidays", "can_delete")} />
+            <HolidayTab
+              canSeeHolidays={canSeeHolidays}
+              canSeeLeave={canSeeLeave}
+              canAdd={access.can("holidays", "can_create")}
+              canDelete={access.can("holidays", "can_delete")}
+            />
           </TabsContent>
         ) : null}
       </Tabs>

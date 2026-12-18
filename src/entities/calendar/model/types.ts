@@ -1,13 +1,19 @@
 import {
+  calendarLeaveSchema,
   calendarSchema,
   holidayCreatedSchema,
   holidaySchema,
+  leaveCreatedSchema,
+  leaveSchema,
   scheduleCheckSchema,
   SCHEDULE_WARNINGS,
   type CalendarBooking,
+  type CalendarLeave,
   type CalendarPerson,
   type Holiday,
   type HolidayCreated,
+  type Leave,
+  type LeaveCreated,
   type ScheduleConflict,
   type ScheduleCheck,
   type ScheduleWarning,
@@ -15,12 +21,24 @@ import {
   type TeamCalendar,
 } from "@/shared/api/schemas";
 
-export { calendarSchema, holidayCreatedSchema, holidaySchema, scheduleCheckSchema, SCHEDULE_WARNINGS };
+export {
+  calendarLeaveSchema,
+  calendarSchema,
+  holidayCreatedSchema,
+  holidaySchema,
+  leaveCreatedSchema,
+  leaveSchema,
+  scheduleCheckSchema,
+  SCHEDULE_WARNINGS,
+};
 export type {
   CalendarBooking,
+  CalendarLeave,
   CalendarPerson,
   Holiday,
   HolidayCreated,
+  Leave,
+  LeaveCreated,
   ScheduleConflict,
   ScheduleCheck,
   ScheduleWarning,

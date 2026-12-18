@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarBooking, TeamCalendar } from "@/entities/calendar";
-import { buildPersonRows, type CalendarBar } from "./person-rows";
+import { buildPersonRows, type CalendarBar, type CalendarLeaveBar } from "./person-rows";
 
 const range = { start: new Date(2026, 11, 1), end: new Date(2026, 11, 31) };
 
@@ -27,7 +27,7 @@ const data: TeamCalendar = {
   ],
 };
 
-const days = (bar: CalendarBar) => bar.segments.map((s) => `${s.startsAt.slice(8)}-${s.endsAt.slice(8)}`);
+const days = (bar: CalendarBar | CalendarLeaveBar) => bar.segments.map((s) => `${s.startsAt.slice(8)}-${s.endsAt.slice(8)}`);
 const build = (calendar: TeamCalendar = data, options: Partial<Parameters<typeof buildPersonRows>[2]> = {}) =>
   buildPersonRows(calendar, range, { splitDays: true, ...options });
 const only = (bookings: CalendarBooking[], holidays: TeamCalendar["holidays"] = []) =>
@@ -318,5 +318,41 @@ describe("urutan", () => {
     // Hanya HRIS (id 3): Zed punya 1 proyek dan 9 hari kerja, Amir 1 proyek dan 1 hari.
     const rows = build(sorted, { sort: "busy", filters: { personIds: [], projectIds: [3] } });
     expect(rows.map((r) => [r.name, r.projectCount, r.bookedDays])).toEqual([["Zed", 1, 9], ["Amir", 1, 1]]);
+  });
+});
+
+describe("cuti", () => {
+  const withLeave = (leaves: NonNullable<TeamCalendar["people"][number]["leaves"]>, bookings: CalendarBooking[] = []) =>
+    build({ ...data, people: [{ ...person(6, "Citra", bookings), leaves }] })[0]!;
+
+  it("cuti jadi blok di baris orangnya, putus di akhir pekan dan libur seperti batang proyek", () => {
+    // 3–11 Des: 5–6 akhir pekan, 9 libur.
+    const row = withLeave([{ leave_id: 7, start_date: "2026-12-03", end_date: "2026-12-11", reason: "Family" }]);
+    expect(row.leaves).toHaveLength(1);
+    expect(row.leaves[0]).toMatchObject({ id: 7, startDate: "2026-12-03", endDate: "2026-12-11", reason: "Family" });
+    expect(days(row.leaves[0]!)).toEqual(["03-04", "07-08", "10-11"]);
+  });
+
+  it("cuti yang melewati rentang tampilan dipotong, yang di luar rentang diabaikan", () => {
+    const row = withLeave([
+      { leave_id: 1, start_date: "2026-11-27", end_date: "2026-12-02", reason: "" },
+      { leave_id: 2, start_date: "2027-01-05", end_date: "2027-01-06", reason: "" },
+    ]);
+    expect(row.leaves.map((l) => [l.id, days(l)])).toEqual([[1, ["01-02"]]]);
+    expect(row.leaves[0]!.startDate).toBe("2026-11-27");
+  });
+
+  it("tanpa data cuti dari server baris tetap jalan dengan cuti kosong", () => {
+    expect(build()[0]!.leaves).toEqual([]);
+  });
+
+  it("cuti tidak mengubah jumlah proyek maupun hari terisi, dan tidak menyembunyikan proyek", () => {
+    const row = withLeave(
+      [{ leave_id: 1, start_date: "2026-12-14", end_date: "2026-12-15", reason: "" }],
+      [billing({ mandays_id: 3, start_date: "2026-12-14", end_date: "2026-12-15" })],
+    );
+    expect(row).toMatchObject({ projectCount: 1, bookedDays: 2 });
+    expect(row.bars).toHaveLength(1);
+    expect(row.leaves).toHaveLength(1);
   });
 });

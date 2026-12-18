@@ -13,7 +13,7 @@ export const ACTIONS: { key: PermissionAction; word: string; letter: string }[] 
 // Kelompok menu di tabel; menu baru yang belum terdaftar di sini masuk ke "Other".
 export const MENU_GROUPS: { label: string; keys: string[] }[] = [
   { label: "Work", keys: ["dashboard", "dashboard_exposure", "projects", "project_stages", "assets", "schedule", "findings", "finding_code", "report", "reports"] },
-  { label: "Planning", keys: ["resources", "calendar", "holidays"] },
+  { label: "Planning", keys: ["resources", "calendar", "holidays", "leaves", "leaves_all"] },
   { label: "Library", keys: ["catalog"] },
   { label: "Administration", keys: ["users", "roles"] },
 ];
@@ -68,6 +68,10 @@ export const ACTION_HINTS: Record<string, string> = {
   "holidays.read": "See holidays",
   "holidays.create": "Add a holiday",
   "holidays.delete": "Delete a holiday",
+  "leaves.read": "See leave (their own, or everyone's)",
+  "leaves.create": "Record their own leave",
+  "leaves.delete": "Remove their own leave",
+  "leaves_all.update": "Record and remove anyone's leave, and see the reasons",
   "catalog.read": "See the catalog",
   "catalog.create": "Add or propose an entry",
   "catalog.update": "Edit entries, import CSV",

@@ -42,6 +42,14 @@ const api = vi.hoisted(() => ({
   listHolidays: vi.fn(),
   createHoliday: vi.fn(),
   deleteHoliday: vi.fn(),
+  listLeaves: vi.fn(),
+  createLeave: vi.fn(),
+  deleteLeave: vi.fn(),
+}));
+const users = vi.hoisted(() => ({ listUsers: vi.fn() }));
+vi.mock("@/entities/user", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/entities/user")>()),
+  ...users,
 }));
 vi.mock("@/entities/calendar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/calendar")>()),
@@ -99,6 +107,18 @@ describe("CalendarPage", () => {
     api.getCalendar.mockResolvedValue(calendar);
     api.listHolidays.mockResolvedValue([{ holiday_id: 1, date: "2026-12-25", name: "Libur kantor" }]);
     api.createHoliday.mockResolvedValue({ holiday_id: 2, date: "2026-12-31", name: "Tutup buku", conflicts: [] });
+    users.listUsers.mockReset();
+    users.listUsers.mockResolvedValue([
+      { sys_user_id: 5, username: "budi", email: "b@x.test", role_id: 4, role: { role_id: 4, role_name: "pentester" }, profile: { user_id: 5, full_name: "Budi Santoso", department: "" } },
+      { sys_user_id: 6, username: "citra", email: "c@x.test", role_id: 4, role: { role_id: 4, role_name: "pentester" }, profile: { user_id: 6, full_name: "Citra Lestari", department: "" } },
+      { sys_user_id: 9, username: "lead", email: "l@x.test", role_id: 2, role: { role_id: 2, role_name: "tech_lead" }, profile: { user_id: 9, full_name: "Tech Lead", department: "" } },
+    ]);
+    api.listLeaves.mockResolvedValue([
+      { leave_id: 1, sys_user_id: 2, name: "Me Myself", start_date: "2026-12-07", end_date: "2026-12-09", workdays: 3, reason: "Family" },
+      { leave_id: 2, sys_user_id: 6, name: "Citra Lestari", start_date: "2026-12-14", end_date: "2026-12-14", workdays: 1, reason: "" },
+    ]);
+    api.createLeave.mockResolvedValue({ leave_id: 3, sys_user_id: 6, name: "Citra Lestari", start_date: "2026-12-21", end_date: "2026-12-22", workdays: 2, reason: "Annual leave", conflicts: [] });
+    api.deleteLeave.mockResolvedValue(null);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -106,15 +126,83 @@ describe("CalendarPage", () => {
     await mount("tech_lead", "/calendar?tab=libur");
     useSession.setState({ user: withoutRights(useSession.getState().user!, "holidays", "can_delete") });
     expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("button", { name: /^Remove / })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove Libur kantor" })).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Add holiday" })).toBeInTheDocument();
   });
 
   it("tanpa hak read Holidays tidak ada tab hari libur, lewat alamat pun", async () => {
-    await mount("tech_lead", "/calendar?tab=libur", ["holidays"]);
+    await mount("tech_lead", "/calendar?tab=libur", ["holidays", "leaves"]);
     expect(await screen.findByTestId("calendar-gantt")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Holidays" })).not.toBeInTheDocument();
     expect(api.listHolidays).not.toHaveBeenCalled();
+    expect(api.listLeaves).not.toHaveBeenCalled();
+  });
+
+  it("tanpa hak Holidays tab itu tetap ada untuk cuti, tanpa daftar hari libur", async () => {
+    await mount("tech_lead", "/calendar?tab=libur", ["holidays"]);
+    expect(await screen.findByRole("region", { name: "Leave" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Holidays" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Company holidays" })).not.toBeInTheDocument();
+    expect(api.listHolidays).not.toHaveBeenCalled();
+  });
+
+  it("Tech Lead mencatat cuti untuk orang lain dan bisa menghapus cuti siapa saja", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead", "/calendar?tab=libur");
+    await waitFor(() => expect(api.listLeaves).toHaveBeenCalledWith({ from: "2026-01-01", to: "2026-12-31" }));
+    expect(await screen.findByRole("table", { name: "Leave 2026" })).toHaveTextContent("Citra Lestari");
+    expect(screen.getAllByRole("button", { name: /^Remove leave of/ })).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Add leave" }));
+    const form = await screen.findByRole("dialog", { name: "Add leave" });
+    // Hanya orang yang bekerja di proyek yang bisa dipilih, bukan Tech Lead.
+    expect(within(form).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a person", "Budi Santoso", "Citra Lestari"]);
+    await user.selectOptions(within(form).getByLabelText("Resource"), "6");
+    await user.type(within(form).getByLabelText("From"), "2026-12-21");
+    await user.type(within(form).getByLabelText("To"), "2026-12-22");
+    await user.type(within(form).getByLabelText("Reason (optional)"), "Annual leave");
+    await user.click(within(form).getByRole("button", { name: "Add leave" }));
+    await waitFor(() =>
+      expect(api.createLeave).toHaveBeenCalledWith({ sys_user_id: 6, start_date: "2026-12-21", end_date: "2026-12-22", reason: "Annual leave" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /^Remove leave of Citra Lestari/ }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Remove leave?" })).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(api.deleteLeave).toHaveBeenCalledWith(2));
+  });
+
+  it("pentester mencatat cutinya sendiri tanpa memilih orang, dan hanya bisa menghapus miliknya", async () => {
+    const user = userEvent.setup();
+    await mount("pentester", "/calendar?tab=libur");
+    expect(await screen.findByRole("table", { name: "Leave 2026" })).toBeInTheDocument();
+    // Cuti nomor 1 milik sesi ini (id 2), nomor 2 milik orang lain.
+    expect(screen.getAllByRole("button", { name: /^Remove leave of/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^Remove leave of Me Myself/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add holiday" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add leave" }));
+    const form = await screen.findByRole("dialog", { name: "Add leave" });
+    expect(within(form).queryByLabelText("Resource")).not.toBeInTheDocument();
+    await user.click(within(form).getByRole("button", { name: "Add leave" }));
+    expect(within(form).getByText("Enter the first and last day of the leave")).toBeInTheDocument();
+    await user.type(within(form).getByLabelText("From"), "2026-12-22");
+    await user.type(within(form).getByLabelText("To"), "2026-12-21");
+    await user.click(within(form).getByRole("button", { name: "Add leave" }));
+    expect(within(form).getByText("The last day must be on or after the first day")).toBeInTheDocument();
+    expect(api.createLeave).not.toHaveBeenCalled();
+
+    await user.clear(within(form).getByLabelText("To"));
+    await user.type(within(form).getByLabelText("To"), "2026-12-22");
+    await user.click(within(form).getByRole("button", { name: "Add leave" }));
+    await waitFor(() => expect(api.createLeave).toHaveBeenCalledWith({ start_date: "2026-12-22", end_date: "2026-12-22", reason: "" }));
+  });
+
+  it("tanpa hak membuat cuti tidak ada tombol Add leave", async () => {
+    await mount("tech_lead", "/calendar?tab=libur");
+    await screen.findByRole("table", { name: "Leave 2026" });
+    useSession.setState({ user: withoutRights(useSession.getState().user!, "leaves", "can_create") });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Add leave" })).not.toBeInTheDocument());
   });
 
   it("memuat jadwal bulan berjalan sebagai Gantt harian, tanpa bagian cuti", async () => {
@@ -339,6 +427,6 @@ describe("CalendarPage", () => {
     await mount("project_manager", "/calendar?tab=libur");
     expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add holiday" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Libur kantor" })).not.toBeInTheDocument();
   });
 });

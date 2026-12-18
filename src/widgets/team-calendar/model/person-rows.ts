@@ -62,6 +62,17 @@ export interface CalendarBar {
   lanes: number;
 }
 
+/** Cuti seseorang di rentang tampilan; digambar sebagai blok arsir di bawah batang proyek. */
+export interface CalendarLeaveBar {
+  id: number;
+  /** Tanggal asli cuti (YYYY-MM-DD), tidak terpotong rentang tampilan. */
+  startDate: string;
+  endDate: string;
+  /** Kosong bila yang melihat bukan pemilik cuti dan bukan yang mengelola cuti semua orang. */
+  reason: string;
+  segments: CalendarSegment[];
+}
+
 export interface PersonRow {
   id: string;
   personId: number;
@@ -74,6 +85,7 @@ export interface PersonRow {
   bookedDays: number;
   entries: CalendarEntry[];
   bars: CalendarBar[];
+  leaves: CalendarLeaveBar[];
 }
 
 const MASKED_LABEL = "Another project";
@@ -222,6 +234,26 @@ export function buildPersonRows(
     let bookedDays = 0;
     for (const index of assigned) if (!isOff(dayAt(index))) bookedDays++;
 
+    const leaves: CalendarLeaveBar[] = [];
+    for (const leave of person.leaves ?? []) {
+      const start = parseDateOnly(leave.start_date);
+      const end = parseDateOnly(leave.end_date);
+      if (!start || !end || end < start) continue;
+      const from = Math.max(0, differenceInCalendarDays(start, first));
+      const to = Math.min(total - 1, differenceInCalendarDays(end, first));
+      if (from > to) continue;
+      const days = new Set<number>();
+      for (let index = from; index <= to; index++) days.add(index);
+      const working = toSegments(days, splitDays);
+      leaves.push({
+        id: leave.leave_id,
+        startDate: leave.start_date.slice(0, 10),
+        endDate: leave.end_date.slice(0, 10),
+        reason: leave.reason ?? "",
+        segments: working.length > 0 ? working : toSegments(days, false),
+      });
+    }
+
     return [
       {
         id: `user:${person.sys_user_id}`,
@@ -232,6 +264,7 @@ export function buildPersonRows(
         bookedDays,
         entries,
         bars,
+        leaves,
       },
     ];
   });

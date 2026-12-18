@@ -389,6 +389,30 @@ export type Holiday = z.infer<typeof holidaySchema>;
 export const holidayCreatedSchema = holidaySchema.extend({ conflicts: z.array(scheduleConflictSchema).default([]) });
 export type HolidayCreated = z.infer<typeof holidayCreatedSchema>;
 
+/** Cuti seseorang. `reason` kosong bila yang melihat bukan pemiliknya dan bukan yang mengelola cuti semua orang. */
+export const leaveSchema = z.object({
+  leave_id: z.number(),
+  sys_user_id: z.number(),
+  name: z.string(),
+  start_date: z.string(),
+  end_date: z.string(),
+  workdays: z.number(),
+  reason: z.string().default(""),
+});
+export type Leave = z.infer<typeof leaveSchema>;
+
+export const leaveCreatedSchema = leaveSchema.extend({ conflicts: z.array(scheduleConflictSchema).default([]) });
+export type LeaveCreated = z.infer<typeof leaveCreatedSchema>;
+
+/** Cuti di baris seorang pentester di kalender. */
+export const calendarLeaveSchema = z.object({
+  leave_id: z.number(),
+  start_date: z.string(),
+  end_date: z.string(),
+  reason: z.string().default(""),
+});
+export type CalendarLeave = z.infer<typeof calendarLeaveSchema>;
+
 export const SCHEDULE_WARNINGS = ["other_project", "exceeds_workdays"] as const;
 export type ScheduleWarningCode = (typeof SCHEDULE_WARNINGS)[number];
 
@@ -426,6 +450,8 @@ export const calendarPersonSchema = z.object({
   name: z.string(),
   workdays: z.number(),
   bookings: z.array(calendarBookingSchema),
+  /** Server lama belum mengirim cuti; dianggap kosong. */
+  leaves: z.array(calendarLeaveSchema).optional(),
 });
 export type CalendarPerson = z.infer<typeof calendarPersonSchema>;
 

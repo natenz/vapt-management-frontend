@@ -74,6 +74,16 @@
   height: 100%;
 }
 
+/* Cuti: blok arsir abu-abu; global karena keterangan warnanya di luar kontainer Gantt */
+.vapt-leave-hatch {
+  background-color: var(--color-surface-subtle);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-ink-muted) 45%, transparent) 0 1px,
+    transparent 1px 6px
+  );
+}
+
 /* Batang hanya-baca: kursor penunjuk, tanpa pegangan drag/progress/link */
 .vapt-gantt .wx-bar {
   cursor: pointer;

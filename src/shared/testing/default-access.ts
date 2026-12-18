@@ -38,6 +38,8 @@ const GRANTS: Record<string, [string, string, string, string, string]> = {
   resources: ["", "R", "", "", ""],
   calendar: ["", "R", "R", "R", ""],
   holidays: ["", "RCD", "R", "R", "R"],
+  leaves: ["", "RCD", "RCD", "RCD", "RCD"],
+  leaves_all: ["", "U", "", "", ""],
   catalog: ["", "RCUDA", "R", "RC", "R"],
   users: ["RCUD", "", "", "", ""],
   roles: ["RCUD", "", "", "", ""],

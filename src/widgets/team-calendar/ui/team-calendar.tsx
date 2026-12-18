@@ -39,6 +39,7 @@ import {
   toIsoDate,
   type CalendarEntry,
   type CalendarFilters,
+  type CalendarLeaveBar,
   type PersonRow,
 } from "../model/person-rows";
 
@@ -275,7 +276,7 @@ function PersonCard({ row, rangeLabel, x, y }: { row: PersonRow; rangeLabel: str
           <span className="text-xs font-medium text-ink">{row.name}</span>
           <span className="text-[11px] text-ink-muted">Assignments {rangeLabel}</span>
         </div>
-        {projects.length === 0 ? (
+        {projects.length === 0 && row.leaves.length === 0 ? (
           <p className="text-[11px] text-ink-muted">No assignments in this range.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
@@ -290,6 +291,15 @@ function PersonCard({ row, rangeLabel, x, y }: { row: PersonRow; rangeLabel: str
                       {entryDetail(entry)}
                     </span>
                   ))}
+                </span>
+              </li>
+            ))}
+            {row.leaves.map((leave) => (
+              <li key={`leave:${leave.id}`} className="flex gap-2 border-t border-border pt-1.5">
+                <LeaveSwatch className="mt-0.5" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-xs font-medium text-ink">Leave</span>
+                  <span className="text-[11px] text-ink-muted tabular-nums">{leaveDetail(leave)}</span>
                 </span>
               </li>
             ))}
@@ -322,6 +332,21 @@ const entryDetail = (entry: CalendarEntry) =>
   [entry.asset, `${fmtDate(entry.startDate)} – ${fmtDate(entry.endDate)}`, `${entry.allocatedMandays} MD`]
     .filter(Boolean)
     .join(" · ");
+
+const leaveDetail = (leave: CalendarLeaveBar) =>
+  [leave.startDate === leave.endDate ? fmtDate(leave.startDate) : `${fmtDate(leave.startDate)} – ${fmtDate(leave.endDate)}`, leave.reason]
+    .filter(Boolean)
+    .join(" · ");
+
+function LeaveSwatch({ className }: { className?: string }) {
+  return (
+    <span
+      data-slot="leave-swatch"
+      aria-hidden
+      className={cn("vapt-leave-hatch size-3 shrink-0 rounded-xs border border-dashed border-border-strong", className)}
+    />
+  );
+}
 
 function Swatch({ entry, className }: { entry: Pick<CalendarEntry, "projectId">; className?: string }) {
   return (
@@ -380,6 +405,20 @@ function CalendarBar({ data }: { data: ITask }) {
         </button>
       ) : null}
       <div className={cn("absolute inset-x-0", showNames ? "bottom-0 h-4" : "inset-y-0.5")}>
+        {/* Cuti di bawah batang proyek, memenuhi tinggi baris. */}
+        {row.leaves.flatMap((leave) =>
+          leave.segments.map((segment) => (
+            <span
+              key={`leave:${leave.id}:${segment.startsAt}`}
+              data-slot="leave-segment"
+              data-person={row.id}
+              data-start={segment.startsAt}
+              data-end={segment.endsAt}
+              className="vapt-leave-hatch absolute inset-y-0 cursor-pointer rounded-sm border border-dashed border-border-strong"
+              style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
+            />
+          )),
+        )}
         {row.bars.flatMap((bar) =>
           bar.segments.map((segment) => (
             <span
@@ -419,6 +458,7 @@ function Legend({ rows }: { rows: readonly PersonRow[] }) {
     }
   }
   const named = [...projects].sort((a, b) => a[1].localeCompare(b[1]));
+  const hasLeave = rows.some((row) => row.leaves.length > 0);
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-caption text-ink-muted">
@@ -426,6 +466,12 @@ function Legend({ rows }: { rows: readonly PersonRow[] }) {
         <span className="inline-block size-3 rounded-xs border border-error-border bg-error/12" aria-hidden />
         Holiday / weekend
       </p>
+      {hasLeave ? (
+        <p className="flex items-center gap-1.5">
+          <LeaveSwatch />
+          Leave
+        </p>
+      ) : null}
       {named.length > 0 || hidden ? (
         <ul aria-label="Projects in this range" className="flex min-w-0 flex-wrap gap-x-4 gap-y-1.5">
           {named.map(([id, name]) => (
@@ -453,7 +499,7 @@ function PersonProjects({ row, rangeLabel }: { row: PersonRow; rangeLabel: strin
         <DialogTitle>{row.name}</DialogTitle>
         <DialogDescription>Assignments {rangeLabel}</DialogDescription>
       </DialogHeader>
-      {row.entries.length === 0 ? (
+      {row.entries.length === 0 && row.leaves.length === 0 ? (
         <p className="mt-4 text-body-sm text-ink-muted">No assignments in this range.</p>
       ) : (
         <ul className="mt-4 flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto">
@@ -472,6 +518,15 @@ function PersonProjects({ row, rangeLabel }: { row: PersonRow; rangeLabel: strin
                   <span className="text-title-sm text-ink">{entry.projectName}</span>
                 )}
                 <span className="text-body-sm text-ink-secondary tabular-nums">{entryDetail(entry)}</span>
+              </div>
+            </li>
+          ))}
+          {row.leaves.map((leave) => (
+            <li key={`leave:${leave.id}`} className="flex gap-2.5 py-2.5">
+              <LeaveSwatch className="mt-1.5" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-title-sm text-ink">Leave</span>
+                <span className="text-body-sm text-ink-secondary tabular-nums">{leaveDetail(leave)}</span>
               </div>
             </li>
           ))}

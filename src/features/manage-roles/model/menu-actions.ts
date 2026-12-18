@@ -20,6 +20,8 @@ const MENU_ACTIONS: Record<string, PermissionAction[]> = {
   resources: READ,
   calendar: READ,
   holidays: ["can_read", "can_create", "can_delete"],
+  leaves: ["can_read", "can_create", "can_delete"],
+  leaves_all: ["can_update"],
   catalog: [...CRUD, "can_approve"],
   users: CRUD,
   roles: CRUD,
