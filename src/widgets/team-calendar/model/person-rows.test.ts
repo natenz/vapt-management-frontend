@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarBooking, TeamCalendar } from "@/entities/calendar";
-import { buildPersonRows, type CalendarEntry } from "./person-rows";
+import { buildPersonRows, type CalendarBar } from "./person-rows";
 
 const range = { start: new Date(2026, 11, 1), end: new Date(2026, 11, 31) };
 
@@ -27,7 +27,7 @@ const data: TeamCalendar = {
   ],
 };
 
-const days = (entry: CalendarEntry) => entry.segments.map((s) => `${s.startsAt.slice(8)}-${s.endsAt.slice(8)}`);
+const days = (bar: CalendarBar) => bar.segments.map((s) => `${s.startsAt.slice(8)}-${s.endsAt.slice(8)}`);
 const build = (calendar: TeamCalendar = data, options: Partial<Parameters<typeof buildPersonRows>[2]> = {}) =>
   buildPersonRows(calendar, range, { splitDays: true, ...options });
 const only = (bookings: CalendarBooking[], holidays: TeamCalendar["holidays"] = []) =>
@@ -44,20 +44,34 @@ describe("buildPersonRows", () => {
     expect(build()[2]).toMatchObject({ periods: "", entries: [], projectCount: 0, bookedDays: 0 });
   });
 
-  it("tiap penugasan punya batang sendiri yang memuat proyeknya, supaya bisa diwarnai menurut proyek", () => {
+  it("satu batang per proyek, memuat proyeknya supaya bisa diwarnai menurut proyek", () => {
     const [budi] = build();
-    expect(budi!.entries.map((e) => [e.projectId, e.projectName, days(e)])).toEqual([
+    expect(budi!.bars.map((b) => [b.projectId, b.projectName, days(b)])).toEqual([
       [3, "VAPT HRIS", ["04-04", "07-08", "10-10"]],
       [4, "VAPT Billing", ["08-08", "10-11"]],
     ]);
     expect(budi).not.toHaveProperty("color");
     expect(budi).not.toHaveProperty("segments");
+    // Rincian per asset ada di entries (untuk kartu hover dan daftar), bukan di batang.
+    expect(budi!.entries[0]).not.toHaveProperty("segments");
+  });
+
+  it("beberapa asset satu proyek digabung jadi satu batang, bukan satu batang per asset", () => {
+    const row = only([
+      billing({ mandays_id: 1, asset_name: "Web", start_date: "2026-12-01", end_date: "2026-12-03" }),
+      billing({ mandays_id: 2, asset_name: "API", start_date: "2026-12-02", end_date: "2026-12-04" }),
+      billing({ mandays_id: 3, asset_name: "Mobile", start_date: "2026-12-14", end_date: "2026-12-15" }),
+    ]);
+    expect(row.entries.map((e) => e.asset)).toEqual(["Web", "API", "Mobile"]);
+    expect(row.bars).toHaveLength(1);
+    expect(row.bars[0]).toMatchObject({ projectId: 4, projectName: "VAPT Billing", lane: 0, lanes: 1 });
+    expect(days(row.bars[0]!)).toEqual(["01-04", "14-15"]);
   });
 
   it("batang putus di akhir pekan dan libur, dengan posisi dalam persen rentang tampilan", () => {
     const [budi, citra] = build();
-    expect(days(citra!.entries[0]!)).toEqual(["14-15"]);
-    expect(budi!.entries[0]!.segments[0]).toMatchObject({ left: (3 / 31) * 100, width: (1 / 31) * 100 });
+    expect(days(citra!.bars[0]!)).toEqual(["14-15"]);
+    expect(budi!.bars[0]!.segments[0]).toMatchObject({ left: (3 / 31) * 100, width: (1 / 31) * 100 });
   });
 
   it("meringkas dari tanggal berapa sampai berapa dia bekerja", () => {
@@ -81,7 +95,7 @@ describe("buildPersonRows", () => {
   it("menyebut tanggal asli meski penugasannya melewati rentang tampilan", () => {
     const row = only([billing({ start_date: "2026-11-25", end_date: "2026-12-02" })]);
     expect(row.periods).toBe("25 Nov – 2 Dec");
-    expect(days(row.entries[0]!)).toEqual(["01-02"]);
+    expect(days(row.bars[0]!)).toEqual(["01-02"]);
     expect(only([billing({ start_date: "2026-12-03", end_date: "2026-12-03" })]).periods).toBe("3 Dec");
   });
 
@@ -97,6 +111,19 @@ describe("buildPersonRows", () => {
         endDate: "2026-12-11", allocatedMandays: 4,
       },
     ]);
+  });
+
+  it("proyek PM lain yang disamarkan digabung jadi satu batang tanpa id", () => {
+    const hidden = { masked: true, project_id: 0, project_name: "", project_code: "", asset_name: "" };
+    const row = only([
+      booking({ ...hidden, mandays_id: 8, start_date: "2026-12-01", end_date: "2026-12-02" }),
+      booking({ ...hidden, mandays_id: 9, start_date: "2026-12-14", end_date: "2026-12-14" }),
+    ]);
+    expect(row.entries).toHaveLength(2);
+    expect(row.bars).toHaveLength(1);
+    expect(row.bars[0]).toMatchObject({ projectName: "Another project" });
+    expect(row.bars[0]).not.toHaveProperty("projectId");
+    expect(days(row.bars[0]!)).toEqual(["01-02", "14-14"]);
   });
 
   it("menyamarkan proyek PM lain, tanpa id proyek", () => {
@@ -115,18 +142,18 @@ describe("buildPersonRows", () => {
     const row = only([
       billing({ start_date: "2026-12-14", end_date: "2026-12-15", warnings: ["other_project", "exceeds_workdays"] }),
     ]);
-    expect(days(row.entries[0]!)).toEqual(["14-15"]);
+    expect(days(row.bars[0]!)).toEqual(["14-15"]);
     expect(row.entries[0]).not.toHaveProperty("warning");
-    expect(row.entries[0]!.segments[0]).not.toHaveProperty("conflict");
+    expect(row.bars[0]!.segments[0]).not.toHaveProperty("conflict");
   });
 
   it("pada skala minggu dan bulan batang tidak diputus di hari nonkerja", () => {
-    expect(days(build(data, { splitDays: false })[0]!.entries[0]!)).toEqual(["04-10"]);
+    expect(days(build(data, { splitDays: false })[0]!.bars[0]!)).toEqual(["04-10"]);
   });
 
   it("penugasan di luar rentang diabaikan, yang seluruhnya di hari nonkerja tetap digambar", () => {
     expect(only([billing({ start_date: "2027-01-04", end_date: "2027-01-08" })])).toMatchObject({ entries: [], periods: "" });
-    expect(days(only([billing({ start_date: "2026-12-05", end_date: "2026-12-06" })]).entries[0]!)).toEqual(["05-06"]);
+    expect(days(only([billing({ start_date: "2026-12-05", end_date: "2026-12-06" })]).bars[0]!)).toEqual(["05-06"]);
   });
 
   it("kosong bila data belum ada", () => {
@@ -135,28 +162,46 @@ describe("buildPersonRows", () => {
 });
 
 describe("jalur batang", () => {
-  it("penugasan yang tanggalnya bertumpang tindih dibagi dua jalur, yang tidak bertumpang satu jalur", () => {
+  it("proyek yang harinya bertumpang tindih dibagi dua jalur, yang tidak bertumpang satu jalur", () => {
     const [budi, citra] = build();
-    expect(budi!.entries.map((e) => [e.projectName, e.lane, e.lanes])).toEqual([
+    expect(budi!.bars.map((b) => [b.projectName, b.lane, b.lanes])).toEqual([
       ["VAPT HRIS", 0, 2],
       ["VAPT Billing", 1, 2],
     ]);
-    expect(citra!.entries.map((e) => [e.lane, e.lanes])).toEqual([[0, 1]]);
+    expect(citra!.bars.map((b) => [b.lane, b.lanes])).toEqual([[0, 1]]);
 
     const apart = only([
-      billing({ mandays_id: 1, start_date: "2026-12-01", end_date: "2026-12-02" }),
+      booking({ mandays_id: 1, start_date: "2026-12-01", end_date: "2026-12-02" }),
       billing({ mandays_id: 2, start_date: "2026-12-03", end_date: "2026-12-04" }),
     ]);
-    expect(apart.entries.map((e) => [e.lane, e.lanes])).toEqual([[0, 1], [0, 1]]);
+    expect(apart.bars.map((b) => [b.lane, b.lanes])).toEqual([[0, 1], [0, 1]]);
   });
 
-  it("jalur dipakai ulang sesudah penugasan di jalur itu selesai", () => {
+  it("asset satu proyek yang bertumpang tindih tidak membuat jalur baru", () => {
     const row = only([
       billing({ mandays_id: 1, start_date: "2026-12-01", end_date: "2026-12-10" }),
       billing({ mandays_id: 2, start_date: "2026-12-02", end_date: "2026-12-03" }),
-      billing({ mandays_id: 3, start_date: "2026-12-04", end_date: "2026-12-05" }),
+      billing({ mandays_id: 3, start_date: "2026-12-02", end_date: "2026-12-04" }),
     ]);
-    expect(row.entries.map((e) => [e.mandaysId, e.lane, e.lanes])).toEqual([[1, 0, 2], [2, 1, 2], [3, 1, 2]]);
+    expect(row.bars.map((b) => [b.lane, b.lanes])).toEqual([[0, 1]]);
+  });
+
+  it("jalur dipakai ulang sesudah proyek di jalur itu selesai", () => {
+    const row = only([
+      booking({ mandays_id: 1, start_date: "2026-12-01", end_date: "2026-12-10" }),
+      billing({ mandays_id: 2, start_date: "2026-12-02", end_date: "2026-12-03" }),
+      booking({ mandays_id: 3, project_id: 5, project_name: "VAPT Mobile", start_date: "2026-12-04", end_date: "2026-12-05" }),
+    ]);
+    expect(row.bars.map((b) => [b.projectId, b.lane, b.lanes])).toEqual([[3, 0, 2], [4, 1, 2], [5, 1, 2]]);
+  });
+
+  it("proyek yang hanya bertemu di akhir pekan tidak berebut jalur karena batangnya tidak saling menimpa", () => {
+    // HRIS 4–6 Des dan Billing 6–8 Des bertemu hanya hari Minggu (6), yang tidak digambar.
+    const row = only([
+      booking({ mandays_id: 1, start_date: "2026-12-04", end_date: "2026-12-06" }),
+      billing({ mandays_id: 2, start_date: "2026-12-06", end_date: "2026-12-08" }),
+    ]);
+    expect(row.bars.map((b) => [days(b), b.lane, b.lanes])).toEqual([[["04-04"], 0, 1], [["07-08"], 0, 1]]);
   });
 });
 
@@ -207,7 +252,7 @@ describe("filter", () => {
     const hrisOnly = build(data, { filters: { personIds: [], projectIds: [3] } });
     expect(hrisOnly.map((r) => r.id)).toEqual(["user:5"]);
     expect(hrisOnly[0]!.entries.map((e) => e.projectName)).toEqual(["VAPT HRIS"]);
-    expect(days(hrisOnly[0]!.entries[0]!)).toEqual(["04-04", "07-08", "10-10"]);
+    expect(days(hrisOnly[0]!.bars[0]!)).toEqual(["04-04", "07-08", "10-10"]);
 
     const both = build(data, { filters: { personIds: [], projectIds: [3, 4] } });
     expect(both.map((r) => r.id)).toEqual(["user:5", "user:6"]);
@@ -222,7 +267,7 @@ describe("filter", () => {
   it("filter proyek mengubah jumlah proyek, hari terisi, dan jalur", () => {
     const [budi] = build(data, { filters: { personIds: [], projectIds: [3] } });
     expect(budi).toMatchObject({ projectCount: 1, bookedDays: 4 });
-    expect(budi!.entries.map((e) => [e.lane, e.lanes])).toEqual([[0, 1]]);
+    expect(budi!.bars.map((b) => [b.lane, b.lanes])).toEqual([[0, 1]]);
   });
 
   it("proyek PM lain yang disamarkan tidak cocok dengan filter proyek mana pun", () => {

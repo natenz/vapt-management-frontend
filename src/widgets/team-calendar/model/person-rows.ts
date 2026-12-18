@@ -1,7 +1,7 @@
 /**
- * Baris Gantt kalender tim: satu baris per pentester. Tiap penugasan punya batangnya sendiri supaya
- * bisa diwarnai menurut proyeknya; hari kerja orang itu terbaca dari batang-batang tersebut, dan
- * daftar proyeknya tampil saat orangnya di-hover atau diklik.
+ * Baris Gantt kalender tim: satu baris per pentester dengan satu batang per proyek (asset-asset satu
+ * proyek digabung), diwarnai menurut proyeknya. Dua proyek yang berjalan bersamaan dibagi tinggi
+ * barisnya. Rincian proyek dan asset ada di `entries`, yang tampil saat orangnya di-hover atau diklik.
  */
 import {
   addDays,
@@ -37,6 +37,7 @@ export interface CalendarSegment {
   width: number;
 }
 
+/** Satu penugasan (satu asset di satu proyek), untuk kartu hover dan daftar lengkap. */
 export interface CalendarEntry {
   mandaysId: number;
   /** Kosong untuk proyek PM lain (disamarkan BE). */
@@ -47,9 +48,16 @@ export interface CalendarEntry {
   startDate: string;
   endDate: string;
   allocatedMandays: number;
-  /** Potongan batang penugasan ini; putus di hari nonkerja pada skala harian. */
+}
+
+/** Satu batang di baris orang: semua penugasan satu proyek digabung. */
+export interface CalendarBar {
+  /** Kosong untuk proyek PM lain: semua penugasan yang disamarkan digabung jadi satu batang abu-abu. */
+  projectId?: number;
+  projectName: string;
+  /** Potongan batang; putus di hari nonkerja pada skala harian. */
   segments: CalendarSegment[];
-  /** Jalur batang: penugasan yang tanggalnya bertumpang tindih dibagi tinggi barisnya. */
+  /** Jalur batang: proyek yang berjalan bersamaan dibagi tinggi barisnya. */
   lane: number;
   lanes: number;
 }
@@ -65,6 +73,7 @@ export interface PersonRow {
   /** Hari kerja yang terisi di rentang tampilan (tanpa akhir pekan dan libur, tidak dobel). */
   bookedDays: number;
   entries: CalendarEntry[];
+  bars: CalendarBar[];
 }
 
 const MASKED_LABEL = "Another project";
@@ -99,18 +108,6 @@ function workPeriods(booked: readonly Booked[], isOff: (day: Date) => boolean): 
     else if (end > last.end) last.end = end;
   }
   return merged.map((p) => periodLabel(p.start, p.end)).join(", ");
-}
-
-/** Membagi jalur: tiap penugasan masuk jalur pertama yang sudah selesai sebelum penugasan itu mulai. */
-function assignLanes(entries: readonly Pick<CalendarEntry, "startDate" | "endDate">[]): { lane: number; lanes: number }[] {
-  const laneEnds: string[] = [];
-  const lanes = entries.map((entry) => {
-    let lane = laneEnds.findIndex((end) => end < entry.startDate);
-    if (lane < 0) lane = laneEnds.length;
-    laneEnds[lane] = entry.endDate;
-    return lane;
-  });
-  return lanes.map((lane) => ({ lane, lanes: laneEnds.length }));
 }
 
 export function buildPersonRows(
@@ -153,8 +150,10 @@ export function buildPersonRows(
   const rows = (data?.people ?? []).flatMap<PersonRow>((person) => {
     if (people.size > 0 && !people.has(person.sys_user_id)) return [];
     const shown: Booked[] = [];
-    const drawn: Omit<CalendarEntry, "lane" | "lanes">[] = [];
+    const entries: CalendarEntry[] = [];
     const assigned = new Set<number>();
+    /** Hari tiap proyek; semua proyek PM lain yang disamarkan masuk satu kelompok. */
+    const groups = new Map<string, { projectId?: number; projectName: string; days: Set<number> }>();
     const projectKeys = new Set<string>();
 
     for (const booking of person.bookings) {
@@ -167,30 +166,59 @@ export function buildPersonRows(
       const to = Math.min(total - 1, differenceInCalendarDays(end, first));
       if (from > to) continue;
 
-      const own = new Set<number>();
-      for (let index = from; index <= to; index++) {
-        own.add(index);
-        assigned.add(index);
-      }
-      shown.push({ start, end });
-      projectKeys.add(booking.masked ? `masked:${booking.mandays_id}` : `project:${booking.project_id}`);
-      const working = toSegments(own, splitDays);
-      drawn.push({
-        mandaysId: booking.mandays_id,
+      const key = booking.masked ? "hidden" : `project:${booking.project_id}`;
+      const group = groups.get(key) ?? {
         ...(booking.masked ? {} : { projectId: booking.project_id }),
         projectName: booking.masked ? MASKED_LABEL : booking.project_name,
+        days: new Set<number>(),
+      };
+      for (let index = from; index <= to; index++) {
+        group.days.add(index);
+        assigned.add(index);
+      }
+      groups.set(key, group);
+      shown.push({ start, end });
+      projectKeys.add(booking.masked ? `masked:${booking.mandays_id}` : key);
+      entries.push({
+        mandaysId: booking.mandays_id,
+        ...(booking.masked ? {} : { projectId: booking.project_id }),
+        projectName: group.projectName,
         asset: booking.asset_name,
         startDate: booking.start_date.slice(0, 10),
         endDate: booking.end_date.slice(0, 10),
         allocatedMandays: booking.allocated_mandays,
-        // Penugasan yang seluruhnya jatuh di hari nonkerja tetap digambar.
-        segments: working.length > 0 ? working : toSegments(own, false),
       });
     }
-    if (projects.size > 0 && drawn.length === 0) return [];
+    if (projects.size > 0 && entries.length === 0) return [];
 
-    drawn.sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
-    const lanes = assignLanes(drawn);
+    entries.sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
+
+    // Satu batang per proyek, urut dari yang mulai paling awal; jalur dibagi bila harinya bertumpang
+    // tindih. Yang dibandingkan hari yang benar-benar digambar, jadi pertemuan di akhir pekan tidak dihitung.
+    const laneDays: Set<number>[] = [];
+    const bars = [...groups.values()]
+      .map((group) => {
+        // Penugasan yang seluruhnya jatuh di hari nonkerja tetap digambar.
+        const working = toSegments(group.days, splitDays);
+        const segments = working.length > 0 ? working : toSegments(group.days, false);
+        const drawn = [...group.days].filter((i) => !splitDays || !isOff(dayAt(i)));
+        return { group, segments, drawn: drawn.length > 0 ? drawn : [...group.days], first: Math.min(...group.days) };
+      })
+      .sort((a, b) => a.first - b.first || a.group.projectName.localeCompare(b.group.projectName))
+      .map<CalendarBar>(({ group, segments, drawn }) => {
+        let lane = laneDays.findIndex((used) => !drawn.some((i) => used.has(i)));
+        if (lane < 0) lane = laneDays.push(new Set()) - 1;
+        for (const i of drawn) laneDays[lane]!.add(i);
+        return {
+          ...(group.projectId === undefined ? {} : { projectId: group.projectId }),
+          projectName: group.projectName,
+          segments,
+          lane,
+          lanes: 0,
+        };
+      })
+      .map((bar) => ({ ...bar, lanes: laneDays.length }));
+
     let bookedDays = 0;
     for (const index of assigned) if (!isOff(dayAt(index))) bookedDays++;
 
@@ -202,7 +230,8 @@ export function buildPersonRows(
         periods: workPeriods(shown, isOff),
         projectCount: projectKeys.size,
         bookedDays,
-        entries: drawn.map((entry, i) => ({ ...entry, ...lanes[i]! })),
+        entries,
+        bars,
       },
     ];
   });

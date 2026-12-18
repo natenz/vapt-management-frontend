@@ -48,8 +48,8 @@ const SCALE_HEIGHT = 32;
 const DAY_CELL_WIDTH = 28;
 /** Ruang untuk scrollbar horizontal dan garis tepi agar baris terakhir tidak tertutup. */
 const CHART_PADDING = 28;
-/** Kartu hover tidak bisa di-scroll, jadi daftarnya dipotong dan sisanya ada di daftar lengkap (klik). */
-const CARD_MAX_ENTRIES = 6;
+/** Kartu hover tidak bisa di-scroll, jadi daftar proyeknya dipotong dan sisanya ada di daftar lengkap (klik). */
+const CARD_MAX_PROJECTS = 6;
 
 const colorOf = (entry: Pick<CalendarEntry, "projectId">) =>
   (entry.projectId ? projectColor(entry.projectId) : HIDDEN_PROJECT_COLOR).solid;
@@ -222,7 +222,7 @@ export function TeamCalendar({ data, isLoading, schedule, onScheduleChange, filt
       {holidays.length > 0 ? (
         <ul aria-label="Holidays in this range" className="flex flex-wrap gap-2 text-caption text-ink-muted">
           {holidays.map((h) => (
-            <li key={h.holiday_id} className="rounded-xs bg-info-bg px-2 py-0.5">
+            <li key={h.holiday_id} className="rounded-xs bg-error/12 px-2 py-0.5">
               {fmtDate(h.date)} · {h.name}
             </li>
           ))}
@@ -265,8 +265,9 @@ function PersonHover({
 }
 
 function PersonCard({ row, rangeLabel, x, y }: { row: PersonRow; rangeLabel: string; x: number; y: number }) {
-  const shown = row.entries.slice(0, CARD_MAX_ENTRIES);
-  const more = row.entries.length - shown.length;
+  const projects = groupByProject(row.entries);
+  const shown = projects.slice(0, CARD_MAX_PROJECTS);
+  const more = projects.length - shown.length;
   return (
     <GanttTooltip x={x} y={y} data-slot="person-hover-card">
       <div className="flex flex-col gap-1.5">
@@ -274,16 +275,21 @@ function PersonCard({ row, rangeLabel, x, y }: { row: PersonRow; rangeLabel: str
           <span className="text-xs font-medium text-ink">{row.name}</span>
           <span className="text-[11px] text-ink-muted">Assignments {rangeLabel}</span>
         </div>
-        {row.entries.length === 0 ? (
+        {projects.length === 0 ? (
           <p className="text-[11px] text-ink-muted">No assignments in this range.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
-            {shown.map((entry) => (
-              <li key={entry.mandaysId} className="flex gap-2 border-t border-border pt-1.5">
-                <Swatch entry={entry} className="mt-0.5" />
+            {shown.map((project) => (
+              <li key={project.key} className="flex gap-2 border-t border-border pt-1.5">
+                <Swatch entry={project} className="mt-0.5" />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-xs font-medium text-ink">{entry.projectName}</span>
-                  <span className="text-[11px] text-ink-muted tabular-nums">{entryDetail(entry)}</span>
+                  <span className="truncate text-xs font-medium text-ink">{project.projectName}</span>
+                  {/* Satu baris per asset yang dikerjakan di proyek itu. */}
+                  {project.entries.map((entry) => (
+                    <span key={entry.mandaysId} className="text-[11px] text-ink-muted tabular-nums">
+                      {entryDetail(entry)}
+                    </span>
+                  ))}
                 </span>
               </li>
             ))}
@@ -293,6 +299,23 @@ function PersonCard({ row, rangeLabel, x, y }: { row: PersonRow; rangeLabel: str
       </div>
     </GanttTooltip>
   );
+}
+
+/** Penugasan dikelompokkan per proyek, urutannya mengikuti penugasan yang paling awal. */
+function groupByProject(entries: readonly CalendarEntry[]) {
+  const groups = new Map<string, { key: string; projectId?: number; projectName: string; entries: CalendarEntry[] }>();
+  for (const entry of entries) {
+    const key = String(entry.projectId ?? "hidden");
+    const group = groups.get(key) ?? {
+      key,
+      ...(entry.projectId === undefined ? {} : { projectId: entry.projectId }),
+      projectName: entry.projectName,
+      entries: [],
+    };
+    group.entries.push(entry);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 const entryDetail = (entry: CalendarEntry) =>
@@ -357,23 +380,23 @@ function CalendarBar({ data }: { data: ITask }) {
         </button>
       ) : null}
       <div className={cn("absolute inset-x-0", showNames ? "bottom-0 h-4" : "inset-y-0.5")}>
-        {row.entries.flatMap((entry) =>
-          entry.segments.map((segment) => (
+        {row.bars.flatMap((bar) =>
+          bar.segments.map((segment) => (
             <span
-              key={`${entry.mandaysId}:${segment.startsAt}`}
+              key={`${bar.projectId ?? "hidden"}:${segment.startsAt}`}
               data-slot="calendar-segment"
               data-person={row.id}
-              data-project={entry.projectId ?? "hidden"}
+              data-project={bar.projectId ?? "hidden"}
               data-start={segment.startsAt}
               data-end={segment.endsAt}
-              data-lane={entry.lane}
-              data-lanes={entry.lanes}
-              className={cn("absolute cursor-pointer rounded-sm", colorOf(entry), entry.lanes > 1 && "my-px")}
+              data-lane={bar.lane}
+              data-lanes={bar.lanes}
+              className={cn("absolute cursor-pointer rounded-sm", colorOf(bar), bar.lanes > 1 && "my-px")}
               style={{
                 left: `${segment.left}%`,
                 width: `${segment.width}%`,
-                top: `${(entry.lane / entry.lanes) * 100}%`,
-                height: `${100 / entry.lanes}%`,
+                top: `${(bar.lane / bar.lanes) * 100}%`,
+                height: `${100 / bar.lanes}%`,
               }}
             />
           )),
@@ -400,7 +423,7 @@ function Legend({ rows }: { rows: readonly PersonRow[] }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 text-caption text-ink-muted">
       <p className="flex items-center gap-1.5">
-        <span className="inline-block size-3 rounded-xs border border-border bg-info-bg" aria-hidden />
+        <span className="inline-block size-3 rounded-xs border border-error-border bg-error/12" aria-hidden />
         Holiday / weekend
       </p>
       {named.length > 0 || hidden ? (

@@ -224,6 +224,26 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     expect(screen.getByRole("tooltip")).toHaveTextContent("No assignments in this range.");
   });
 
+  it("beberapa asset satu proyek jadi satu batang, dan kartu hover menulis proyeknya sekali dengan asset-assetnya", () => {
+    const eka = {
+      sys_user_id: 12, name: "Eka", workdays: 22,
+      bookings: [
+        booking({ mandays_id: 20, asset_name: "Web", start_date: "2026-12-14", end_date: "2026-12-16" }),
+        booking({ mandays_id: 21, asset_name: "API", start_date: "2026-12-15", end_date: "2026-12-17", allocated_mandays: 3 }),
+      ],
+    };
+    mount({ ...data, people: [eka] });
+    // Satu batang gabungan 14–17 Des, satu jalur, bukan satu garis per asset.
+    expect(segments("user:12").map((s) => [s.dataset.start, s.dataset.end, s.dataset.lanes])).toEqual([["2026-12-14", "2026-12-17", "1"]]);
+
+    fireEvent.pointerMove(nameButton("user:12"), { clientX: 100, clientY: 100 });
+    const card = screen.getByRole("tooltip");
+    expect(within(card).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(card).getAllByText("VAPT HRIS")).toHaveLength(1);
+    expect(card).toHaveTextContent("Web · 14 Dec 2026 – 16 Dec 2026 · 4 MD");
+    expect(card).toHaveTextContent("API · 15 Dec 2026 – 17 Dec 2026 · 3 MD");
+  });
+
   it("kartu hover memotong daftar yang panjang dan menunjuk ke daftar lengkap", () => {
     const many = Array.from({ length: 8 }, (_, i) =>
       booking({ mandays_id: 20 + i, project_id: 30 + i, project_name: `Project ${i + 1}` }),

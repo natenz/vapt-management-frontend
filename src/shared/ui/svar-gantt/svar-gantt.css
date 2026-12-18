@@ -60,9 +60,18 @@
   color: var(--color-brand);
 }
 
-/* Akhir pekan pada skala harian (sama dengan Gantt lama: info-bg) */
+/*
+ * Akhir pekan dan hari libur pada skala harian: kolom merah muda dari header sampai dasar chart.
+ * SVAR hanya memberi sel di lapisan libur lebar dan posisi kiri; tanpa aturan di bawah tinggi selnya
+ * nol dan hanya header yang terarsir.
+ */
 .vapt-gantt .vapt-gantt-weekend {
-  background-color: var(--color-info-bg);
+  background-color: color-mix(in oklab, var(--color-error) 12%, transparent);
+}
+.vapt-gantt .wx-gantt-holidays > .vapt-gantt-weekend {
+  position: absolute;
+  top: 0;
+  height: 100%;
 }
 
 /* Batang hanya-baca: kursor penunjuk, tanpa pegangan drag/progress/link */
