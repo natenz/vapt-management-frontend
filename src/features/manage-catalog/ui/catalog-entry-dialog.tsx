@@ -6,6 +6,9 @@ import { useForm } from "react-hook-form";
 import {
   CvePicker,
   CwePicker,
+  FillFromCveButton,
+  applyFill,
+  type SourceTexts,
   catalogCves,
   listCves,
   listCwes,
@@ -77,6 +80,8 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const [cweFrom, setCweFrom] = useState<{ cve: string; cwe: string } | null>(null);
   /** Vector terakhir yang diisikan dari NVD, supaya tidak dianggap ketikan sendiri. */
   const filledVector = useRef("");
+  /** Teks yang diisikan dari CVE atau CWE, supaya bisa diganti tanpa menimpa ketikan. */
+  const autoText = useRef(new Map<string, string>());
   const access = useAccess();
   // Pustaka CWE yang sudah disinkronkan menggantikan ketik bebas dengan pilihan.
   const library = useQuery({ queryKey: ["cwes"], queryFn: listCwes, enabled: open, retry: false, staleTime: 5 * 60_000 });
@@ -174,6 +179,10 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
     if (source || next.length > 0) scoreFrom(next[0] ?? "", false);
   };
 
+  const fillFields = (texts: Partial<Record<"title" | "description" | "impact" | "remediation_recommendation" | "references", string>>) =>
+    applyFill(texts, (field) => getValues(field) ?? "", (field, text) => setValue(field, text, change), autoText.current);
+  const fillFromCve = ({ recommendation, ...texts }: SourceTexts) => fillFields({ ...texts, remediation_recommendation: recommendation });
+
   const runCweLookup = () => {
     const id = normalizeCweId(getValues("cwe") ?? "");
     if (!id) {
@@ -186,17 +195,8 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
       onSuccess: (res) => {
         const now = getValues();
         if (normalizeCweId(now.cwe ?? "") !== res.cwe) return;
-        // Tulisan sendiri tidak ditimpa: hanya kolom yang masih kosong.
-        const texts = [
-          ["title", res.title],
-          ["description", res.description],
-          ["impact", res.impact],
-          ["remediation_recommendation", res.recommendation],
-          ["references", res.references],
-        ] as const;
-        for (const [field, text] of texts) {
-          if (text && !now[field]?.trim()) setValue(field, text, change);
-        }
+        // Tulisan sendiri tidak ditimpa: hanya kolom kosong atau isian otomatis sebelumnya.
+        fillFields({ title: res.title, description: res.description, impact: res.impact, remediation_recommendation: res.recommendation, references: res.references });
       },
     });
   };
@@ -225,6 +225,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
         setWanted(null);
         setCweFrom(null);
         filledVector.current = "";
+        autoText.current.clear();
         lookup.reset();
         cweLookup.reset();
       }
@@ -264,51 +265,27 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
               </div>
               <p className="text-caption text-ink-muted">Leave empty if it applies to all types.</p>
             </fieldset>
-            <Field label="CWE ID (optional)" helper="Fill from CWE copies the weakness text into the fields that are still empty." error={errors.cwe?.message}>
+            <Field label="CWE ID (optional)" error={errors.cwe?.message}>
               {(f) => hasLibrary ? (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                  <div className="min-w-0 sm:flex-1">
-                    <CwePicker {...f} value={cwe} onChange={(value) => { clearErrors("cwe"); setValue("cwe", value, change); }} />
-                  </div>
-                  {cweEnabled && cwe ? (
-                    <Button type="button" variant="outline" leadingIcon={<Download />} loading={cweLookup.isPending} onClick={runCweLookup}>
-                      Fill from CWE
-                    </Button>
-                  ) : null}
-                </div>
+                <CwePicker {...f} value={cwe} onChange={(value) => { clearErrors("cwe"); setValue("cwe", value, change); }} />
               ) : (
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    {...f}
-                    {...register("cwe", { onChange: () => clearErrors("cwe") })}
-                    className="min-w-0 font-mono sm:flex-1"
-                    spellCheck={false}
-                    autoComplete="off"
-                    placeholder="CWE-89"
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" || !cweEnabled) return;
-                      e.preventDefault();
-                      runCweLookup();
-                    }}
-                  />
-                  {cweEnabled ? (
-                    <Button type="button" variant="outline" leadingIcon={<Download />} loading={cweLookup.isPending} onClick={runCweLookup}>
-                      Fill from CWE
-                    </Button>
-                  ) : null}
-                </div>
+                <Input
+                  {...f}
+                  {...register("cwe", { onChange: () => clearErrors("cwe") })}
+                  className="min-w-0 font-mono"
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder="CWE-89"
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || !cweEnabled) return;
+                    e.preventDefault();
+                    runCweLookup();
+                  }}
+                />
               )}
             </Field>
             {cweFrom && cwe === cweFrom.cwe ? (
               <p role="status" className="text-caption text-ink-secondary">{`Filled from ${cweFrom.cve} because it was empty.`}</p>
-            ) : null}
-            {cweError ? <Alert tone="error" compact title={cweError} /> : null}
-            {filled ? (
-              <p role="status" className="text-caption text-ink-secondary">
-                {filled.stale
-                  ? `CWE cannot be reached. Filled from the copy of ${fmtDate(filled.fetched_at)}.`
-                  : `Filled from ${filled.cwe}. Fields you had already written were kept.`}
-              </p>
             ) : null}
             <Field label="CVE (optional)" helper="Leave empty for general findings without a CVE." error={errors.cve_id?.message}>
               {(f) => (
@@ -388,6 +365,25 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                 </div>
               )}
             </Field>
+            <div className="flex flex-col gap-1.5 empty:hidden">
+              <div className="flex flex-wrap items-start gap-2 empty:hidden">
+                <FillFromCveButton cveIds={relatedCves} onFill={fillFromCve} />
+                {cweEnabled && (hasLibrary ? cwe : true) ? (
+                  <Button type="button" variant="outline" leadingIcon={<Download />} loading={cweLookup.isPending} onClick={runCweLookup}>
+                    Fill from CWE
+                  </Button>
+                ) : null}
+              </div>
+              {relatedCves.length > 0 || cwe ? <p className="text-caption text-ink-muted">Fills the text fields below. What you typed stays.</p> : null}
+              {cweError ? <Alert tone="error" compact title={cweError} /> : null}
+              {filled ? (
+                <p role="status" className="text-caption text-ink-secondary">
+                  {filled.stale
+                    ? `CWE cannot be reached. Filled from the copy of ${fmtDate(filled.fetched_at)}.`
+                    : `Filled from ${filled.cwe}. Fields you had already written were kept.`}
+                </p>
+              ) : null}
+            </div>
             <Field label="Description">{(f) => <Textarea {...f} {...register("description")} />}</Field>
             <Field label="Impact" error={errors.impact?.message}>{(f) => <Textarea {...f} {...register("impact")} />}</Field>
             <Field label="Remediation recommendation">{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>

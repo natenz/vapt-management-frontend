@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { catalogAppliesTo, CatalogTitleInput, CvePicker, CwePicker, listCatalog, type CatalogVulna } from "@/entities/catalog";
+import { applyFill, catalogAppliesTo, CatalogTitleInput, CvePicker, CwePicker, FillFromCveButton, FillFromCweButton, listCatalog, type CatalogVulna, type SourceTexts } from "@/entities/catalog";
 import {
   ApplicationFindingFields,
   applicationFindingInput,
@@ -114,6 +114,8 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
   const [cveIds, setCveIds] = useState(initialCves);
   // Saran OWASP terakhir: hanya pilihan kosong atau saran sebelumnya yang boleh ditimpa.
   const suggested = useRef("");
+  /** Teks yang diisikan otomatis (CVE, CWE); teks tersimpan dan ketikan tidak pernah ditimpa. */
+  const autoText = useRef(new Map<string, string>());
   const linkedId = watch("catalog_vulna_id");
   const linked = approvedCatalog.find((c) => String(c.vulna_id) === linkedId);
   // Entri terpasang bisa belum dimuat atau di luar daftar (tipe lain, belum di-ACC): tetap ditampilkan.
@@ -222,6 +224,20 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
       )}
     </Field>
   ) : null;
+  // Isi teks dari sumber yang dipilih: kosong atau isian otomatis saja yang diganti.
+  const fillTexts = (texts: SourceTexts) =>
+    applyFill(texts, (field) => getValues(field) ?? "", (field, text) => setValue(field, text, { shouldDirty: true, shouldValidate: isSubmitted }), autoText.current);
+  const sourceButtons = (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-start gap-2">
+        <FillFromCveButton cveIds={cveIds} onFill={fillTexts} />
+        <FillFromCweButton cwe={watch("cwe") ?? ""} onFill={fillTexts} />
+      </div>
+      {cveIds.length > 0 || watch("cwe") ? (
+        <p className="text-caption text-ink-muted">Fills the description, impact, recommendation, and references. What you typed stays.</p>
+      ) : null}
+    </div>
+  );
   return (
     <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="flex w-full flex-col gap-3">
       {save.error ? <Alert tone="error" title="Could not save changes" compact>{save.error.message}</Alert> : null}
@@ -262,7 +278,7 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
           {allowedFindingStatuses(f, projectStatus, access).map((s) => <option key={s} value={s}>{findingStatusLabel(s)}</option>)}
         </select>}</Field>
         {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(access, projectStatus)} />}</Field> : null}
-        {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={cveField} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={cveField} />}
+        {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} />}
       </> : <>
         <Field label="Endpoint">{(x) => <Input {...x} {...register("endpoint")} />}</Field>
         {cveField}

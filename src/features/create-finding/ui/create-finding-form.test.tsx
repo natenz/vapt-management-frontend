@@ -167,3 +167,23 @@ it("hanya menawarkan CVE yang berlaku untuk tipe asset, dan melepas pilihan yang
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
   expect(screen.queryByRole("button", { name: "Remove CVE-2021-44228" })).not.toBeInTheDocument();
 });
+
+it("Fill from CWE mengisi kolom teks dari pustaka, tanpa menimpa yang diketik sendiri", async () => {
+  Element.prototype.scrollIntoView ??= () => {};
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+  const detail = { cwe_id: 502, name: "Deserialization", abstraction: "Base", mapping: "allowed", cve_count: 0, catalog_count: 0, description: "Untrusted data is deserialized.", impact: "Code runs.", recommendation: "Do not deserialize untrusted data.", cves: [], catalog: [] };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ success: true, message: "ok", data: detail }), { status: 200, headers: { "Content-Type": "application/json" } })));
+  renderForm("web", undefined, [], { cves: [{ id: 1, cve_id: "CVE-2023-46604", severity: "Critical", cvss_score: 10, cwes: [502] }], cwes: [] });
+  expect(screen.queryByRole("button", { name: /^Fill from/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("CVE"));
+  fireEvent.click(await screen.findByRole("option", { name: /CVE-2023-46604/ }));
+  expect(screen.getByRole("button", { name: "Fill from CVE" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Ketikan saya." } });
+  fireEvent.click(screen.getByRole("button", { name: "Fill from CWE" }));
+  await waitFor(() => expect(screen.getByLabelText("Description")).toHaveValue("Untrusted data is deserialized."));
+  expect(screen.getByLabelText("Recommendation")).toHaveValue("Do not deserialize untrusted data.");
+  expect(screen.getByLabelText("References")).toHaveValue("https://cwe.mitre.org/data/definitions/502.html");
+  expect(screen.getByLabelText("Impact")).toHaveValue("Ketikan saya.");
+  vi.unstubAllGlobals();
+});
+

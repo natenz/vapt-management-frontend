@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker, CatalogTitleInput, type CatalogVulna, type Cve } from "@/entities/catalog";
+import { CATALOG_TYPE_LABEL, applyFill, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker, CatalogTitleInput, FillFromCveButton, FillFromCweButton, type CatalogVulna, type Cve, type SourceTexts } from "@/entities/catalog";
 import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
@@ -69,6 +69,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const [cveIds, setCveIds] = useState<string[]>([]);
   // Saran OWASP terakhir: hanya pilihan kosong atau saran sebelumnya yang boleh ditimpa.
   const suggested = useRef("");
+  /** Teks yang diisikan otomatis (katalog, CVE, CWE), supaya bisa diganti tanpa menimpa ketikan. */
+  const autoText = useRef(new Map<string, string>());
   const [savedFinding, setSavedFinding] = useState<Finding | null>(null);
   const sessionUser = useSession((s) => s.user);
   const access = useAccess();
@@ -123,7 +125,10 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
         ["cwe", selected.cwe],
       ] as const;
       for (const [field, text] of fromCatalog) {
-        if (text && !getValues(field)?.trim()) setValue(field, text);
+        if (text && !getValues(field)?.trim()) {
+          setValue(field, text);
+          autoText.current.set(field, text);
+        }
       }
       suggestFor(getValues("cwe") ?? "");
     }
@@ -193,6 +198,21 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
       )}
     </Field>
   ) : null;
+
+  // Isi teks dari sumber yang dipilih: kosong atau isian otomatis saja yang diganti.
+  const fillTexts = (texts: SourceTexts) =>
+    applyFill(texts, (field) => getValues(field) ?? "", (field, text) => setValue(field, text, { shouldDirty: true, shouldValidate: isSubmitted }), autoText.current);
+  const sourceButtons = (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-start gap-2">
+        <FillFromCveButton cveIds={cveIds} onFill={fillTexts} />
+        <FillFromCweButton cwe={watch("cwe") ?? ""} onFill={fillTexts} />
+      </div>
+      {cveIds.length > 0 || watch("cwe") ? (
+        <p className="text-caption text-ink-muted">Fills the description, impact, recommendation, and references. What you typed stays.</p>
+      ) : null}
+    </div>
+  );
 
   return (
     <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-5">
@@ -272,8 +292,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
             onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
           />
-          {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={cveField} />
-            : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={cveField} />
+          {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} />
+            : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} />
             : <>
               <Field label="Endpoint" helper="Example: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>
               {cveField}

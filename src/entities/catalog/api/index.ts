@@ -3,6 +3,7 @@ import { apiRequest } from "@/shared/api";
 import {
   catalogImportSchema,
   cveSchema,
+  cveGuidanceSchema,
   cweDetailSchema,
   cweItemSchema,
   cweResultSchema,
@@ -63,6 +64,8 @@ export const getCweSync = async () => (await apiRequest("/cwe-sync", { method: "
 
 /** Unduhan berjalan di server; pantau lewat getCweSync. */
 export const startCweSync = async () => (await apiRequest("/cwe-sync", { method: "POST" }, cweSyncSchema)).data;
+
+export const getCveGuidance = async (id: number) => (await apiRequest(`/cves/${id}/guidance`, { method: "GET" }, cveGuidanceSchema)).data;
 
 export const listCves = async () => (await apiRequest("/cves", { method: "GET" }, z.array(cveSchema))).data;
 

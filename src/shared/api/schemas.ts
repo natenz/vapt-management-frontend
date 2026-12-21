@@ -535,6 +535,17 @@ export const cweDetailSchema = cweItemSchema.extend({
 });
 export type CweDetail = z.infer<typeof cweDetailSchema>;
 
+/** GET /cves/:id/guidance: draf teks temuan dari NVD dan record CVE vendor. */
+export const cveGuidanceSchema = z.object({
+  cve_id: z.string(),
+  cvss_score: z.number().nullish(),
+  description: z.string().default(""),
+  impact: z.string().default(""),
+  recommendation: z.string().default(""),
+  references: z.array(z.string()).default([]),
+});
+export type CveGuidance = z.infer<typeof cveGuidanceSchema>;
+
 export const cweSyncSchema = z.object({
   enabled: z.boolean(),
   running: z.boolean(),

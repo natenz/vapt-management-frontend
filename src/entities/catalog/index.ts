@@ -10,3 +10,5 @@ export { CvePicker } from "./ui/cve-picker";
 export { AddCveDialog, type RenderSeverity } from "./ui/add-cve-dialog";
 export * from "./model/catalog-cves";
 export { CatalogTitleInput } from "./ui/catalog-title-input";
+export * from "./model/fill-sources";
+export { FillFromCveButton, FillFromCweButton } from "./ui/fill-buttons";
