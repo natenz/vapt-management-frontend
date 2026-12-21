@@ -405,20 +405,6 @@ function CalendarBar({ data }: { data: ITask }) {
         </button>
       ) : null}
       <div className={cn("absolute inset-x-0", showNames ? "bottom-0 h-4" : "inset-y-0.5")}>
-        {/* Cuti di bawah batang proyek, memenuhi tinggi baris. */}
-        {row.leaves.flatMap((leave) =>
-          leave.segments.map((segment) => (
-            <span
-              key={`leave:${leave.id}:${segment.startsAt}`}
-              data-slot="leave-segment"
-              data-person={row.id}
-              data-start={segment.startsAt}
-              data-end={segment.endsAt}
-              className="vapt-leave-hatch absolute inset-y-0 cursor-pointer rounded-sm border border-dashed border-border-strong"
-              style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
-            />
-          )),
-        )}
         {row.bars.flatMap((bar) =>
           bar.segments.map((segment) => (
             <span
@@ -437,6 +423,20 @@ function CalendarBar({ data }: { data: ITask }) {
                 top: `${(bar.lane / bar.lanes) * 100}%`,
                 height: `${100 / bar.lanes}%`,
               }}
+            />
+          )),
+        )}
+        {/* Cuti digambar sesudah batang proyek, jadi hari cutinya tampil abu-abu walau ada penugasan. */}
+        {row.leaves.flatMap((leave) =>
+          leave.segments.map((segment) => (
+            <span
+              key={`leave:${leave.id}:${segment.startsAt}`}
+              data-slot="leave-segment"
+              data-person={row.id}
+              data-start={segment.startsAt}
+              data-end={segment.endsAt}
+              className="vapt-leave-hatch absolute inset-y-0 cursor-pointer rounded-sm border border-dashed border-border-strong"
+              style={{ left: `${segment.left}%`, width: `${segment.width}%` }}
             />
           )),
         )}

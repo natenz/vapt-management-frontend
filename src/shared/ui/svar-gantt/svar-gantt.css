@@ -76,7 +76,8 @@
 
 /* Cuti: blok arsir abu-abu; global karena keterangan warnanya di luar kontainer Gantt */
 .vapt-leave-hatch {
-  background-color: var(--color-surface-subtle);
+  /* Padat: batang proyek di bawahnya tidak boleh tembus. */
+  background-color: color-mix(in oklab, var(--color-ink-muted) 28%, var(--color-surface-subtle));
   background-image: repeating-linear-gradient(
     135deg,
     color-mix(in oklab, var(--color-ink-muted) 45%, transparent) 0 1px,

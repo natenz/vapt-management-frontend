@@ -271,6 +271,21 @@ describe("TeamCalendar (Gantt per pentester)", () => {
     expect(within(screen.getByRole("dialog", { name: "Eka" })).getByText("Leave")).toBeInTheDocument();
   });
 
+  it("hari cuti menutupi batang proyek, jadi abu-abu di hari itu saja", () => {
+    const fara = {
+      sys_user_id: 14, name: "Fara", workdays: 22,
+      bookings: [booking({ mandays_id: 30, start_date: "2026-12-14", end_date: "2026-12-18" })],
+      leaves: [{ leave_id: 11, start_date: "2026-12-16", end_date: "2026-12-17", reason: "" }],
+    };
+    mount({ ...data, people: [fara] });
+    const bar = row("user:14").querySelector('[data-slot="calendar-segment"]')!;
+    const leave = row("user:14").querySelector<HTMLElement>('[data-slot="leave-segment"]')!;
+    // Yang digambar belakangan menimpa yang lebih dulu.
+    expect(bar.compareDocumentPosition(leave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(leave).toHaveClass("inset-y-0");
+    expect([leave.dataset.start, leave.dataset.end]).toEqual(["2026-12-16", "2026-12-17"]);
+  });
+
   it("tanpa cuti tidak ada keterangan Leave", () => {
     mount();
     expect(row("user:5").querySelector('[data-slot="leave-segment"]')).toBeNull();
