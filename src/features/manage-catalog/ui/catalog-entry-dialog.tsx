@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
   CvePicker,
   CwePicker,
+  catalogCves,
+  listCves,
   listCwes,
   CATALOG_TYPE_LABEL,
   createCatalog,
@@ -30,11 +32,9 @@ import { Field, FieldGroup, Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { notify } from "@/shared/ui/toast";
 import {
-  CVE_FORMAT_MESSAGE,
   CWE_FORMAT_MESSAGE,
   catalogFormDefaults,
   catalogFormSchema,
-  isCveId,
   normalizeCveId,
   normalizeCweId,
   toCatalogInput,
@@ -69,8 +69,14 @@ type Props = {
 export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = false, initialCwe }: Props) {
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<string | null>(null);
-  const storedCves = (entry?.cves ?? []).map((c) => c.cve_id);
-  const [relatedCves, setRelatedCves] = useState(storedCves);
+  // Satu daftar CVE: kaitan dari daftar ditambah CVE asal skor. Salah satunya (`cve_id`) jadi sumber CVSS.
+  const initialCves = catalogCves(entry ?? {}).map((c) => c.cve_id);
+  const [relatedCves, setRelatedCves] = useState(initialCves);
+  /** Sumber skor baru dipilih dan penilaiannya belum diambil; `fill` = boleh mengisi CVSS. */
+  const [wanted, setWanted] = useState<{ id: string; fill: boolean } | null>(null);
+  const [cweFrom, setCweFrom] = useState<{ cve: string; cwe: string } | null>(null);
+  /** Vector terakhir yang diisikan dari NVD, supaya tidak dianggap ketikan sendiri. */
+  const filledVector = useRef("");
   const access = useAccess();
   // Pustaka CWE yang sudah disinkronkan menggantikan ketik bebas dengan pilihan.
   const library = useQuery({ queryKey: ["cwes"], queryFn: listCwes, enabled: open, retry: false, staleTime: 5 * 60_000 });
@@ -96,6 +102,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const cweStatus = useQuery({ queryKey: ["cwe-status"], queryFn: getCweStatus, enabled: open, retry: false, staleTime: 5 * 60_000 });
   const cweEnabled = cweStatus.data?.enabled === true;
   const cweLookup = useMutation({ mutationFn: (id: string) => lookupCwe(id) });
+  const cveRows = useQuery({ queryKey: ["cves"], queryFn: listCves, enabled: open, retry: false, staleTime: 60_000 });
 
   const cve = watch("cve_id") ?? "";
   const vector = watch("cvss_vector") ?? "";
@@ -116,29 +123,55 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
 
   const change = { shouldDirty: true, shouldValidate: isSubmitted };
   const applyOption = (o: NvdOption) => {
+    filledVector.current = o.vector;
     setValue("cvss_vector", o.vector, change);
     setValue("cvss_base_score", "", change);
     setPicked(optionKey(o));
   };
 
-  const runLookup = () => {
-    const id = normalizeCveId(getValues("cve_id") ?? "");
-    if (!isCveId(id)) {
-      setError("cve_id", { message: id ? CVE_FORMAT_MESSAGE : "Enter a CVE ID first, e.g. CVE-2021-44228." });
-      return;
-    }
-    clearErrors("cve_id");
-    setValue("cve_id", id, change);
+  const fetchScore = (id: string, fill: boolean) =>
     lookup.mutate(id, {
       onSuccess: (res) => {
         const now = getValues();
         if (normalizeCveId(now.cve_id) !== res.cve_id) return;
         // Isian yang sudah sama dengan salah satu penilaian dibiarkan; selain itu pakai urutan pertama dari BE.
         const current = matchNvdSource(now, { result: res, stored: entry, picked });
-        if (current) setPicked(current.key);
-        else if (res.options[0]) applyOption(res.options[0]);
+        if (current) return setPicked(current.key);
+        const first = res.options[0];
+        if (!first || !fill) return;
+        applyOption(first);
+        const suggested = suggestedSeverity(first.vector, "");
+        if (!now.severity && suggested) setValue("severity", suggested, change);
       },
     });
+
+  // Ditunda lewat state: status NVD bisa belum terbaca saat CVE dipilih.
+  useEffect(() => {
+    if (!wanted || !nvdEnabled) return;
+    setWanted(null);
+    fetchScore(wanted.id, wanted.fill);
+  }, [wanted, nvdEnabled]);
+
+  /** Pindahkan sumber skor ke satu CVE (atau kosongkan). `explicit` = diminta lewat tombol "Use score". */
+  const scoreFrom = (id: string, explicit: boolean) => {
+    const now = getValues();
+    // Skor ketikan sendiri tidak ditimpa diam-diam: hanya isian kosong atau yang memang berasal dari NVD.
+    const fill =
+      explicit ||
+      !(now.cvss_vector.trim() || now.cvss_base_score.trim()) ||
+      now.cvss_vector === filledVector.current ||
+      matchNvdSource(now, { result: lookup.data, stored: entry, picked }) !== null;
+    clearErrors("cve_id");
+    setValue("cve_id", id, change);
+    setWanted(id ? { id, fill } : null);
+  };
+
+  const changeCves = (next: string[]) => {
+    setRelatedCves(next);
+    const source = normalizeCveId(getValues("cve_id") ?? "");
+    if (source && next.includes(source)) return;
+    // Sumber belum ada atau baru dibuang: pakai CVE pertama yang tersisa.
+    if (source || next.length > 0) scoreFrom(next[0] ?? "", false);
   };
 
   const runCweLookup = () => {
@@ -172,7 +205,10 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
     mutationFn: (values: CatalogFormValues) => {
       const body = {
         ...toCatalogInput(values, matchNvdSource(values, { result: lookup.data, stored: entry, picked })?.source ?? null),
-        ...(relatedCves.join() !== storedCves.join() ? { cve_ids: relatedCves } : {}),
+        // CVE asal skor lama yang tidak ada di daftar tetap tersimpan di `cve_id`, tetapi tidak bisa dikaitkan.
+        ...(relatedCves.join() !== initialCves.join()
+          ? { cve_ids: relatedCves.filter((id) => !(id === entry?.cve_id && !entry.cves?.some((c) => c.cve_id === id) && !cveRows.data?.some((c) => c.cve_id === id))) }
+          : {}),
       };
       return entry ? updateCatalog(entry.vulna_id, body) : createCatalog(body);
     },
@@ -186,6 +222,9 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
         reset(catalogFormDefaults());
         setPicked(null);
         setRelatedCves([]);
+        setWanted(null);
+        setCweFrom(null);
+        filledVector.current = "";
         lookup.reset();
         cweLookup.reset();
       }
@@ -260,6 +299,9 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                 </div>
               )}
             </Field>
+            {cweFrom && cwe === cweFrom.cwe ? (
+              <p role="status" className="text-caption text-ink-secondary">{`Filled from ${cweFrom.cve} because it was empty.`}</p>
+            ) : null}
             {cweError ? <Alert tone="error" compact title={cweError} /> : null}
             {filled ? (
               <p role="status" className="text-caption text-ink-secondary">
@@ -268,41 +310,30 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                   : `Filled from ${filled.cwe}. Fields you had already written were kept.`}
               </p>
             ) : null}
-            <Field label="Related CVE (optional)" helper="CVEs from the CVE list that belong to this entry.">
+            <Field label="CVE (optional)" helper="Leave empty for general findings without a CVE." error={errors.cve_id?.message}>
               {(f) => (
                 <CvePicker
                   id={f.id}
                   value={relatedCves}
-                  onChange={setRelatedCves}
+                  onChange={changeCves}
                   canAdd={access.can("catalog", "can_create")}
                   renderSeverity={(s, score) => <SeverityBadge severity={toSeverityKey(s)} count={score ?? undefined} />}
+                  scoreSource={normalizeCveId(cve)}
+                  onUseScore={(id) => scoreFrom(id, true)}
+                  onPick={(picked, n) => {
+                    if (getValues("cwe")?.trim() || !n) return;
+                    clearErrors("cwe");
+                    setValue("cwe", `CWE-${n}`, change);
+                    setCweFrom({ cve: picked.cve_id, cwe: `CWE-${n}` });
+                  }}
                 />
               )}
             </Field>
-            <Field label="CVE ID (optional)" helper="Leave empty for general findings without a CVE." error={errors.cve_id?.message}>
-              {(f) => (
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    {...f}
-                    {...register("cve_id", { onChange: () => clearErrors("cve_id") })}
-                    className="min-w-0 font-mono sm:flex-1"
-                    spellCheck={false}
-                    autoComplete="off"
-                    placeholder="CVE-2021-44228"
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" || !nvdEnabled) return;
-                      e.preventDefault();
-                      runLookup();
-                    }}
-                  />
-                  {nvdEnabled ? (
-                    <Button type="button" variant="outline" leadingIcon={<Download />} loading={lookup.isPending} onClick={runLookup}>
-                      Fetch from NVD
-                    </Button>
-                  ) : null}
-                </div>
-              )}
-            </Field>
+            {nvdEnabled && normalizeCveId(cve) && !result && !lookup.isPending ? (
+              <Button type="button" variant="outline" leadingIcon={<Download />} className="self-start" onClick={() => fetchScore(normalizeCveId(cve), true)}>
+                Fetch from NVD
+              </Button>
+            ) : null}
             <NvdResults
               pending={lookup.isPending}
               error={lookupError}

@@ -29,6 +29,7 @@ export function NvdResults({ pending, error, result, selectedKey, onPick, onCopy
         <Alert tone="warning" compact title={`NVD cannot be reached. Showing the copy from ${fmtDate(result.fetched_at)}.`} />
       ) : null}
       {result && result.options.length === 0 ? <p className="text-body-sm text-ink-secondary">NVD has not scored this CVE yet.</p> : null}
+      {result ? <p className="text-label text-ink">{`Score from NVD for ${result.cve_id}`}</p> : null}
       {result && result.options.length > 0 ? (
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-caption text-ink-muted">{`${result.options.length} assessments found. Pick one.`}</legend>
