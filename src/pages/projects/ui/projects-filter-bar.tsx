@@ -78,7 +78,6 @@ export function ProjectsFilterBar({
         />
         <FacetFilter
           title="Client"
-          searchable
           options={clientOptions}
           selected={filters.clients}
           onChange={(clients) => update({ clients })}

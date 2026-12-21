@@ -168,8 +168,8 @@ describe("ProjectsPage - filter tabel", () => {
     renderPage();
     await screen.findByText("VAPT Mobile Banking");
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Filter Status" }), { key: "Enter" });
-    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: /^Done/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter Status" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /^Done/ }));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     expect(rowNames()).toEqual(["VAPT Internet Banking"]);

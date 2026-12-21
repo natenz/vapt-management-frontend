@@ -1,8 +1,8 @@
 /**
  * Filter faset untuk toolbar tabel/daftar.
  *
- * - `FacetFilter`: multi-pilih dengan jumlah per opsi; menu tetap terbuka
- *   selama memilih dan menyediakan "Hapus pilihan".
+ * - `FacetFilter`: multi-pilih dengan jumlah per opsi, kotak cari, dan centang;
+ *   satu bentuk di semua halaman.
  * - `SingleSelectFilter`: pilihan tunggal (mis. jadwal, pengelompokan, urutan).
  * - `FilterTrigger`: tombol pemicu gelap yang meringkas pilihan aktif.
  */
@@ -13,9 +13,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { SearchInput } from "@/shared/ui/input";
@@ -80,7 +78,6 @@ export function FacetFilter({
   onChange,
   icon = <ListFilter />,
   emptyText = "No options",
-  searchable = false,
 }: {
   title: string;
   options: FacetOption[];
@@ -88,8 +85,6 @@ export function FacetFilter({
   onChange: (next: string[]) => void;
   icon?: ReactNode;
   emptyText?: string;
-  /** Tambah kotak pencarian di atas daftar, untuk opsi yang bisa panjang. */
-  searchable?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const selectedSet = new Set(selected);
@@ -109,97 +104,53 @@ export function FacetFilter({
     onChange(options.map((o) => o.value).filter((v) => nextSet.has(v)));
   };
 
-  const trigger = (
-    <FilterTrigger
-      icon={icon}
-      title={title}
-      activeLabel={activeLabel}
-      aria-label={`Filter ${title}${activeLabel ? `: ${activeLabel}` : ""}`}
-    />
-  );
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = options.filter((o) => (o.label ?? o.value).toLocaleLowerCase().includes(needle));
 
-  // Menu tidak cocok berisi kotak ketik (fokus berpindah ke item), jadi versi dengan pencarian memakai popover.
-  if (searchable) {
-    const needle = query.trim().toLocaleLowerCase();
-    const shown = options.filter((o) => (o.label ?? o.value).toLocaleLowerCase().includes(needle));
-    return (
-      <Popover onOpenChange={(open) => !open && setQuery("")}>
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-        <PopoverContent align="start" className="flex w-64 flex-col gap-2 p-2">
-          <SearchInput
-            aria-label={`Search ${title}`}
-            placeholder={`Search ${title.toLocaleLowerCase()}...`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-8"
-          />
-          <div className="scrollbar-minimal max-h-60 overflow-y-auto">
-            {shown.length === 0 ? (
-              <p className="px-2 py-2 text-xs text-ink-muted">{options.length === 0 ? emptyText : "No matches"}</p>
-            ) : (
-              shown.map((option) => (
-                <label key={option.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-xs px-2 text-xs text-ink hover:bg-surface-hover">
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 accent-brand focus-ring"
-                    checked={selectedSet.has(option.value)}
-                    onChange={(e) => toggle(option.value, e.target.checked)}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{option.label ?? option.value}</span>
-                  {option.count === undefined ? null : <span className="pl-3 text-ink-muted tabular-nums">{option.count}</span>}
-                </label>
-              ))
-            )}
-          </div>
-          {selected.length > 0 ? (
-            <button type="button" onClick={() => onChange([])} className="h-8 rounded-xs border-t border-border text-xs text-ink-secondary focus-ring">
-              Clear selection
-            </button>
-          ) : null}
-        </PopoverContent>
-      </Popover>
-    );
-  }
-
+  // Popover, bukan menu: di menu, fokus berpindah ke item sehingga kotak cari tidak bisa diketik.
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-60">
-        <DropdownMenuLabel>{title}</DropdownMenuLabel>
-        {options.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-ink-muted">{emptyText}</p>
-        ) : (
-          <div className="scrollbar-minimal max-h-72 overflow-y-auto">
-            {options.map((option) => (
-              <DropdownMenuCheckboxItem
-                key={option.value}
-                checked={selectedSet.has(option.value)}
-                // Menu tetap terbuka agar beberapa opsi bisa dipilih sekaligus
-                onSelect={(e) => e.preventDefault()}
-                onCheckedChange={(checked) => toggle(option.value, checked === true)}
-                className="text-xs"
-              >
+    <Popover onOpenChange={(open) => !open && setQuery("")}>
+      <PopoverTrigger asChild>
+        <FilterTrigger
+          icon={icon}
+          title={title}
+          activeLabel={activeLabel}
+          aria-label={`Filter ${title}${activeLabel ? `: ${activeLabel}` : ""}`}
+        />
+      </PopoverTrigger>
+      <PopoverContent align="start" className="flex w-64 flex-col gap-2 p-2">
+        <SearchInput
+          aria-label={`Search ${title}`}
+          placeholder={`Search ${title.toLocaleLowerCase()}...`}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-8"
+        />
+        <div className="scrollbar-minimal max-h-60 overflow-y-auto">
+          {shown.length === 0 ? (
+            <p className="px-2 py-2 text-xs text-ink-muted">{options.length === 0 ? emptyText : "No matches"}</p>
+          ) : (
+            shown.map((option) => (
+              <label key={option.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-xs px-2 text-xs text-ink hover:bg-surface-hover">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-brand focus-ring"
+                  checked={selectedSet.has(option.value)}
+                  onChange={(e) => toggle(option.value, e.target.checked)}
+                />
                 <span className="min-w-0 flex-1 truncate">{option.label ?? option.value}</span>
-                {option.count === undefined ? null : (
-                  <span className="ml-auto pl-3 text-ink-muted tabular-nums">{option.count}</span>
-                )}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </div>
-        )}
+                {option.count === undefined ? null : <span className="pl-3 text-ink-muted tabular-nums">{option.count}</span>}
+              </label>
+            ))
+          )}
+        </div>
         {selected.length > 0 ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => onChange([])}
-              className="justify-center text-xs text-ink-secondary"
-            >
-              Clear selection
-            </DropdownMenuItem>
-          </>
+          <button type="button" onClick={() => onChange([])} className="h-8 rounded-xs border-t border-border text-xs text-ink-secondary focus-ring">
+            Clear selection
+          </button>
         ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -70,7 +70,6 @@ export function CalendarTab({ isPentester }: { isPentester: boolean }) {
             <FacetFilter
               title="Pentester"
               icon={<Users />}
-              searchable
               options={personOptions}
               selected={personIds.map(String)}
               onChange={(next) => set("orang", writeIds(next.map(Number)))}
@@ -80,7 +79,6 @@ export function CalendarTab({ isPentester }: { isPentester: boolean }) {
           <FacetFilter
             title="Project"
             icon={<FolderKanban />}
-            searchable
             options={projectOptions}
             selected={projectIds.map(String)}
             onChange={(next) => set("proyek", writeIds(next.map(Number)))}

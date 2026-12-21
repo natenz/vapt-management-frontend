@@ -96,19 +96,19 @@ describe("daftar Findings dengan modal per temuan", () => {
   it("bisa disaring per asset", async () => {
     const { user } = mount("pentester", "Assessment", twoAssets);
     await user.click(screen.getByRole("button", { name: "Filter Asset" }));
-    await user.click(screen.getByRole("menuitemcheckbox", { name: /Aplikasi Kasir/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Aplikasi Kasir/ }));
     expect(titles()).toEqual(["P42-H-001"]);
 
-    await user.click(screen.getByRole("menuitem", { name: "Clear selection" }));
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(rows()).toHaveLength(3);
   });
 
   it("bisa disaring per jenis asset, hanya jenis yang ada di proyek yang ditawarkan", async () => {
     const { user } = mount("pentester", "Assessment", twoAssets);
     await user.click(screen.getByRole("button", { name: "Filter Asset type" }));
-    expect(screen.getAllByRole("menuitemcheckbox").map((o) => o.textContent)).toEqual(["Web App2", "Mobile App1"]);
+    expect(screen.getAllByRole("checkbox").map((o) => o.closest("label")!.textContent)).toEqual(["Web App2", "Mobile App1"]);
 
-    await user.click(screen.getByRole("menuitemcheckbox", { name: /Web App/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Web App/ }));
     expect(titles()).toEqual(["P42-C-001", "P42-L-001"]);
   });
 
