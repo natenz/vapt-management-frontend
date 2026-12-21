@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { differenceInCalendarDays, eachDayOfInterval, format, isWeekend } from "date-fns";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { createHoliday, deleteHoliday, type Holiday } from "@/entities/calendar";
+import { createHoliday, deleteHoliday, type Holiday, type HolidayCreated } from "@/entities/calendar";
+import { ApiError } from "@/shared/api";
+import { parseDateOnly } from "@/shared/lib/date-range";
 import { fmtDate } from "@/shared/lib/format";
 import { plural } from "@/shared/lib/plural";
 import { Alert } from "@/shared/ui/alert";
@@ -15,31 +18,81 @@ const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
   void qc.invalidateQueries({ queryKey: ["calendar"] });
 };
 
+/** Batas satu kali isi, supaya salah ketik tahun tidak membuat ratusan libur. */
+const MAX_RANGE_DAYS = 31;
+
+/** Satu hari apa adanya; rentang hanya hari kerjanya, karena akhir pekan sudah bukan hari kerja. */
+function holidayDates(from: string, to: string): string[] {
+  const start = parseDateOnly(from);
+  const end = parseDateOnly(to);
+  if (!start || !end || from === to) return [from];
+  return eachDayOfInterval({ start, end })
+    .filter((day) => !isWeekend(day))
+    .map((day) => format(day, "yyyy-MM-dd"));
+}
+
+/** Server menyimpan libur per hari; hari yang sudah tercatat dilewati supaya sisanya tetap masuk. */
+async function createHolidays(dates: string[], name: string) {
+  const added: HolidayCreated[] = [];
+  let skipped = 0;
+  for (const date of dates) {
+    try {
+      added.push(await createHoliday({ date, name }));
+    } catch (error) {
+      if (dates.length > 1 && error instanceof ApiError && error.status === 409) {
+        skipped++;
+        continue;
+      }
+      if (added.length === 0) throw error;
+      throw new Error(`${plural(added.length, "day")} added, then it failed: ${(error as Error).message}`);
+    }
+  }
+  if (added.length === 0) throw new Error("All of these days are already recorded as holidays.");
+  return { added, skipped };
+}
+
 /** Tombol "Add holiday" dan popup-nya (Tech Lead). Penugasan yang kena hanya diberi peringatan. */
 export function AddHolidayButton() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const add = useMutation({
-    mutationFn: () => createHoliday({ date, name: name.trim() }),
-    onSuccess: (h) => {
-      invalidate(queryClient);
+    mutationFn: () => createHolidays(holidayDates(from, to || from), name.trim()),
+    onSuccess: ({ added, skipped }) => {
       setOpen(false);
-      notify.success(
-        "Holiday added",
-        h.conflicts.length > 0 ? { description: `This date has ${plural(h.conflicts.length, "assignment")}. Tell the project's PM.` } : undefined,
-      );
+      const assignments = new Set(added.flatMap((h) => h.conflicts.map((c) => c.mandays_id))).size;
+      const notes = [
+        assignments > 0 ? `${added.length > 1 ? "These days have" : "This date has"} ${plural(assignments, "assignment")}. Tell the project's PM.` : "",
+        skipped > 0 ? `${plural(skipped, "day")} already recorded, skipped.` : "",
+      ].filter(Boolean);
+      notify.success(added.length > 1 ? `${added.length} holidays added` : "Holiday added", notes.length > 0 ? { description: notes.join(" ") } : undefined);
     },
+    // Sebagian hari bisa sudah masuk walau akhirnya gagal.
+    onSettled: () => invalidate(queryClient),
   });
 
   const start = () => {
-    setDate("");
+    setFrom("");
+    setTo("");
     setName("");
     setError(null);
     add.reset();
     setOpen(true);
+  };
+
+  /** Pesan bila isian belum bisa dikirim, atau `null`. */
+  const problem = () => {
+    if (!from || !name.trim()) return "Enter the holiday date and name";
+    const first = parseDateOnly(from);
+    const last = parseDateOnly(to || from);
+    if (!first || !last) return "Enter the holiday date and name";
+    if (last < first) return "The last day must be on or after the first day";
+    if (differenceInCalendarDays(last, first) >= MAX_RANGE_DAYS) return `A holiday range can be at most ${MAX_RANGE_DAYS} days`;
+    if (holidayDates(from, to || from).length === 0) return "Those days are all weekends, which are already non-working days";
+    return null;
   };
 
   return (
@@ -58,12 +111,9 @@ export function AddHolidayButton() {
             className="mt-6 flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!date || !name.trim()) {
-                setError("Enter the holiday date and name");
-                return;
-              }
-              setError(null);
-              add.mutate();
+              const message = problem();
+              setError(message);
+              if (!message) add.mutate();
             }}
           >
             {add.error ? (
@@ -71,9 +121,16 @@ export function AddHolidayButton() {
                 {add.error.message}
               </Alert>
             ) : null}
-            <Field label="Holiday date" error={error ?? undefined}>
-              {(f) => <Input type="date" {...f} value={date} onChange={(e) => setDate(e.target.value)} />}
-            </Field>
+            {error ? (
+              <Alert tone="error" title="Check the form" compact>
+                {error}
+              </Alert>
+            ) : null}
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="From">{(f) => <Input type="date" {...f} value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
+              <Field label="To (optional)">{(f) => <Input type="date" {...f} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />}</Field>
+            </div>
+            <p className="-mt-2 text-caption text-ink-muted">Leave "To" empty for one day. In a range, weekends are skipped.</p>
             <Field label="Holiday name">
               {(f) => <Input {...f} value={name} maxLength={255} placeholder="Example: Office closure" onChange={(e) => setName(e.target.value)} />}
             </Field>

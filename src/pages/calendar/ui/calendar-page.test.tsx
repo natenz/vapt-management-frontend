@@ -8,6 +8,7 @@ import type { TeamCalendar } from "@/entities/calendar";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { withoutRights } from "@/shared/testing/without-rights";
+import { ApiError } from "@/shared/api";
 
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
@@ -374,10 +375,10 @@ describe("CalendarPage", () => {
     await waitFor(() => expect(api.listHolidays).toHaveBeenCalledWith(2026));
     expect(await screen.findByText("Libur kantor")).toBeInTheDocument();
     // Form-nya tidak lagi menempel di halaman: baru ada sesudah tombolnya ditekan.
-    expect(screen.queryByLabelText("Holiday date")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Holiday name")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add holiday" }));
     const form = await screen.findByRole("dialog", { name: "Add holiday" });
-    await user.type(within(form).getByLabelText("Holiday date"), "2026-12-31");
+    await user.type(within(form).getByLabelText("From"), "2026-12-31");
     await user.type(within(form).getByLabelText("Holiday name"), "Tutup buku");
     await user.click(within(form).getByRole("button", { name: "Add holiday" }));
     await waitFor(() => expect(api.createHoliday).toHaveBeenCalledWith({ date: "2026-12-31", name: "Tutup buku" }));
@@ -396,6 +397,41 @@ describe("CalendarPage", () => {
     await user.click(screen.getByRole("button", { name: "Add holiday" }));
     expect(await screen.findByLabelText("Holiday name")).toHaveValue("");
     expect(screen.queryByText("Enter the holiday date and name")).not.toBeInTheDocument();
+    expect(api.createHoliday).not.toHaveBeenCalled();
+  });
+
+  it("libur beberapa hari disimpan per hari kerja, yang sudah tercatat dilewati", async () => {
+    const user = userEvent.setup();
+    api.createHoliday.mockImplementation(async ({ date, name }: { date: string; name: string }) => {
+      if (date === "2026-12-25") throw new ApiError("This date is already recorded as a holiday.", 409);
+      return { holiday_id: Number(date.slice(8)), date, name, conflicts: [] };
+    });
+    await mount("tech_lead", "/calendar?tab=libur");
+    await user.click(await screen.findByRole("button", { name: "Add holiday" }));
+    const form = await screen.findByRole("dialog", { name: "Add holiday" });
+    await user.type(within(form).getByLabelText("From"), "2026-12-24");
+    await user.type(within(form).getByLabelText("To (optional)"), "2026-12-29");
+    await user.type(within(form).getByLabelText("Holiday name"), "Cuti bersama");
+    await user.click(within(form).getByRole("button", { name: "Add holiday" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // 26 dan 27 akhir pekan, jadi tidak dikirim.
+    expect(api.createHoliday.mock.calls.map(([body]) => body.date)).toEqual(["2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29"]);
+  });
+
+  it("rentang libur yang terbalik atau terlalu panjang ditolak sebelum dikirim", async () => {
+    const user = userEvent.setup();
+    await mount("tech_lead", "/calendar?tab=libur");
+    await user.click(await screen.findByRole("button", { name: "Add holiday" }));
+    const form = await screen.findByRole("dialog", { name: "Add holiday" });
+    await user.type(within(form).getByLabelText("From"), "2026-12-29");
+    await user.type(within(form).getByLabelText("To (optional)"), "2026-12-24");
+    await user.type(within(form).getByLabelText("Holiday name"), "Terbalik");
+    await user.click(within(form).getByRole("button", { name: "Add holiday" }));
+    expect(within(form).getByText("The last day must be on or after the first day")).toBeInTheDocument();
+    await user.clear(within(form).getByLabelText("To (optional)"));
+    await user.type(within(form).getByLabelText("To (optional)"), "2027-12-24");
+    await user.click(within(form).getByRole("button", { name: "Add holiday" }));
+    expect(within(form).getByText("A holiday range can be at most 31 days")).toBeInTheDocument();
     expect(api.createHoliday).not.toHaveBeenCalled();
   });
 
