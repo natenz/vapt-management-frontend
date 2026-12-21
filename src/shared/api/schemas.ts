@@ -498,6 +498,7 @@ export const exposureSchema = z.object({
       low: z.number(),
       informational: z.number(),
       open: z.number(),
+      closed: z.number().default(0),
     }),
   ),
 });

@@ -225,6 +225,9 @@ export function PriorityProjectsCard({
                 <TableHead numeric className={cn(NUMBER_HEAD, "px-2")}>
                   Open
                 </TableHead>
+                <TableHead numeric className={cn(NUMBER_HEAD, "px-2")}>
+                  Closed
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -249,6 +252,9 @@ export function PriorityProjectsCard({
                   ))}
                   <TableCell numeric className="px-2">
                     {r.open}
+                  </TableCell>
+                  <TableCell numeric className="px-2">
+                    {r.closed}
                   </TableCell>
                 </TableRow>
               ))}

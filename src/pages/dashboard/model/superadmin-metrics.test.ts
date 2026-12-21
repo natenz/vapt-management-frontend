@@ -102,6 +102,7 @@ describe("findings & risiko", () => {
   const b = proj(2, "Remediasi", null, null);
   const reports = [
     report(a, [finding("High", "open"), finding("High", "closed"), finding("Low", "open")]),
+    // (proyek b tidak punya temuan yang sudah ditutup)
     report(b, [finding("Critical", "open"), finding("Medium", "open")]),
   ];
 
@@ -116,9 +117,9 @@ describe("findings & risiko", () => {
 
   it("proyek berisiko diurutkan Critical lalu High, hanya dari findings terbuka", () => {
     const rows = riskiestProjects(reports);
-    expect(rows.map((r) => [r.project.project_id, r.critical, r.high, r.medium, r.low, r.informational, r.open])).toEqual([
-      [2, 1, 0, 1, 0, 0, 2],
-      [1, 0, 1, 0, 1, 0, 2],
+    expect(rows.map((r) => [r.project.project_id, r.critical, r.high, r.medium, r.low, r.informational, r.open, r.closed])).toEqual([
+      [2, 1, 0, 1, 0, 0, 2, 0],
+      [1, 0, 1, 0, 1, 0, 2, 1],
     ]);
   });
 });

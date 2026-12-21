@@ -33,5 +33,6 @@ export function exposureRiskRows(exposure: Exposure | null | undefined, projects
     low: r.low,
     informational: r.informational,
     open: r.open,
+    closed: r.closed,
   }));
 }

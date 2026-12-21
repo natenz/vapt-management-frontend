@@ -182,6 +182,8 @@ export interface RiskRow {
   low: number;
   informational: number;
   open: number;
+  /** Temuan yang sudah ditutup, dengan atau tanpa catatan. */
+  closed: number;
 }
 
 /** Proyek dengan temuan terbuka terberat: Critical, lalu High, lalu total terbuka. */
@@ -199,6 +201,7 @@ export function riskiestProjects(reports: readonly ProjectReport[], limit = 5): 
         low: bySeverity.Low,
         informational: bySeverity.Informational,
         open: open.length,
+        closed: r.findings.filter((f) => ["closed", "closed_with_note"].includes(f.status.toLowerCase())).length,
       };
     })
     .filter((r) => r.open > 0)

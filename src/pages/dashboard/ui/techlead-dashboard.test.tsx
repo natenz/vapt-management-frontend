@@ -113,8 +113,8 @@ const mockExposure: Exposure = {
   total: 5,
   by_severity: { Critical: 1, High: 3, Medium: 1 },
   projects: [
-    { project_id: 101, project_name: "Web Portal SSO Telkom", client_name: "Divisi IT", critical: 1, high: 2, medium: 1, low: 0, informational: 0, open: 4 },
-    { project_id: 103, project_name: "Audit API Gateway Legacy", client_name: "Enterprise", critical: 0, high: 1, medium: 0, low: 0, informational: 0, open: 1 },
+    { project_id: 101, project_name: "Web Portal SSO Telkom", client_name: "Divisi IT", critical: 1, high: 2, medium: 1, low: 0, informational: 0, open: 4, closed: 3 },
+    { project_id: 103, project_name: "Audit API Gateway Legacy", client_name: "Enterprise", critical: 0, high: 1, medium: 0, low: 0, informational: 0, open: 1, closed: 0 },
   ],
 };
 
@@ -231,11 +231,11 @@ describe("TechLeadDashboard", () => {
     renderDashboard();
     const risky = screen.getByRole("region", { name: "Priority Projects" });
     expect(within(risky).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
-      "Project", "Stage", "Info", "Low", "Medium", "High", "Critical", "Open",
+      "Project", "Stage", "Info", "Low", "Medium", "High", "Critical", "Open", "Closed",
     ]);
     const row = within(risky).getByText("Web Portal SSO Telkom").closest("tr") as HTMLElement;
     const cells = within(row).getAllByRole("cell").slice(2);
-    expect(cells.map((td) => td.textContent)).toEqual(["0", "0", "1", "2", "1", "4"]);
+    expect(cells.map((td) => td.textContent)).toEqual(["0", "0", "1", "2", "1", "4", "3"]);
     expect(cells[4]!.firstElementChild).toHaveClass("bg-sev-critical", "text-sev-critical-on");
     expect(cells[3]!.firstElementChild).toHaveClass("bg-sev-high", "text-sev-high-on");
     expect(cells[2]!.firstElementChild).toHaveClass("bg-sev-medium", "text-sev-medium-on");
