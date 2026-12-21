@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { applyFill, catalogAppliesTo, CatalogTitleInput, CvePicker, CwePicker, FillFromCveButton, FillFromCweButton, listCatalog, type CatalogVulna, type SourceTexts } from "@/entities/catalog";
+import { applyFill, applyPick, FieldSourceButtons, catalogAppliesTo, CatalogTitleInput, CvePicker, CwePicker, FillFromCveButton, FillFromCweButton, listCatalog, type CatalogVulna, type SourceTexts } from "@/entities/catalog";
 import {
   ApplicationFindingFields,
   applicationFindingInput,
@@ -227,6 +227,12 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
   // Isi teks dari sumber yang dipilih: kosong atau isian otomatis saja yang diganti.
   const fillTexts = (texts: SourceTexts) =>
     applyFill(texts, (field) => getValues(field) ?? "", (field, text) => setValue(field, text, { shouldDirty: true, shouldValidate: isSubmitted }), autoText.current);
+  // Tombol per kolom: ketikan sendiri tidak ditimpa, teks sumbernya ditambahkan di bawahnya.
+  const pickText = (field: keyof SourceTexts, text: string) =>
+    applyPick(field, text, (name) => getValues(name) ?? "", (name, value) => setValue(name, value, { shouldDirty: true, shouldValidate: isSubmitted }), autoText.current);
+  const fieldAction = (field: keyof SourceTexts, label: string) => (
+    <FieldSourceButtons field={field} label={label} cveIds={cveIds} cwe={watch("cwe") ?? ""} onPick={pickText} />
+  );
   const sourceButtons = (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-start gap-2">
@@ -278,7 +284,7 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
           {allowedFindingStatuses(f, projectStatus, access).map((s) => <option key={s} value={s}>{findingStatusLabel(s)}</option>)}
         </select>}</Field>
         {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(access, projectStatus)} />}</Field> : null}
-        {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} />}
+        {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} fieldAction={fieldAction} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} fieldAction={fieldAction} />}
       </> : <>
         <Field label="Endpoint">{(x) => <Input {...x} {...register("endpoint")} />}</Field>
         {cveField}

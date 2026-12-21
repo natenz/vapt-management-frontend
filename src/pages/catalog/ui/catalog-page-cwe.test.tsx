@@ -72,7 +72,7 @@ const row = (title: string) => screen.getByText(title).closest("tr") as HTMLElem
 const field = (dialog: HTMLElement, label: string) => within(dialog).getByLabelText(label) as HTMLInputElement;
 const type = (dialog: HTMLElement, label: string, value: string) => fireEvent.change(field(dialog, label), { target: { value } });
 const save = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-const fill = (dialog: HTMLElement) => within(dialog).findByRole("button", { name: "Fill from CWE" });
+const fill = (dialog: HTMLElement) => within(dialog).findByRole("button", { name: "Fill all from CWE" });
 
 async function openAdd() {
   await userEvent.click(screen.getByRole("button", { name: "Add to catalog" }));
@@ -156,6 +156,6 @@ describe("katalog: impact, referensi, dan CWE di dialog", () => {
     await mount();
     const dialog = await openAdd();
     await waitFor(() => expect(api.getCweStatus).toHaveBeenCalled());
-    expect(within(dialog).queryByRole("button", { name: "Fill from CWE" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Fill all from CWE" })).not.toBeInTheDocument();
   });
 });

@@ -5,7 +5,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { APPLICATION_TEXT_FIELDS, OWASP_MOBILE_2024, type ApplicationFindingValues } from "../model/application-finding";
 
 type FieldKey = keyof ApplicationFindingValues | "description" | "impact" | "recommendation" | "references" | "cwe" | "endpoint";
-export function ApplicationFindingFields<T extends FieldValues>({ register, errors, mobile, section, cweField, owaspField, afterDescription }: {
+export function ApplicationFindingFields<T extends FieldValues>({ register, errors, mobile, section, cweField, owaspField, afterDescription, fieldAction }: {
   register: UseFormRegister<T>; errors: Partial<Record<FieldKey, { message?: string }>>;
   mobile: boolean; section: "identity" | "details";
   /** Pengganti isian teks CWE (mis. pemilih dari pustaka). */
@@ -14,6 +14,8 @@ export function ApplicationFindingFields<T extends FieldValues>({ register, erro
   owaspField?: ReactNode;
   /** Ditaruh tepat di bawah Description (daftar CVE). */
   afterDescription?: ReactNode;
+  /** Tombol sumber di samping label Description, Impact, Recommendation, dan References. */
+  fieldAction?: (field: "description" | "impact" | "recommendation" | "references", label: string) => ReactNode;
 }) {
   if (section === "identity") return <>
     <Field label="APP Name" error={errors.app_name?.message}>{(f) => <Input {...f} maxLength={255} {...register("app_name" as Path<T>)} />}</Field>
@@ -28,7 +30,7 @@ export function ApplicationFindingFields<T extends FieldValues>({ register, erro
   </>;
   return <>
     {APPLICATION_TEXT_FIELDS.map(([key, label, max]) => <Fragment key={key}>
-      <Field label={label} error={errors[key]?.message}>{(f) => <Textarea {...f} rows={3} maxLength={max} {...register(key as Path<T>)} />}</Field>
+      <Field label={label} labelMeta={key === "description" || key === "impact" || key === "recommendation" || key === "references" ? fieldAction?.(key, label) : undefined} error={errors[key]?.message}>{(f) => <Textarea {...f} rows={3} maxLength={max} {...register(key as Path<T>)} />}</Field>
       {key === "description" ? afterDescription : null}
     </Fragment>)}
     {cweField ?? <Field label="CWE" error={errors.cwe?.message} helper="Example: CWE-79 or CWE-89.">{(f) => <Input {...f} maxLength={255} {...register("cwe" as Path<T>)} />}</Field>}

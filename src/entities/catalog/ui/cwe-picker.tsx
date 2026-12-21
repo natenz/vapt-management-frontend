@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * Pilih CWE dari pustaka. Selama pustaka belum disinkronkan (atau gagal dimuat), tetap isian teks biasa
+ * Pilih satu atau beberapa CWE dari pustaka. Selama pustaka belum disinkronkan (atau gagal dimuat), tetap isian teks biasa
  * supaya form tidak bergantung pada unduhan MITRE.
  */
 export function CwePicker({ id, value, onChange, ...aria }: Props) {
@@ -22,27 +22,36 @@ export function CwePicker({ id, value, onChange, ...aria }: Props) {
   if (rows.length === 0) {
     return <Input id={id} {...aria} maxLength={255} placeholder="CWE-79" value={value} onChange={(e) => onChange(e.target.value)} />;
   }
-  const picked = rows.find((r) => `CWE-${r.cwe_id}` === value.trim().toUpperCase());
+  // Beberapa CWE disimpan sebagai satu teks: "CWE-89, CWE-79".
+  const items = value.split(/[,;]/).map((v) => v.trim()).filter(Boolean);
+  const nameOf = (item: string) => {
+    const row = rows.find((r) => `CWE-${r.cwe_id}` === item.toUpperCase());
+    return row ? `CWE-${row.cwe_id} · ${row.name}` : item;
+  };
   return (
     <div className="flex flex-col gap-2">
-      {value ? (
-        <div className="flex items-center justify-between gap-2 rounded-sm border border-border bg-surface-subtle px-3 py-2 text-body-sm text-ink">
-          <span>{picked ? `CWE-${picked.cwe_id} · ${picked.name}` : value}</span>
-          <button type="button" aria-label="Remove CWE" className="shrink-0 rounded-xs text-ink-muted focus-ring hover:text-ink" onClick={() => onChange("")}>
-            <X className="size-4" aria-hidden />
-          </button>
-        </div>
+      {items.length > 0 ? (
+        <ul aria-label="Selected CWE" className="flex flex-col divide-y divide-border rounded-sm border border-border">
+          {items.map((item) => (
+            <li key={item} className="flex items-center justify-between gap-2 px-3 py-2 text-body-sm text-ink">
+              <span>{nameOf(item)}</span>
+              <button type="button" aria-label={`Remove ${item}`} className="shrink-0 rounded-xs text-ink-muted focus-ring hover:text-ink" onClick={() => onChange(items.filter((x) => x !== item).join(", "))}>
+                <X className="size-4" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
       <Combobox
         id={id}
         {...aria}
-        placeholder={value ? "Change CWE" : "Search CWE ID or name"}
-        options={rows.map((r) => ({
+        placeholder={items.length > 0 ? "Add CWE by ID or name" : "Search CWE ID or name"}
+        options={rows.filter((r) => !items.some((item) => item.toUpperCase() === `CWE-${r.cwe_id}`)).map((r) => ({
           value: `CWE-${r.cwe_id}`,
           label: `CWE-${r.cwe_id} · ${r.name}`,
           hint: r.mapping === "discouraged" || r.mapping === "prohibited" ? "Avoid for mapping" : undefined,
         }))}
-        onSelect={onChange}
+        onSelect={(picked) => onChange([...items, picked].join(", "))}
       />
     </div>
   );

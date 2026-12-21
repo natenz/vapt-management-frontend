@@ -174,16 +174,19 @@ it("Fill from CWE mengisi kolom teks dari pustaka, tanpa menimpa yang diketik se
   const detail = { cwe_id: 502, name: "Deserialization", abstraction: "Base", mapping: "allowed", cve_count: 0, catalog_count: 0, description: "Untrusted data is deserialized.", impact: "Code runs.", recommendation: "Do not deserialize untrusted data.", cves: [], catalog: [] };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ success: true, message: "ok", data: detail }), { status: 200, headers: { "Content-Type": "application/json" } })));
   renderForm("web", undefined, [], { cves: [{ id: 1, cve_id: "CVE-2023-46604", severity: "Critical", cvss_score: 10, cwes: [502] }], cwes: [] });
-  expect(screen.queryByRole("button", { name: /^Fill from/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Fill all from/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByLabelText("CVE"));
   fireEvent.click(await screen.findByRole("option", { name: /CVE-2023-46604/ }));
-  expect(screen.getByRole("button", { name: "Fill from CVE" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Fill all from CVE" })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Ketikan saya." } });
-  fireEvent.click(screen.getByRole("button", { name: "Fill from CWE" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fill all from CWE" }));
   await waitFor(() => expect(screen.getByLabelText("Description")).toHaveValue("Untrusted data is deserialized."));
   expect(screen.getByLabelText("Recommendation")).toHaveValue("Do not deserialize untrusted data.");
   expect(screen.getByLabelText("References")).toHaveValue("https://cwe.mitre.org/data/definitions/502.html");
   expect(screen.getByLabelText("Impact")).toHaveValue("Ketikan saya.");
+  // Tombol di kolomnya menambahkan di bawah ketikan sendiri.
+  fireEvent.click(screen.getByRole("button", { name: "Impact from CWE" }));
+  await waitFor(() => expect(screen.getByLabelText("Impact")).toHaveValue("Ketikan saya.\n\nCode runs."));
   vi.unstubAllGlobals();
 });
 

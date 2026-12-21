@@ -7,7 +7,10 @@ import {
   CvePicker,
   CwePicker,
   FillFromCveButton,
+  FillFromCweButton,
+  FieldSourceButtons,
   applyFill,
+  applyPick,
   type SourceTexts,
   catalogCves,
   listCves,
@@ -182,6 +185,17 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const fillFields = (texts: Partial<Record<"title" | "description" | "impact" | "remediation_recommendation" | "references", string>>) =>
     applyFill(texts, (field) => getValues(field) ?? "", (field, text) => setValue(field, text, change), autoText.current);
   const fillFromCve = ({ recommendation, ...texts }: SourceTexts) => fillFields({ ...texts, remediation_recommendation: recommendation });
+  const fieldAction = (field: keyof SourceTexts, label: string) => (
+    <FieldSourceButtons
+      field={field}
+      label={label}
+      cveIds={relatedCves}
+      cwe={hasLibrary ? cwe : ""}
+      onPick={(picked, text) =>
+        applyPick(picked === "recommendation" ? "remediation_recommendation" : picked, text, (name) => getValues(name) ?? "", (name, value) => setValue(name, value, change), autoText.current)
+      }
+    />
+  );
 
   const runCweLookup = () => {
     const id = normalizeCweId(getValues("cwe") ?? "");
@@ -368,9 +382,14 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
             <div className="flex flex-col gap-1.5 empty:hidden">
               <div className="flex flex-wrap items-start gap-2 empty:hidden">
                 <FillFromCveButton cveIds={relatedCves} onFill={fillFromCve} />
-                {cweEnabled && (hasLibrary ? cwe : true) ? (
+                {hasLibrary ? (
+                  <FillFromCweButton
+                    cwe={cwe}
+                    onFill={({ recommendation, ...texts }, name) => fillFields({ title: name, ...texts, remediation_recommendation: recommendation })}
+                  />
+                ) : cweEnabled ? (
                   <Button type="button" variant="outline" leadingIcon={<Download />} loading={cweLookup.isPending} onClick={runCweLookup}>
-                    Fill from CWE
+                    Fill all from CWE
                   </Button>
                 ) : null}
               </div>
@@ -384,10 +403,10 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                 </p>
               ) : null}
             </div>
-            <Field label="Description">{(f) => <Textarea {...f} {...register("description")} />}</Field>
-            <Field label="Impact" error={errors.impact?.message}>{(f) => <Textarea {...f} {...register("impact")} />}</Field>
-            <Field label="Remediation recommendation">{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>
-            <Field label="References" error={errors.references?.message}>{(f) => <Textarea {...f} {...register("references")} />}</Field>
+            <Field label="Description" labelMeta={fieldAction("description", "Description")}>{(f) => <Textarea {...f} {...register("description")} />}</Field>
+            <Field label="Impact" labelMeta={fieldAction("impact", "Impact")} error={errors.impact?.message}>{(f) => <Textarea {...f} {...register("impact")} />}</Field>
+            <Field label="Remediation recommendation" labelMeta={fieldAction("recommendation", "Remediation recommendation")}>{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>
+            <Field label="References" labelMeta={fieldAction("references", "References")} error={errors.references?.message}>{(f) => <Textarea {...f} {...register("references")} />}</Field>
           </FieldGroup>
           {save.error ? (
             <Alert tone="error" title="Could not save" compact>

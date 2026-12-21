@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CATALOG_TYPE_LABEL, applyFill, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker, CatalogTitleInput, FillFromCveButton, FillFromCweButton, type CatalogVulna, type Cve, type SourceTexts } from "@/entities/catalog";
+import { CATALOG_TYPE_LABEL, applyFill, applyPick, FieldSourceButtons, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker, CatalogTitleInput, FillFromCveButton, FillFromCweButton, type CatalogVulna, type Cve, type SourceTexts } from "@/entities/catalog";
 import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
@@ -202,6 +202,12 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   // Isi teks dari sumber yang dipilih: kosong atau isian otomatis saja yang diganti.
   const fillTexts = (texts: SourceTexts) =>
     applyFill(texts, (field) => getValues(field) ?? "", (field, text) => setValue(field, text, { shouldDirty: true, shouldValidate: isSubmitted }), autoText.current);
+  // Tombol per kolom: ketikan sendiri tidak ditimpa, teks sumbernya ditambahkan di bawahnya.
+  const pickText = (field: keyof SourceTexts, text: string) =>
+    applyPick(field, text, (name) => getValues(name) ?? "", (name, value) => setValue(name, value, { shouldDirty: true, shouldValidate: isSubmitted }), autoText.current);
+  const fieldAction = (field: keyof SourceTexts, label: string) => (
+    <FieldSourceButtons field={field} label={label} cveIds={cveIds} cwe={watch("cwe") ?? ""} onPick={pickText} />
+  );
   const sourceButtons = (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-start gap-2">
@@ -292,8 +298,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
             onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
           />
-          {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} />
-            : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} />
+          {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} fieldAction={fieldAction} />
+            : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} fieldAction={fieldAction} />
             : <>
               <Field label="Endpoint" helper="Example: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>
               {cveField}
