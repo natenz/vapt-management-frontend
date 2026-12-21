@@ -7,7 +7,7 @@ import { fmtDate } from "@/shared/lib/format";
 import { BentoCard } from "@/shared/ui/bento-grid";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import type { RunningProject } from "../../model/techlead-metrics";
+import { STAGE_TOTAL, stageNumber, type RunningProject } from "../../model/techlead-metrics";
 import { CardEmpty, CardSkeleton, ColumnLabel } from "../superadmin/card-states";
 import { plural } from "@/shared/lib/plural";
 
@@ -83,7 +83,7 @@ export function RunningProjectsCard({
                         <span
                           className="relative h-1.5 overflow-hidden rounded-full bg-surface-subtle"
                           role="img"
-                          aria-label={`Stage ${stage}%, time used ${time ?? 0}%`}
+                          aria-label={`Stage ${stageNumber(p.status?.status_name)} of ${STAGE_TOTAL}, time used ${time ?? 0}%`}
                         >
                           <span className="block h-full rounded-full bg-brand" style={{ width: `${stage}%` }} />
                           {time !== null ? (
@@ -95,7 +95,7 @@ export function RunningProjectsCard({
                           ) : null}
                         </span>
                         <span className="text-caption text-ink-muted tabular-nums">
-                          {stage}% stage · {time ?? "–"}% time
+                          {`Stage ${stageNumber(p.status?.status_name)}/${STAGE_TOTAL}`}
                         </span>
                       </div>
                     </TableCell>

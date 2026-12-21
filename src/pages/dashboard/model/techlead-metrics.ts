@@ -122,6 +122,12 @@ export function stageProgress(status?: string | null): number {
   return i < 0 ? 0 : Math.round((i / (PROJECT_STATUSES.length - 1)) * 100);
 }
 
+export const STAGE_TOTAL = PROJECT_STATUSES.length;
+
+/** Nomor urut tahap (Draft = 1, Done = `STAGE_TOTAL`); 0 bila statusnya tidak dikenal. */
+export const stageNumber = (status?: string | null): number =>
+  PROJECT_STATUSES.indexOf((status ?? "") as (typeof PROJECT_STATUSES)[number]) + 1;
+
 /** Persentase waktu jadwal yang sudah terlewati. */
 export function timeProgress(start?: string | null, end?: string | null, today = todayIso()): number | null {
   if (!start || !end) return null;
