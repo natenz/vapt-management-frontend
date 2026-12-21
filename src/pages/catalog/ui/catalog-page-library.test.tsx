@@ -64,7 +64,7 @@ describe("tab CWE", () => {
     expect(screen.queryByText("Improper Input Validation")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Deserialization of Untrusted Data"));
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByRole("link", { name: "CVE-2021-44228" })).toBeInTheDocument();
+    expect(await within(dialog).findByRole("button", { name: "CVE-2021-44228" })).toBeInTheDocument();
     expect(screen.getByLabelText("URL")).toHaveTextContent("cwe=502");
   });
 
@@ -89,13 +89,13 @@ describe("tab CVE", () => {
       { ...log4j, id: 3, cve_id: "CVE-2017-5638", asset_types: [] },
     ]);
     mount("tech_lead", "/catalog?section=cve");
-    expect(await screen.findByRole("link", { name: "CVE-2019-11510" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "CVE-2019-11510" })).toBeInTheDocument();
     expect(screen.getByText("All types")).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("group", { name: "Filter by asset type" })).getByRole("button", { name: "Web" }));
-    expect(screen.queryByRole("link", { name: "CVE-2019-11510" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "CVE-2021-44228" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "CVE-2019-11510" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CVE-2021-44228" })).toBeInTheDocument();
     // Yang berlaku untuk semua tipe tetap ikut.
-    expect(screen.getByRole("link", { name: "CVE-2017-5638" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CVE-2017-5638" })).toBeInTheDocument();
   });
 
   it("menambah CVE dari NVD, dan CWE yang dibuang tidak ikut disimpan", async () => {
@@ -141,7 +141,7 @@ describe("tab Vulnerabilities", () => {
     expect(within(dialog).getByText("Dampak entri.")).toBeInTheDocument();
     expect(within(dialog).getByText("Pakai query berparameter.")).toBeInTheDocument();
     expect(await within(dialog).findByText("CWE-502 · Deserialization of Untrusted Data")).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "CVE-2021-44228" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "CVE-2021-44228" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 

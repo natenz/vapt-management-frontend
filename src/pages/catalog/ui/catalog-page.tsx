@@ -65,6 +65,7 @@ import {
 import { CatalogDetailDialog } from "./catalog-detail-dialog";
 import { CatalogFilterBar } from "./catalog-filter-bar";
 import { CatalogSectionTabs, parseCatalogSection } from "./catalog-section-tabs";
+import { CveButton } from "./cve-detail-dialog";
 import { CveSection } from "./cve-section";
 import { CweSection } from "./cwe-section";
 import { CatalogTypeChips } from "./catalog-type-chips";
@@ -116,7 +117,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
       if (cves.length === 0) return <span className="text-caption whitespace-nowrap text-ink-muted">No CVE</span>;
       return (
         <span className="flex flex-col text-body-sm whitespace-nowrap text-ink-secondary">
-          {cves.slice(0, 2).map((c) => <span key={c.cve_id}>{c.cve_id}</span>)}
+          {cves.slice(0, 2).map((c) => <CveButton key={c.cve_id} cveId={c.cve_id} />)}
           {cves.length > 2 ? <span className="text-caption text-ink-muted">+{cves.length - 2} more</span> : null}
         </span>
       );

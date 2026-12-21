@@ -6,6 +6,7 @@ import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { CveButton } from "./cve-detail-dialog";
 import { MappingBadge } from "./cwe-mapping";
 
 type Props = { cweId: number; onClose: () => void; canAdd: boolean; onAddToCatalog: (cwe: string) => void };
@@ -48,7 +49,7 @@ export function CweDetailDialog({ cweId, onClose, canAdd, onAddToCatalog }: Prop
               <ul aria-label="CVE with this CWE" className="mt-1 flex flex-col divide-y divide-border">
                 {data.cves.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center gap-2 py-2 text-body-sm text-ink-secondary">
-                    <a className="font-medium text-brand focus-ring" href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve_id)}`} target="_blank" rel="noreferrer">{c.cve_id}</a>
+                    <CveButton cveId={c.cve_id} className="font-medium" />
                     {c.severity ? <SeverityBadge severity={toSeverityKey(c.severity)} count={c.cvss_score ?? undefined} /> : null}
                     <span className="line-clamp-1 min-w-0 flex-1">{c.description}</span>
                   </li>

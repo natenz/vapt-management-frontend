@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
-import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { CATALOG_TYPE_LABEL, catalogCves, catalogCvssOrigin, catalogTypes, listCwes, type CatalogVulna } from "@/entities/catalog";
 import { SeverityBadge } from "@/entities/finding";
@@ -8,17 +7,10 @@ import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { CveButton } from "./cve-detail-dialog";
+import { Part } from "./detail-part";
 
 type Props = { entry: CatalogVulna; onClose: () => void; onEdit?: () => void };
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="min-w-0">
-      <h3 className="text-caption text-ink-muted">{title}</h3>
-      <div className="mt-1 whitespace-pre-line break-words text-body-sm text-ink-secondary">{children}</div>
-    </section>
-  );
-}
 
 /** Baca satu entri katalog selengkapnya; mengubahnya tetap lewat tombol Edit. */
 export function CatalogDetailDialog({ entry, onClose, onEdit }: Props) {
@@ -63,7 +55,7 @@ export function CatalogDetailDialog({ entry, onClose, onEdit }: Props) {
                 {cves.map((c) => (
                   <li key={c.cve_id}>
                     <span className="flex flex-wrap items-center gap-2">
-                      <a className="font-medium text-brand focus-ring" href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve_id)}`} target="_blank" rel="noreferrer">{c.cve_id}</a>
+                      <CveButton cveId={c.cve_id} className="font-medium" />
                       {c.severity ? <SeverityBadge severity={toSeverityKey(c.severity)} count={c.cvss_score ?? undefined} /> : null}
                     </span>
                     {c.description ? <span className="mt-1 line-clamp-2">{c.description}</span> : null}
