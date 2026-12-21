@@ -10,6 +10,12 @@ import { sessionUserFor } from "@/shared/testing/default-access";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
 import { FindingsPanel } from "./findings-panel";
 
+// Judul temuan sekaligus pilihan katalog: daftar saran menggantikan dropdown Category.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= () => {};
+const nameBox = () => screen.getByRole("combobox", { name: /^(Vulnerability Name|Finding title)$/ });
+const pick = (name: RegExp) => { fireEvent.click(nameBox()); fireEvent.click(within(screen.getByRole("listbox", { name: "From catalog" })).getByRole("option", { name })); };
+
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
   createFinding: vi.fn(),
@@ -161,7 +167,7 @@ describe("form tambah temuan: CVSS", () => {
       fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
       fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
       fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Tulisan saya" } });
-      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
+      pick(/XSS/);
       expect(screen.getByLabelText("CVSS")).toHaveValue(V31);
       expect(screen.getByLabelText("Severity")).toHaveValue("High");
       expect(screen.getByLabelText("Description")).toHaveValue("Tulisan saya");
@@ -176,7 +182,7 @@ describe("form tambah temuan: CVSS", () => {
       renderPanel([entry]);
       fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
       fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
-      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
+      pick(/XSS/);
       expect(screen.getByLabelText("Description")).toHaveValue("Deskripsi katalog");
     });
   });

@@ -153,7 +153,7 @@ describe("daftar Findings dengan modal per temuan", () => {
     mount();
     await pickRowAction("SQL Injection", "Edit");
     const edit = screen.getByRole("dialog", { name: "Edit finding" });
-    expect(within(edit).getByLabelText("Category")).toBeInTheDocument();
+    expect(within(edit).getByRole("combobox", { name: /^(Vulnerability Name|Finding title)$/ })).toBeInTheDocument();
     expect(within(edit).queryByRole("button", { name: "Back to details" })).not.toBeInTheDocument();
     await userEvent.click(within(edit).getByRole("button", { name: "Cancel" }));
     await waitFor(noDialog);

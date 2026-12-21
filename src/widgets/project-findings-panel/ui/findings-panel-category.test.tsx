@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateFinding } from "@/entities/finding";
@@ -8,6 +8,13 @@ import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
 import { FindingsPanel } from "./findings-panel";
+
+// Judul temuan sekaligus pilihan katalog: daftar saran menggantikan dropdown Category.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= () => {};
+const nameBox = () => screen.getByRole("combobox", { name: /^(Vulnerability Name|Finding title)$/ });
+const pick = (name: RegExp) => { fireEvent.click(nameBox()); fireEvent.click(within(screen.getByRole("listbox", { name: "From catalog" })).getByRole("option", { name })); };
+const linkedName = () => screen.queryByRole("group", { name: "Catalog link" })?.querySelector("[data-slot='catalog-link-name']")?.textContent ?? "No category";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/finding")>()),
@@ -58,11 +65,11 @@ async function openEdit(catalogId: number | null, extra: Record<string, unknown>
   return client;
 }
 
-const select = () => screen.getByLabelText("Category") as HTMLSelectElement;
-const shown = () => select().selectedOptions[0]?.textContent;
 async function loadCatalog(items: unknown[] = CATALOG) {
   await act(async () => releaseCatalog(items));
-  await waitFor(() => expect(select()).toBeEnabled());
+  // Saran baru ada sesudah React Query memberi tahu komponennya, jadi tunggu sampai daftarnya tampil.
+  fireEvent.click(nameBox());
+  await screen.findByRole("listbox", { name: "From catalog" });
 }
 const save = () => fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
 const sent = () => vi.mocked(updateFinding).mock.calls.at(-1)![1] as Record<string, unknown>;
@@ -70,10 +77,9 @@ const sent = () => vi.mocked(updateFinding).mock.calls.at(-1)![1] as Record<stri
 describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => {
   it("tetap menampilkan category milik temuan setelah daftar katalog datang", async () => {
     await openEdit(4);
-    expect(shown()).toBe("Current category (#4)");
+    expect(linkedName()).toBe("Catalog entry (#4)");
     await loadCatalog();
-    expect(select().value).toBe("4");
-    expect(shown()).toBe("Weak Password Policy (Medium)");
+    await waitFor(() => expect(linkedName()).toBe("Weak Password Policy (Medium)"));
   });
 
   it("menyimpan tanpa menyentuh category tidak mengirim catalog_vulna_id", async () => {
@@ -87,17 +93,17 @@ describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => 
   it("category yang tidak ada di daftar disetujui tetap tampil sebagai category saat ini", async () => {
     await openEdit(7);
     await loadCatalog();
-    expect(select().value).toBe("7");
-    expect(shown()).toBe("Current category (#7)");
+    expect(linkedName()).toBe("Catalog entry (#7)");
   });
 
   it("mengganti category mengirim id baru dan pilihan itu bertahan saat katalog dimuat ulang", async () => {
     const client = await openEdit(4);
     await loadCatalog();
-    fireEvent.change(select(), { target: { value: "5" } });
+    pick(/Sensitive Data/);
     act(() => client.setQueryData(["catalog", "approved"], [entry(9, "Entri baru"), ...CATALOG]));
+    fireEvent.click(nameBox());
     await waitFor(() => expect(screen.getByRole("option", { name: /Entri baru/ })).toBeInTheDocument());
-    expect(select().value).toBe("5");
+    expect(linkedName()).toBe("Sensitive Data Stored Insecurely (Medium)");
     save();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sent().catalog_vulna_id).toBe(5);
@@ -106,8 +112,7 @@ describe("edit temuan: dropdown Category saat katalog dimuat belakangan", () => 
   it("temuan tanpa category tetap Tanpa category", async () => {
     await openEdit(null);
     await loadCatalog();
-    expect(select().value).toBe("");
-    expect(shown()).toBe("No category");
+    expect(linkedName()).toBe("No category");
     save();
     await waitFor(() => expect(updateFinding).toHaveBeenCalled());
     expect(sent().catalog_vulna_id).toBeUndefined();
@@ -120,14 +125,14 @@ describe("edit temuan: Category mengikuti tipe asset", () => {
   it("entri tipe lain tidak ditawarkan untuk asset web", async () => {
     await openEdit(1);
     await loadCatalog(typed);
+    expect(screen.getByRole("option", { name: /SQL Injection/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Penyimpanan tidak aman/ })).not.toBeInTheDocument();
-    expect(shown()).toBe("SQL Injection (Critical)");
+    expect(linkedName()).toBe("SQL Injection (Critical)");
   });
 
   it("category terpasang yang tidak ada di daftar tampil dengan judul dari temuannya", async () => {
     await openEdit(5, { catalog_vulna: { vulna_id: 5, title: "Penyimpanan tidak aman", severity: "Medium" } });
     await loadCatalog(typed);
-    expect(select().value).toBe("5");
-    expect(shown()).toBe("Penyimpanan tidak aman (Medium)");
+    expect(linkedName()).toBe("Penyimpanan tidak aman (Medium)");
   });
 });

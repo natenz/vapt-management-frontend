@@ -8,6 +8,13 @@ import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-acces
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
 import { FindingsPanel } from "./findings-panel";
 
+// Judul temuan sekaligus pilihan katalog: daftar saran menggantikan dropdown Category.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= () => {};
+const nameBox = () => screen.getByRole("combobox", { name: /^(Vulnerability Name|Finding title)$/ });
+const pick = (name: RegExp) => { fireEvent.click(nameBox()); fireEvent.click(within(screen.getByRole("listbox", { name: "From catalog" })).getByRole("option", { name })); };
+const linkedName = () => screen.queryByRole("group", { name: "Catalog link" })?.querySelector("[data-slot='catalog-link-name']")?.textContent ?? "No category";
+
 beforeEach(() => {
   vi.clearAllMocks();
   URL.createObjectURL = vi.fn(() => "blob:photo-test");
@@ -113,14 +120,16 @@ it("memisahkan category dari judul finding dan mengirim severity serta skor CVSS
   client.setQueryData(["catalog", "approved"], [{ vulna_id: 9, title: "XSS catalog", severity: "High", cvss_score: 8.1, status: "approved" }]);
   fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
-  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
-  expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("");
+  pick(/XSS catalog/);
+  expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("XSS catalog");
+  fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "" } });
   fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
   expect(await screen.findByText("Enter the finding title")).toBeInTheDocument();
   expect(createFinding).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "XSS pada halaman profil" } });
-  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "" } });
-  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
+  fireEvent.click(screen.getByRole("button", { name: "Remove catalog link" }));
+  expect(linkedName()).toBe("No category");
+  pick(/XSS catalog/);
   expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("XSS pada halaman profil");
   expect(screen.getByLabelText("Severity")).toHaveValue("High");
   expect(screen.getByLabelText("CVSS")).toHaveValue(""); // entri katalog ini hanya punya skor, tanpa vector
@@ -140,7 +149,7 @@ it.each(["web", "network"])("memilih category mengisi impact, referensi, dan CWE
   fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
   fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Tulisan sendiri" } });
-  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "9" } });
+  pick(/SSRF/);
   expect(screen.getByLabelText("Impact")).toHaveValue("Tulisan sendiri");
   expect(screen.getByLabelText("References")).toHaveValue("https://example.com");
   expect(screen.getByLabelText("CWE")).toHaveValue("CWE-918");
@@ -161,9 +170,10 @@ it.each([9, undefined])("menyimpan category saat edit dengan judul tetap terpisa
     severity: "High", cvss_score: "8.1 — CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N", cvss_version: "3.1", cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N", cvss_base_score: 8.1, endpoint: "api/category", status: "open",
   }]);
   await pickOnlyRowAction("Edit");
-  expect(screen.getByLabelText("Category")).toHaveValue(categoryId ? String(categoryId) : "");
+  expect(linkedName()).toBe(categoryId ? "SQL Injection (High)" : "No category");
+  fireEvent.click(nameBox());
   expect(screen.queryByRole("option", { name: /Category belum disetujui/ })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Category"), { target: { value: "10" } });
+  pick(/Broken Access Control/);
   expect(screen.getByLabelText("Vulnerability Name")).toHaveValue("Tentang SQL");
   expect(screen.getByLabelText("CVSS")).toHaveValue("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N");
   fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
@@ -175,7 +185,7 @@ it.each([9, undefined])("menyimpan category saat edit dengan judul tetap terpisa
   expect(sent).not.toHaveProperty("cvss_vector");
   expect(sent).not.toHaveProperty("cvss_base_score");
   expect(sent).not.toHaveProperty("cvss_score");
-  await waitFor(() => expect(screen.queryByLabelText("Category")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Save$/ })).not.toBeInTheDocument());
 });
 
 it("mencatat seluruh detail Network/Infra, status, dan screenshot dengan validasi IP dan alasan penutupan", async () => {

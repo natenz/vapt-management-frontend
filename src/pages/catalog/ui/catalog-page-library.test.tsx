@@ -82,6 +82,22 @@ describe("tab CWE", () => {
 });
 
 describe("tab CVE", () => {
+  it("menampilkan tipe asset tiap CVE dan bisa disaring", async () => {
+    answers.set("GET /cves", [
+      { ...log4j, asset_types: ["web"] },
+      { ...log4j, id: 2, cve_id: "CVE-2019-11510", asset_types: ["network"] },
+      { ...log4j, id: 3, cve_id: "CVE-2017-5638", asset_types: [] },
+    ]);
+    mount("tech_lead", "/catalog?section=cve");
+    expect(await screen.findByRole("link", { name: "CVE-2019-11510" })).toBeInTheDocument();
+    expect(screen.getByText("All types")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Filter by asset type" })).getByRole("button", { name: "Web" }));
+    expect(screen.queryByRole("link", { name: "CVE-2019-11510" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "CVE-2021-44228" })).toBeInTheDocument();
+    // Yang berlaku untuk semua tipe tetap ikut.
+    expect(screen.getByRole("link", { name: "CVE-2017-5638" })).toBeInTheDocument();
+  });
+
   it("menambah CVE dari NVD, dan CWE yang dibuang tidak ikut disimpan", async () => {
     answers.set("GET /nvd/cves/CVE-2023-46604", {
       cve_id: "CVE-2023-46604", description: "OpenWire RCE", cwes: ["CWE-502", "CWE-20"],
@@ -95,8 +111,47 @@ describe("tab CVE", () => {
     fireEvent.change(within(dialog).getByLabelText("CVE ID"), { target: { value: " cve-2023-46604 " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Fetch from NVD" }));
     fireEvent.click(await within(dialog).findByRole("button", { name: "Remove CWE-20" }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Web" }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "API" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save CVE" }));
-    await waitFor(() => expect(sent("POST /cves").map((c) => c.body)).toEqual([{ cve_id: "CVE-2023-46604", cwes: [502] }]));
+    await waitFor(() => expect(sent("POST /cves").map((c) => c.body)).toEqual([{ cve_id: "CVE-2023-46604", cwes: [502], asset_types: ["web", "api"] }]));
     expect(sent("GET /nvd/cves/CVE-2023-46604")).toHaveLength(1);
+  });
+});
+
+describe("tab Vulnerabilities", () => {
+  const entry = {
+    vulna_id: 9, title: "SQL Injection", severity: "Critical", status: "approved", cwe: "CWE-502", cve_id: null,
+    cvss_score: 9.8, cvss_vector: "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", asset_types: ["web", "api"],
+    description: "Deskripsi entri.", impact: "Dampak entri.", remediation_recommendation: "Pakai query berparameter.",
+    references: "https://example.test/ref", cves: [log4j],
+  };
+
+  it("menampilkan CWE dan CVE di tabel, dan klik baris membuka detailnya", async () => {
+    answers.set("GET /catalog-vulnas", [entry]);
+    mount("tech_lead", "/catalog");
+    const title = await screen.findByText("SQL Injection");
+    const tableRow = title.closest("tr")!;
+    expect(within(tableRow).getByText("CWE-502")).toBeInTheDocument();
+    expect(within(tableRow).getByText("CVE-2021-44228")).toBeInTheDocument();
+
+    fireEvent.click(title);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Deskripsi entri.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Dampak entri.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Pakai query berparameter.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("CWE-502 · Deserialization of Untrusted Data")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "CVE-2021-44228" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("tanpa hak ubah, detail hanya bisa dibaca", async () => {
+    answers.set("GET /catalog-vulnas", [{ ...entry, cves: [], cwe: "" }]);
+    mount("pentester", "/catalog");
+    const title = await screen.findByText("SQL Injection");
+    expect(within(title.closest("tr")!).getByText("No CVE")).toBeInTheDocument();
+    fireEvent.click(title);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
 });

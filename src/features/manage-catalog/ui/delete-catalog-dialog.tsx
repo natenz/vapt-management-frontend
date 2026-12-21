@@ -33,7 +33,7 @@ export function DeleteCatalogDialog({ entry, onClose }: { entry: CatalogVulna; o
           </Alert>
         ) : null}
         <p className="mt-2 text-body-sm text-ink-secondary">
-          Findings that already use it keep their own text and severity, but no longer show a category.
+          Findings that already use it keep their own text and severity, but are no longer linked to a catalog entry.
         </p>
         <DialogFooter>
           <Button type="button" variant="quiet" disabled={remove.isPending} onClick={onClose}>

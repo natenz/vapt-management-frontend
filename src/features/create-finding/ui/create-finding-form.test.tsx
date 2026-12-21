@@ -1,11 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
 import { CreateFindingForm } from "./create-finding-form";
+
+// Judul temuan sekaligus pilihan katalog: daftar saran menggantikan dropdown Category.
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+Element.prototype.scrollIntoView ??= () => {};
+const nameBox = () => screen.getByRole("combobox", { name: /^(Vulnerability Name|Finding title)$/ });
+const pick = (name: RegExp) => { fireEvent.click(nameBox()); fireEvent.click(within(screen.getByRole("listbox", { name: "From catalog" })).getByRole("option", { name })); };
+const linkedName = () => screen.queryByRole("group", { name: "Catalog link" })?.querySelector("[data-slot='catalog-link-name']")?.textContent ?? "No category";
 
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/entities/finding")>(),
@@ -78,8 +85,10 @@ it("mengganti platform sesuai asset tujuan tanpa membawa platform asset sebelumn
 
 const entry = (vulna_id: number, title: string, asset_types: string[]) => ({ vulna_id, title, severity: "Low", status: "approved", asset_types });
 const CATALOG = [entry(1, "SQL Injection", ["web", "api"]), entry(2, "Penyimpanan tidak aman", ["mobile"]), entry(3, "Pesan error", [])];
-const category = () => screen.getByLabelText("Category") as HTMLSelectElement;
-const categoryOptions = () => Array.from(category().options).map((o) => o.textContent);
+const categoryOptions = () => {
+  fireEvent.click(nameBox());
+  return within(screen.getByRole("listbox", { name: "From catalog" })).getAllByRole("option").map((o) => o.textContent);
+};
 
 const assetOptions = () => Array.from((screen.getByLabelText("Asset") as HTMLSelectElement).options).map((o) => o.value).filter(Boolean);
 
@@ -96,21 +105,22 @@ it("role lain yang dicentang mencatat temuan memilih dari semua asset", () => {
   expect(assetOptions()).toEqual(["8", "9", "10", "11"]);
 });
 
-it("Category hanya menawarkan entri untuk tipe asset yang dipilih", () => {
+it("saran katalog hanya menawarkan entri untuk tipe asset yang dipilih", () => {
   renderForm("web", undefined, CATALOG);
-  expect(categoryOptions()).toEqual(["No category", "SQL Injection (Low)", "Pesan error (Low)"]);
+  expect(categoryOptions()).toEqual(["SQL InjectionLow", "Pesan errorLow"]);
   expect(screen.getByText(/Showing: entries for Web and all types\./)).toBeInTheDocument();
 });
 
-it("mengganti asset ke tipe lain melepas category yang tidak berlaku", () => {
+it("mengganti asset ke tipe lain melepas kaitan katalog yang tidak berlaku", () => {
   renderForm("web", undefined, CATALOG);
-  fireEvent.change(category(), { target: { value: "1" } });
+  pick(/SQL Injection/);
+  expect(linkedName()).toBe("SQL Injection (Low)");
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
-  expect(category().value).toBe("");
-  expect(categoryOptions()).toEqual(["No category", "Penyimpanan tidak aman (Low)", "Pesan error (Low)"]);
-  fireEvent.change(category(), { target: { value: "3" } });
+  expect(linkedName()).toBe("No category");
+  expect(categoryOptions()).toEqual(["Penyimpanan tidak amanLow", "Pesan errorLow"]);
+  pick(/Pesan error/);
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "9" } });
-  expect(category().value).toBe("3");
+  expect(linkedName()).toBe("Pesan error (Low)");
 });
 
 it("memakai daftar OWASP sesuai tipe asset, dan mengisi CWE serta sarannya dari CVE yang dipilih", async () => {
@@ -140,4 +150,20 @@ it("memakai daftar OWASP sesuai tipe asset, dan mengisi CWE serta sarannya dari 
   await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({
     cve_ids: ["CVE-2023-46604"], cwe: "CWE-502", owasp_category: "A08:2025",
   })));
+});
+
+it("hanya menawarkan CVE yang berlaku untuk tipe asset, dan melepas pilihan yang tidak berlaku saat asset diganti", async () => {
+  Element.prototype.scrollIntoView ??= () => {};
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+  const cves = [
+    { id: 1, cve_id: "CVE-2021-44228", cwes: [], asset_types: ["web"] },
+    { id: 2, cve_id: "CVE-2019-11510", cwes: [], asset_types: ["network"] },
+  ];
+  renderForm("web", undefined, [], { cves, cwes: [] });
+  fireEvent.click(screen.getByLabelText("CVE"));
+  expect(screen.queryByRole("option", { name: /CVE-2019-11510/ })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("option", { name: /CVE-2021-44228/ }));
+  expect(screen.getByRole("button", { name: "Remove CVE-2021-44228" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
+  expect(screen.queryByRole("button", { name: "Remove CVE-2021-44228" })).not.toBeInTheDocument();
 });

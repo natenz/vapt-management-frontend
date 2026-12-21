@@ -203,6 +203,8 @@ export const cveSchema = z.object({
   cvss_vector: z.string().optional().nullable(),
   published_at: z.string().optional().nullable(),
   cwes: z.array(z.number()).optional().default([]),
+  /** Tipe asset tempat CVE ini ditawarkan; kosong berarti semua tipe. */
+  asset_types: z.array(z.string()).optional().default([]),
 });
 export type Cve = z.infer<typeof cveSchema>;
 

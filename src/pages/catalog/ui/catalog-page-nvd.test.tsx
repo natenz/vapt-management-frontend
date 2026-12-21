@@ -71,7 +71,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("katalog: tabel menampilkan CVE dan asal CVSS", () => {
-  it("menulis CVE di bawah judul dan sumber di bawah skor", async () => {
+  it("menulis CVE di kolomnya dan sumber di bawah skor", async () => {
     await mount();
     expect(within(row("XSS di Add Menu")).getByText("CVE-2025-5628")).toBeInTheDocument();
     expect(within(row("XSS di Add Menu")).getByText("5.4 · Medium")).toBeInTheDocument();

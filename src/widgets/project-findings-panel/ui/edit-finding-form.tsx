@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { catalogAppliesTo, CvePicker, CwePicker, listCatalog } from "@/entities/catalog";
+import { catalogAppliesTo, CatalogTitleInput, CvePicker, CwePicker, listCatalog, type CatalogVulna } from "@/entities/catalog";
 import {
   ApplicationFindingFields,
   applicationFindingInput,
@@ -87,8 +87,6 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
   const catalog = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => listCatalog({ status: "approved" }) });
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
   const categoryOptions = approvedCatalog.filter((c) => catalogAppliesTo(c, asset?.asset_type));
-  // Category terpasang bisa di luar daftar (tipe lain atau belum di-ACC): tetap ditampilkan.
-  const currentMissing = Boolean(f.catalog_vulna_id) && !categoryOptions.some((c) => c.vulna_id === f.catalog_vulna_id);
   const initialCvss = cvssFormValuesOf(f);
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitted } } = useForm<EditValues>({
     resolver: zodResolver(editSchema),
@@ -116,6 +114,18 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
   const [cveIds, setCveIds] = useState(initialCves);
   // Saran OWASP terakhir: hanya pilihan kosong atau saran sebelumnya yang boleh ditimpa.
   const suggested = useRef("");
+  const linkedId = watch("catalog_vulna_id");
+  const linked = approvedCatalog.find((c) => String(c.vulna_id) === linkedId);
+  // Entri terpasang bisa belum dimuat atau di luar daftar (tipe lain, belum di-ACC): tetap ditampilkan.
+  const linkedName = !linkedId ? null
+    : linked ? `${linked.title} (${linked.severity})`
+      : f.catalog_vulna && String(f.catalog_vulna_id) === linkedId ? `${f.catalog_vulna.title} (${f.catalog_vulna.severity})`
+        : `Catalog entry (#${linkedId})`;
+  const applyCategory = (selected: CatalogVulna, typed: boolean) => {
+    setValue("catalog_vulna_id", String(selected.vulna_id), { shouldDirty: true });
+    const title = getValues("custom_title").trim();
+    if (typed || !title || approvedCatalog.some((c) => c.title === title)) setValue("custom_title", selected.title, { shouldDirty: true, shouldValidate: isSubmitted });
+  };
   const changeCwe = (value: string) => {
     setValue("cwe", value, { shouldDirty: true, shouldValidate: isSubmitted });
     const current = getValues("owasp_category");
@@ -190,6 +200,7 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
           value={cveIds}
           onChange={setCveIds}
           canAdd={access.can("catalog", "can_create")}
+          assetType={assetKind}
           renderSeverity={(severity, score) => <SeverityBadge severity={toSeverityKey(severity)} count={score ?? undefined} />}
           onPick={(_, cwe) => { if (!getValues("cwe")?.trim() && cwe) changeCwe(`CWE-${cwe}`); }}
         />
@@ -215,27 +226,25 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
     <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="flex w-full flex-col gap-3">
       {save.error ? <Alert tone="error" title="Could not save changes" compact>{save.error.message}</Alert> : null}
       {fieldsSaved && save.error ? <Alert tone="info" title="The finding is already saved" compact>Photos that failed are still here. Click Retry upload to continue without saving the finding again.</Alert> : null}
-      {catalog.error ? <Alert tone="error" title="Could not load categories" compact>{catalog.error.message}</Alert> : null}
+      {catalog.error ? <Alert tone="error" title="Could not load the catalog" compact>{catalog.error.message}</Alert> : null}
       <fieldset disabled={save.isPending || fieldsSaved} className="flex min-w-0 flex-col gap-3">
       {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-      <Field label="Category" helper="Choose a category from the master catalog. The finding title is entered separately.">
-        {(x) => (
-          // Terkontrol: daftar katalog datang sesudah form terbuka dan opsi sementara "Category saat ini" digantikan,
-          // sehingga select tak terkontrol jatuh ke opsi aktif pertama (salah tampil, walau nilai form tetap benar).
-          <select className={selectClass} disabled={catalog.isLoading || save.isPending} {...x} {...register("catalog_vulna_id")} value={watch("catalog_vulna_id")}>
-            <option value="" disabled={Boolean(f.catalog_vulna_id)}>No category</option>
-            {currentMissing ? (
-              <option value={f.catalog_vulna_id ?? ""}>
-                {f.catalog_vulna ? `${f.catalog_vulna.title} (${f.catalog_vulna.severity})` : `Current category (#${f.catalog_vulna_id})`}
-              </option>
-            ) : null}
-            {categoryOptions.map((c) => <option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>)}
-          </select>
-        )}
-      </Field>
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         <Field label={network ? "Findings Code" : "Finding code"} error={errors.finding_code?.message} helper={!canEditCode ? "Only the Technical Writer can change the finding code." : undefined}>{(x) => <Input autoComplete="off" readOnly={!canEditCode} {...x} {...register("finding_code")} />}</Field>
-        <Field label={detailed ? "Vulnerability Name" : "Finding title"} error={errors.custom_title?.message}>{(x) => <Input {...x} {...register("custom_title")} />}</Field>
+        <Field label={detailed ? "Vulnerability Name" : "Finding title"} error={errors.custom_title?.message} helper="Pick from the catalog or type your own title.">
+          {(x) => (
+            <CatalogTitleInput
+              {...x}
+              value={watch("custom_title")}
+              onChange={(text) => setValue("custom_title", text, { shouldDirty: true, shouldValidate: isSubmitted })}
+              entries={categoryOptions}
+              onPick={applyCategory}
+              linked={linkedName}
+              // Kaitan yang sudah tersimpan tidak bisa dilepas lewat edit (BE tidak menerimanya).
+              onUnlink={f.catalog_vulna_id ? undefined : () => setValue("catalog_vulna_id", "", { shouldDirty: true })}
+            />
+          )}
+        </Field>
       </div>
       <Field label="Severity">{(x) => <select className={selectClass} {...x} {...register("severity")}>{SEVERITIES.map((v) => <option key={v} value={v}>{v}</option>)}</select>}</Field>
       <CvssInput

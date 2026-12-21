@@ -66,8 +66,8 @@ export const startCweSync = async () => (await apiRequest("/cwe-sync", { method:
 
 export const listCves = async () => (await apiRequest("/cves", { method: "GET" }, z.array(cveSchema))).data;
 
-/** `cwes` yang dikirim menggantikan CWE dari NVD. */
-export const addCve = async (body: { cve_id: string; cwes?: number[] }) =>
+/** `cwes` yang dikirim menggantikan CWE dari NVD; tanpa `asset_types` CVE berlaku untuk semua tipe. */
+export const addCve = async (body: { cve_id: string; cwes?: number[]; asset_types?: string[] }) =>
   (await apiRequest("/cves", { method: "POST", body }, cveSchema)).data;
 
 export const deleteCve = async (id: number) => (await apiRequest(`/cves/${id}`, { method: "DELETE" }, z.unknown())).data;

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker } from "@/entities/catalog";
+import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker, CatalogTitleInput, type CatalogVulna, type Cve } from "@/entities/catalog";
 import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
@@ -63,7 +63,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitted } } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { status: "open", status_note: "", cvss_vector: "", cvss_base_score: "" },
+    defaultValues: { status: "open", status_note: "", cvss_vector: "", cvss_base_score: "", custom_title: "" },
   });
   const [photos, setPhotos] = useState<File[]>([]);
   const [cveIds, setCveIds] = useState<string[]>([]);
@@ -100,6 +100,34 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const changeCwe = (value: string) => {
     setValue("cwe", value, { shouldDirty: true, shouldValidate: isSubmitted });
     suggestFor(value);
+  };
+  const linkedId = watch("catalog_vulna_id");
+  const linked = approvedCatalog.find((c) => String(c.vulna_id) === linkedId);
+  const applyCategory = (selected: CatalogVulna, typed: boolean) => {
+    const change = { shouldDirty: true, shouldValidate: isSubmitted };
+    setValue("catalog_vulna_id", String(selected.vulna_id), change);
+    // Judul yang ditulis sendiri tidak ditimpa; kata cari, isian kosong, atau judul dari katalog diganti.
+    const title = getValues("custom_title")?.trim() ?? "";
+    if (typed || !title || approvedCatalog.some((c) => c.title === title)) setValue("custom_title", selected.title, change);
+    setValue("severity", selected.severity, { shouldValidate: true });
+    const cvss = catalogCvssFormValues(selected);
+    setValue("cvss_vector", cvss.cvss_vector, { shouldValidate: true });
+    setValue("cvss_base_score", cvss.cvss_base_score, { shouldValidate: true });
+    // Teks katalog jadi salinan di temuan, hanya untuk kolom yang masih kosong.
+    if (detailed) {
+      const fromCatalog = [
+        ["description", selected.description],
+        ["recommendation", selected.remediation_recommendation],
+        ["impact", selected.impact],
+        ["references", selected.references],
+        ["cwe", selected.cwe],
+      ] as const;
+      for (const [field, text] of fromCatalog) {
+        if (text && !getValues(field)?.trim()) setValue(field, text);
+      }
+      suggestFor(getValues("cwe") ?? "");
+    }
+    if (cveIds.length === 0 && selected.cves?.length) setCveIds(selected.cves.filter((c) => catalogAppliesTo(c, assetKind)).map((c) => c.cve_id));
   };
 
   const mutation = useMutation({
@@ -143,6 +171,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
           value={cveIds}
           onChange={setCveIds}
           canAdd={access.can("catalog", "can_create")}
+          assetType={assetKind}
           renderSeverity={(severity, score) => <SeverityBadge severity={toSeverityKey(severity)} count={score ?? undefined} />}
           onPick={(_, cwe) => { if (!getValues("cwe")?.trim() && cwe) changeCwe(`CWE-${cwe}`); }}
         />
@@ -188,6 +217,9 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 setValue("owasp_mobile_2024", "");
                 setValue("owasp_category", "");
                 suggested.current = "";
+                // CVE yang tidak berlaku untuk tipe asset baru dilepas; BE akan menolaknya.
+                const listed = queryClient.getQueryData<Cve[]>(["cves"]) ?? [];
+                setCveIds((ids) => ids.filter((cveId) => catalogAppliesTo(listed.find((c) => c.cve_id === cveId) ?? {}, asset?.asset_type)));
                 setValue("status", "open");
                 setValue("status_note", "");
               } })}>
@@ -201,40 +233,22 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             )}
           </Field>
           {application ? <ApplicationFindingFields section="identity" mobile={kind === "mobile"} register={register} errors={errors} /> : null}
-          <Field label="Category" helper={`Choose a category from the catalog. Severity, CVSS, and the text fields fill in automatically and you can change them. Enter the finding title separately.${assetKind ? ` Showing: entries for ${CATALOG_TYPE_LABEL[assetKind]} and all types.` : ""}`}>
+          <Field label={detailed ? "Vulnerability Name" : "Finding title"} error={errors.custom_title?.message} helper={`Pick from the catalog to fill severity, CVSS, and the text fields, or type your own title.${assetKind ? ` Showing: entries for ${CATALOG_TYPE_LABEL[assetKind]} and all types.` : ""}`}>
             {(f) => (
-              <select className={selectClass} defaultValue="" {...f} {...register("catalog_vulna_id", { onChange: (event) => {
-                const selected = approvedCatalog.find((item) => String(item.vulna_id) === event.target.value);
-                if (!selected) return;
-                setValue("severity", selected.severity, { shouldValidate: true });
-                const cvss = catalogCvssFormValues(selected);
-                setValue("cvss_vector", cvss.cvss_vector, { shouldValidate: true });
-                setValue("cvss_base_score", cvss.cvss_base_score, { shouldValidate: true });
-                // Teks katalog jadi salinan di temuan, hanya untuk kolom yang masih kosong.
-                if (detailed) {
-                  const fromCatalog = [
-                    ["description", selected.description],
-                    ["recommendation", selected.remediation_recommendation],
-                    ["impact", selected.impact],
-                    ["references", selected.references],
-                    ["cwe", selected.cwe],
-                  ] as const;
-                  for (const [field, text] of fromCatalog) {
-                    if (text && !getValues(field)?.trim()) setValue(field, text);
-                  }
-                  suggestFor(getValues("cwe") ?? "");
-                }
-                if (cveIds.length === 0 && selected.cves?.length) setCveIds(selected.cves.map((c) => c.cve_id));
-              } })}>
-                <option value="">No category</option>
-                {categoryOptions.map((c) => (<option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>))}
-              </select>
+              <CatalogTitleInput
+                {...f}
+                value={watch("custom_title") ?? ""}
+                onChange={(text) => setValue("custom_title", text, { shouldDirty: true, shouldValidate: isSubmitted })}
+                entries={categoryOptions}
+                onPick={applyCategory}
+                linked={linked ? `${linked.title} (${linked.severity})` : null}
+                onUnlink={() => setValue("catalog_vulna_id", "", { shouldDirty: true })}
+              />
             )}
           </Field>
           <Field label={network ? "Findings Code" : "Finding code"} error={errors.finding_code?.message} helper="Generated automatically: project code, severity letter, then a sequence number (e.g. SKD-H-001). Only the Technical Writer can change it.">
             {(f) => <Input placeholder="Automatic" autoComplete="off" readOnly={!canEditCode} {...f} {...register("finding_code")} />}
           </Field>
-          <Field label={detailed ? "Vulnerability Name" : "Finding title"} error={errors.custom_title?.message}>{(f) => <Input {...f} {...register("custom_title")} />}</Field>
           {detailed ? <>
             <Field label="Pentest Status" helper={!canSetStatus ? "The initial status is Open. Status changes follow the project's testing stage." : undefined}>{(f) => <select {...f} className={selectClass} {...register("status")} disabled={!canSetStatus}>
               <option value="open">Open</option><option value="closed">Closed</option><option value="closed_with_note">Closed with note</option>

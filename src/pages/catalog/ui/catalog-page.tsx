@@ -20,6 +20,7 @@ import { useSearchParams } from "react-router";
 import {
   CATALOG_TYPE_LABEL,
   catalogAppliesTo,
+  catalogCves,
   catalogCvssOrigin,
   catalogTypes,
   listCatalog,
@@ -61,6 +62,7 @@ import {
   writePageSize,
   type CatalogFilters,
 } from "../model/catalog-filters";
+import { CatalogDetailDialog } from "./catalog-detail-dialog";
 import { CatalogFilterBar } from "./catalog-filter-bar";
 import { CatalogSectionTabs, parseCatalogSection } from "./catalog-section-tabs";
 import { CveSection } from "./cve-section";
@@ -76,17 +78,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
         <span>Vulnerability</span>
       </span>
     ),
-    cell: ({ row }) => (
-      <span className="flex flex-col">
-        <span className="text-title-sm font-normal text-ink">
-          {row.original.title}
-        </span>
-        <span className="flex flex-wrap gap-x-2 text-caption text-ink-muted">
-          <span>{row.original.cve_id || "No CVE"}</span>
-          {row.original.cwe ? <span>{row.original.cwe}</span> : null}
-        </span>
-      </span>
-    ),
+    cell: ({ row }) => <span className="text-title-sm font-normal text-ink">{row.original.title}</span>,
   },
   {
     accessorKey: "severity",
@@ -109,8 +101,30 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
     ),
   },
   {
+    accessorKey: "cwe",
+    header: () => <span className="font-normal normal-case">CWE</span>,
+    cell: ({ row }) => row.original.cwe
+      ? <span className="text-body-sm text-ink-secondary">{row.original.cwe}</span>
+      : <span className="text-caption whitespace-nowrap text-ink-muted">No CWE</span>,
+  },
+  {
+    id: "cves",
+    header: () => <span className="font-normal normal-case">CVE</span>,
+    enableSorting: false,
+    cell: ({ row }) => {
+      const cves = catalogCves(row.original);
+      if (cves.length === 0) return <span className="text-caption whitespace-nowrap text-ink-muted">No CVE</span>;
+      return (
+        <span className="flex flex-col text-body-sm whitespace-nowrap text-ink-secondary">
+          {cves.slice(0, 2).map((c) => <span key={c.cve_id}>{c.cve_id}</span>)}
+          {cves.length > 2 ? <span className="text-caption text-ink-muted">+{cves.length - 2} more</span> : null}
+        </span>
+      );
+    },
+  },
+  {
     id: "asset_types",
-    header: () => <span className="font-normal normal-case">Applies to</span>,
+    header: () => <span className="font-normal whitespace-nowrap normal-case">Applies to</span>,
     enableSorting: false,
     cell: ({ row }) => {
       const kinds = catalogTypes(row.original);
@@ -200,6 +214,7 @@ function VulnerabilitiesSection() {
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<CatalogVulna | null>(null);
+  const [viewing, setViewing] = useState<CatalogVulna | null>(null);
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<CatalogVulna | null>(null);
   const queryClient = useQueryClient();
@@ -467,6 +482,8 @@ function VulnerabilitiesSection() {
 
             <DataTable
               key="table-pending"
+              onRowClick={setViewing}
+              getRowAriaLabel={(c) => `Open ${c.title}`}
               columns={canApprove ? reviewColumns : pendingColumns}
               data={filteredPending}
               noun="submissions"
@@ -530,6 +547,8 @@ function VulnerabilitiesSection() {
 
             <DataTable
               key="table-approved"
+              onRowClick={setViewing}
+              getRowAriaLabel={(c) => `Open ${c.title}`}
               columns={canUpdate || canDelete ? editableColumns : baseColumns}
               data={filteredApproved}
               noun="vulnerabilities"
@@ -577,6 +596,7 @@ function VulnerabilitiesSection() {
 
       <CatalogEntryDialog open={open} onOpenChange={setOpen} proposing={canPropose} />
       {importing ? <ImportCatalogDialog open onOpenChange={setImporting} /> : null}
+      {viewing ? <CatalogDetailDialog entry={viewing} onClose={() => setViewing(null)} onEdit={canUpdate ? () => { setEditing(viewing); setViewing(null); } : undefined} /> : null}
       {deleting ? <DeleteCatalogDialog key={deleting.vulna_id} entry={deleting} onClose={() => setDeleting(null)} /> : null}
       {editing ? (
         <CatalogEntryDialog key={editing.vulna_id} entry={editing} open onOpenChange={(next) => !next && setEditing(null)} />
