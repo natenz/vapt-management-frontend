@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { catalogAppliesTo, listCatalog } from "@/entities/catalog";
+import { catalogAppliesTo, CvePicker, CwePicker, listCatalog } from "@/entities/catalog";
 import {
   ApplicationFindingFields,
   applicationFindingInput,
@@ -19,7 +19,10 @@ import {
   NetworkFindingFields,
   networkFindingInput,
   networkFindingSchema,
+  owaspOptions,
   SEVERITIES,
+  SeverityBadge,
+  suggestOwasp,
   toFindingCvssUpdate,
   updateFinding,
   uploadEvidence,
@@ -28,7 +31,9 @@ import {
 } from "@/entities/finding";
 import { useAccess } from "@/entities/session";
 import type { ProjectDetail } from "@/entities/project";
+import { normalizeAssetType } from "@/shared/lib/asset-type";
 import { refineCvss } from "@/shared/lib/cvss";
+import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, Input } from "@/shared/ui/input";
@@ -54,6 +59,7 @@ const editSchema = z.object({
   cvss_vector: z.string().max(2000, "CVSS vector can be at most 2000 characters"),
   cvss_base_score: z.string(),
   endpoint: z.string(),
+  owasp_category: z.string(),
 }).superRefine((v, ctx) => {
   refineCvss(v, ctx);
   if (v.status === "closed_with_note" && !v.status_note.trim()) ctx.addIssue({ code: "custom", path: ["status_note"], message: "Enter why the finding is closed with a note" });
@@ -84,7 +90,7 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
   // Category terpasang bisa di luar daftar (tipe lain atau belum di-ACC): tetap ditampilkan.
   const currentMissing = Boolean(f.catalog_vulna_id) && !categoryOptions.some((c) => c.vulna_id === f.catalog_vulna_id);
   const initialCvss = cvssFormValuesOf(f);
-  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitted } } = useForm<EditValues>({
+  const { register, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitted } } = useForm<EditValues>({
     resolver: zodResolver(editSchema),
     defaultValues: {
       ...networkFindingInput(f),
@@ -101,8 +107,22 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
       severity: f.severity as EditValues["severity"],
       ...initialCvss,
       endpoint: f.endpoint ?? "",
+      owasp_category: f.owasp_category ?? "",
     },
   });
+  const assetKind = normalizeAssetType(asset?.asset_type);
+  const owasp = owaspOptions(assetKind);
+  const initialCves = (f.cves ?? []).map((c) => c.cve_id);
+  const [cveIds, setCveIds] = useState(initialCves);
+  // Saran OWASP terakhir: hanya pilihan kosong atau saran sebelumnya yang boleh ditimpa.
+  const suggested = useRef("");
+  const changeCwe = (value: string) => {
+    setValue("cwe", value, { shouldDirty: true, shouldValidate: isSubmitted });
+    const current = getValues("owasp_category");
+    if (current && current !== suggested.current) return;
+    suggested.current = suggestOwasp(assetKind, value);
+    setValue("owasp_category", suggested.current);
+  };
   const watchStatus = watch("status");
   // Foto diantre dan ditandai hapus di form; baru berlaku saat Save, sesudah isian temuan tersimpan.
   const [queued, setQueued] = useState<File[]>([]);
@@ -158,8 +178,39 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
       // Hanya bila CVSS berubah, dan selalu keadaan lengkap: menyimpan temuan lama tidak menulis ulang CVSS-nya.
       ...toFindingCvssUpdate(v, initialCvss),
       endpoint: v.endpoint,
+      owasp_category: owasp.length > 0 && v.owasp_category !== (f.owasp_category ?? "") ? v.owasp_category : undefined,
+      cve_ids: cveIds.join() !== initialCves.join() ? cveIds : undefined,
     });
   }
+  const cveField = (
+    <Field label="CVE" helper="One or more. The details are shown under Description.">
+      {(x) => (
+        <CvePicker
+          id={x.id}
+          value={cveIds}
+          onChange={setCveIds}
+          canAdd={access.can("catalog", "can_create")}
+          renderSeverity={(severity, score) => <SeverityBadge severity={toSeverityKey(severity)} count={score ?? undefined} />}
+          onPick={(_, cwe) => { if (!getValues("cwe")?.trim() && cwe) changeCwe(`CWE-${cwe}`); }}
+        />
+      )}
+    </Field>
+  );
+  const cweField = (
+    <Field label="CWE" error={errors.cwe?.message}>
+      {(x) => <CwePicker {...x} value={watch("cwe") ?? ""} onChange={changeCwe} />}
+    </Field>
+  );
+  const owaspField = owasp.length > 0 ? (
+    <Field label="OWASP Top 10">
+      {(x) => (
+        <select {...x} className={selectClass} {...register("owasp_category")}>
+          <option value="">Not classified</option>
+          {owasp.map(([code, label]) => <option key={code} value={code}>{code} - {label}</option>)}
+        </select>
+      )}
+    </Field>
+  ) : null;
   return (
     <form noValidate onSubmit={handleSubmit((v) => save.mutate(v))} className="flex w-full flex-col gap-3">
       {save.error ? <Alert tone="error" title="Could not save changes" compact>{save.error.message}</Alert> : null}
@@ -202,8 +253,11 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
           {allowedFindingStatuses(f, projectStatus, access).map((s) => <option key={s} value={s}>{findingStatusLabel(s)}</option>)}
         </select>}</Field>
         {watchStatus === "closed_with_note" ? <Field label="Reason for closing" error={errors.status_note?.message}>{(x) => <Textarea {...x} maxLength={500} {...register("status_note")} readOnly={!canEditFindingStatus(access, projectStatus)} />}</Field> : null}
-        {network ? <NetworkFindingFields register={register} errors={errors} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} />}
-      </> : <Field label="Endpoint">{(x) => <Input {...x} {...register("endpoint")} />}</Field>}
+        {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={cveField} /> : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={cveField} />}
+      </> : <>
+        <Field label="Endpoint">{(x) => <Input {...x} {...register("endpoint")} />}</Field>
+        {cveField}
+      </>}
       </fieldset>
       <EvidenceEditor
         evidences={f.evidences ?? []}

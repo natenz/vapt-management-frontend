@@ -1,20 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog } from "@/entities/catalog";
+import { CATALOG_TYPE_LABEL, catalogAppliesTo, catalogCvssFormValues, listCatalog, CvePicker, CwePicker } from "@/entities/catalog";
 import { createFinding, uploadEvidence, SEVERITIES, FINDING_STATUSES, CvssInput, NetworkFindingFields, networkFindingSchema, networkFindingInput, isNetworkAsset, canEditFindingStatus, canEditFindingCode, toFindingCvssPayload, type Finding } from "@/entities/finding";
 import { assetMobilePlatform, assetTypeLabel, type ProjectDetail } from "@/entities/project";
 import { normalizeAssetType } from "@/shared/lib/asset-type";
 import { useAccess, useSession } from "@/entities/session";
 import { refineCvss } from "@/shared/lib/cvss";
+import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
 import { notify } from "@/shared/ui/toast";
 import { Textarea } from "@/shared/ui/textarea";
-import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind } from "@/entities/finding";
+import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind, owaspOptions, suggestOwasp, SeverityBadge } from "@/entities/finding";
 
 import { EvidenceUploader } from "./evidence-uploader";
 
@@ -39,6 +40,7 @@ const schema = z
     cvss_vector: z.string().max(2000, "CVSS vector can be at most 2000 characters"),
     cvss_base_score: z.string(),
     endpoint: z.string().optional(),
+    owasp_category: z.string().optional(),
   })
   .superRefine((v, ctx) => {
     refineCvss(v, ctx);
@@ -64,6 +66,9 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
     defaultValues: { status: "open", status_note: "", cvss_vector: "", cvss_base_score: "" },
   });
   const [photos, setPhotos] = useState<File[]>([]);
+  const [cveIds, setCveIds] = useState<string[]>([]);
+  // Saran OWASP terakhir: hanya pilihan kosong atau saran sebelumnya yang boleh ditimpa.
+  const suggested = useRef("");
   const [savedFinding, setSavedFinding] = useState<Finding | null>(null);
   const sessionUser = useSession((s) => s.user);
   const access = useAccess();
@@ -84,6 +89,18 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const application = kind === "mobile" || kind === "application";
   const detailed = network || application;
   const canSetStatus = canEditFindingStatus(access, project.status?.status_name ?? "");
+  const owasp = owaspOptions(assetKind);
+
+  const suggestFor = (cwe: string) => {
+    const current = getValues("owasp_category") ?? "";
+    if (current && current !== suggested.current) return;
+    suggested.current = suggestOwasp(assetKind, cwe);
+    setValue("owasp_category", suggested.current);
+  };
+  const changeCwe = (value: string) => {
+    setValue("cwe", value, { shouldDirty: true, shouldValidate: isSubmitted });
+    suggestFor(value);
+  };
 
   const mutation = useMutation({
     mutationFn: async (v: Values) => {
@@ -99,6 +116,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
         severity: v.severity || undefined,
         ...toFindingCvssPayload(v),
         endpoint: v.endpoint || undefined,
+        owasp_category: owaspOptions(assetKind).length > 0 ? v.owasp_category || undefined : undefined,
+        cve_ids: cveIds.length > 0 ? cveIds : undefined,
         });
         setSavedFinding(finding);
         void queryClient.invalidateQueries({ queryKey: ["findings", id] });
@@ -115,6 +134,36 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
       onSuccess();
     },
   });
+
+  const cveField = (
+    <Field label="CVE" helper="One or more. The details are shown under Description.">
+      {(f) => (
+        <CvePicker
+          id={f.id}
+          value={cveIds}
+          onChange={setCveIds}
+          canAdd={access.can("catalog", "can_create")}
+          renderSeverity={(severity, score) => <SeverityBadge severity={toSeverityKey(severity)} count={score ?? undefined} />}
+          onPick={(_, cwe) => { if (!getValues("cwe")?.trim() && cwe) changeCwe(`CWE-${cwe}`); }}
+        />
+      )}
+    </Field>
+  );
+  const cweField = (
+    <Field label="CWE" error={errors.cwe?.message}>
+      {(f) => <CwePicker {...f} value={watch("cwe") ?? ""} onChange={changeCwe} />}
+    </Field>
+  );
+  const owaspField = owasp.length > 0 ? (
+    <Field label="OWASP Top 10" helper={watch("owasp_category") && watch("owasp_category") === suggested.current ? "Suggested from the CWE. Change it if needed." : undefined}>
+      {(f) => (
+        <select {...f} className={selectClass} {...register("owasp_category")}>
+          <option value="">Not classified</option>
+          {owasp.map(([code, label]) => <option key={code} value={code}>{code} - {label}</option>)}
+        </select>
+      )}
+    </Field>
+  ) : null;
 
   return (
     <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-5">
@@ -137,6 +186,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                 setValue("object_source", "");
                 setValue("tools", "");
                 setValue("owasp_mobile_2024", "");
+                setValue("owasp_category", "");
+                suggested.current = "";
                 setValue("status", "open");
                 setValue("status_note", "");
               } })}>
@@ -171,7 +222,9 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
                   for (const [field, text] of fromCatalog) {
                     if (text && !getValues(field)?.trim()) setValue(field, text);
                   }
+                  suggestFor(getValues("cwe") ?? "");
                 }
+                if (cveIds.length === 0 && selected.cves?.length) setCveIds(selected.cves.map((c) => c.cve_id));
               } })}>
                 <option value="">No category</option>
                 {categoryOptions.map((c) => (<option key={c.vulna_id} value={c.vulna_id}>{c.title} ({c.severity})</option>))}
@@ -205,7 +258,12 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
             onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
           />
-          {network ? <NetworkFindingFields register={register} errors={errors} /> : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} /> : <Field label="Endpoint" helper="Example: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>}
+          {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={cveField} />
+            : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={cveField} />
+            : <>
+              <Field label="Endpoint" helper="Example: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>
+              {cveField}
+            </>}
         </FieldGroup>
       </fieldset>
       <EvidenceUploader label={detailed ? "Screenshot / Evidence" : undefined} files={photos} onChange={setPhotos} disabled={mutation.isPending} />

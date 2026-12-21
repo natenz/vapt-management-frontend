@@ -23,6 +23,10 @@ export type FindingInput = {
   object_source?: string;
   tools?: string;
   owasp_mobile_2024?: string;
+  /** OWASP Top 10 web ("A01:2025") atau API ("API1:2023"); "" mengosongkan. */
+  owasp_category?: string;
+  /** CVE dari daftar CVE; [] mengosongkan, tidak dikirim berarti tetap. */
+  cve_ids?: string[];
   status?: FindingStatus;
   status_note?: string;
   device_name?: string;

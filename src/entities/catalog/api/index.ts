@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { apiRequest } from "@/shared/api";
-import { catalogImportSchema, cweResultSchema, cweStatusSchema, nvdResultSchema, nvdStatusSchema } from "@/shared/api/schemas";
+import {
+  catalogImportSchema,
+  cveSchema,
+  cweDetailSchema,
+  cweItemSchema,
+  cweResultSchema,
+  cweStatusSchema,
+  cweSyncSchema,
+  nvdResultSchema,
+  nvdStatusSchema,
+} from "@/shared/api/schemas";
 import { catalogSchema, type CatalogInput, type CatalogStatus, type CatalogVulna } from "../model/types";
 
 /** BE membatasi 100 entri per halaman, jadi semua halaman diambil: daftar pilihan tidak boleh terpotong diam-diam. */
@@ -43,3 +53,21 @@ export const lookupCwe = async (cweId: string) =>
 
 export const lookupCve = async (cveId: string) =>
   (await apiRequest(`/nvd/cves/${encodeURIComponent(cveId)}`, { method: "GET" }, nvdResultSchema)).data;
+
+/** Pustaka CWE (tanpa teks panjang). Kosong sebelum disinkronkan pertama kali. */
+export const listCwes = async () => (await apiRequest("/cwes", { method: "GET" }, z.array(cweItemSchema))).data;
+
+export const getCwe = async (id: number) => (await apiRequest(`/cwes/${id}`, { method: "GET" }, cweDetailSchema)).data;
+
+export const getCweSync = async () => (await apiRequest("/cwe-sync", { method: "GET" }, cweSyncSchema)).data;
+
+/** Unduhan berjalan di server; pantau lewat getCweSync. */
+export const startCweSync = async () => (await apiRequest("/cwe-sync", { method: "POST" }, cweSyncSchema)).data;
+
+export const listCves = async () => (await apiRequest("/cves", { method: "GET" }, z.array(cveSchema))).data;
+
+/** `cwes` yang dikirim menggantikan CWE dari NVD. */
+export const addCve = async (body: { cve_id: string; cwes?: number[] }) =>
+  (await apiRequest("/cves", { method: "POST", body }, cveSchema)).data;
+
+export const deleteCve = async (id: number) => (await apiRequest(`/cves/${id}`, { method: "DELETE" }, z.unknown())).data;

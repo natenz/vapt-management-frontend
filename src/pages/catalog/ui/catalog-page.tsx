@@ -62,6 +62,9 @@ import {
   type CatalogFilters,
 } from "../model/catalog-filters";
 import { CatalogFilterBar } from "./catalog-filter-bar";
+import { CatalogSectionTabs, parseCatalogSection } from "./catalog-section-tabs";
+import { CveSection } from "./cve-section";
+import { CweSection } from "./cwe-section";
 import { CatalogTypeChips } from "./catalog-type-chips";
 
 const baseColumns: ColumnDef<CatalogVulna>[] = [
@@ -170,6 +173,14 @@ const editAction = (entry: CatalogVulna, onEdit: (c: CatalogVulna) => void) => (
 });
 
 export function CatalogPage() {
+  const [searchParams] = useSearchParams();
+  const section = parseCatalogSection(searchParams);
+  if (section === "cwe") return <CweSection />;
+  if (section === "cve") return <CveSection />;
+  return <VulnerabilitiesSection />;
+}
+
+function VulnerabilitiesSection() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(
     () => parseCatalogFilters(searchParams),
@@ -381,6 +392,7 @@ export function CatalogPage() {
           ) : undefined
         }
       />
+      <CatalogSectionTabs active="vulnerabilities" />
       {error ? (
         <Alert tone="error" title="Could not load the catalog">
           {error.message}

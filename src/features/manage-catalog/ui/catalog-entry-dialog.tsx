@@ -4,6 +4,9 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
+  CvePicker,
+  CwePicker,
+  listCwes,
   CATALOG_TYPE_LABEL,
   createCatalog,
   getCweStatus,
@@ -15,10 +18,11 @@ import {
   type CatalogVulna,
   type NvdOption,
 } from "@/entities/catalog";
-import { CvssInput, SEVERITIES } from "@/entities/finding";
+import { CvssInput, SeverityBadge, SEVERITIES } from "@/entities/finding";
+import { useAccess } from "@/entities/session";
 import { ASSET_TYPES } from "@/shared/lib/asset-type";
 import { cvssBaseScore, cvssRating, normalizeCvssInput, parseCvssVector, ratingSeverity, resolveCvss } from "@/shared/lib/cvss";
-import { fmtDate } from "@/shared/lib/format";
+import { fmtDate, toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -57,12 +61,20 @@ type Props = {
   entry?: CatalogVulna;
   /** Pentester mengajukan entri yang masih harus di-ACC. */
   proposing?: boolean;
+  /** Entri baru yang dibuka dari pustaka CWE sudah membawa CWE-nya. */
+  initialCwe?: string;
 };
 
 /** Tambah, ajukan, atau edit entri katalog; teks bisa diisi dari CWE dan CVSS diambil dari NVD. */
-export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = false }: Props) {
+export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = false, initialCwe }: Props) {
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<string | null>(null);
+  const storedCves = (entry?.cves ?? []).map((c) => c.cve_id);
+  const [relatedCves, setRelatedCves] = useState(storedCves);
+  const access = useAccess();
+  // Pustaka CWE yang sudah disinkronkan menggantikan ketik bebas dengan pilihan.
+  const library = useQuery({ queryKey: ["cwes"], queryFn: listCwes, enabled: open, retry: false, staleTime: 5 * 60_000 });
+  const hasLibrary = (library.data?.length ?? 0) > 0;
   const {
     register,
     handleSubmit,
@@ -73,7 +85,10 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
     clearErrors,
     watch,
     formState: { errors, isSubmitted },
-  } = useForm<CatalogFormValues>({ resolver: zodResolver(catalogFormSchema), defaultValues: catalogFormDefaults(entry) });
+  } = useForm<CatalogFormValues>({
+    resolver: zodResolver(catalogFormSchema),
+    defaultValues: { ...catalogFormDefaults(entry), ...(initialCwe && !entry ? { cwe: initialCwe } : {}) },
+  });
 
   const status = useQuery({ queryKey: ["nvd-status"], queryFn: getNvdStatus, enabled: open, retry: false, staleTime: 5 * 60_000 });
   const nvdEnabled = status.data?.enabled === true;
@@ -155,15 +170,22 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
 
   const save = useMutation({
     mutationFn: (values: CatalogFormValues) => {
-      const body = toCatalogInput(values, matchNvdSource(values, { result: lookup.data, stored: entry, picked })?.source ?? null);
+      const body = {
+        ...toCatalogInput(values, matchNvdSource(values, { result: lookup.data, stored: entry, picked })?.source ?? null),
+        ...(relatedCves.join() !== storedCves.join() ? { cve_ids: relatedCves } : {}),
+      };
       return entry ? updateCatalog(entry.vulna_id, body) : createCatalog(body);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      // Jumlah "In catalog" di pustaka CWE ikut berubah.
+      void queryClient.invalidateQueries({ queryKey: ["cwes"] });
+      void queryClient.invalidateQueries({ queryKey: ["cwe"] });
       notify.success(entry ? "Changes saved" : proposing ? "Submission sent, waiting for Tech Lead approval" : "Added to catalog");
       if (!entry) {
         reset(catalogFormDefaults());
         setPicked(null);
+        setRelatedCves([]);
         lookup.reset();
         cweLookup.reset();
       }
@@ -204,7 +226,18 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
               <p className="text-caption text-ink-muted">Leave empty if it applies to all types.</p>
             </fieldset>
             <Field label="CWE ID (optional)" helper="Fill from CWE copies the weakness text into the fields that are still empty." error={errors.cwe?.message}>
-              {(f) => (
+              {(f) => hasLibrary ? (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <div className="min-w-0 sm:flex-1">
+                    <CwePicker {...f} value={cwe} onChange={(value) => { clearErrors("cwe"); setValue("cwe", value, change); }} />
+                  </div>
+                  {cweEnabled && cwe ? (
+                    <Button type="button" variant="outline" leadingIcon={<Download />} loading={cweLookup.isPending} onClick={runCweLookup}>
+                      Fill from CWE
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
                     {...f}
@@ -235,6 +268,17 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                   : `Filled from ${filled.cwe}. Fields you had already written were kept.`}
               </p>
             ) : null}
+            <Field label="Related CVE (optional)" helper="CVEs from the CVE list that belong to this entry.">
+              {(f) => (
+                <CvePicker
+                  id={f.id}
+                  value={relatedCves}
+                  onChange={setRelatedCves}
+                  canAdd={access.can("catalog", "can_create")}
+                  renderSeverity={(s, score) => <SeverityBadge severity={toSeverityKey(s)} count={score ?? undefined} />}
+                />
+              )}
+            </Field>
             <Field label="CVE ID (optional)" helper="Leave empty for general findings without a CVE." error={errors.cve_id?.message}>
               {(f) => (
                 <div className="flex flex-col gap-2 sm:flex-row">

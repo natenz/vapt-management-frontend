@@ -1,6 +1,7 @@
 import type { Finding } from "./types";
 import { APPLICATION_TEXT_FIELDS, findingKind, OWASP_MOBILE_2024 } from "./application-finding";
 import { NETWORK_TEXT_FIELDS } from "./network-finding";
+import { owaspLabel } from "./owasp";
 
 export interface FindingRow {
   key: string;
@@ -44,6 +45,6 @@ export function findingRows(f: Finding, assetType?: string | null): FindingRow[]
     row("cwe", "CWE", f.cwe),
     ...(mobile
       ? [row("owasp", "OWASP Mobile Top 10 2024", category ? category.join(": ") : f.owasp_mobile_2024)]
-      : []),
+      : f.owasp_category ? [row("owasp", "OWASP Top 10", owaspLabel(f.owasp_category))] : []),
   ];
 }

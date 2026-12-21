@@ -1,8 +1,10 @@
+import { toSeverityKey } from "@/shared/lib/format";
 import { SegmentedTabsList, SegmentedTabsTrigger, Tabs, TabsContent } from "@/shared/ui/tabs";
 import { findingRows, type FindingRow } from "../model/finding-rows";
 import type { Finding } from "../model/types";
 import { CvssDetails } from "./cvss-details";
 import { EvidencePhoto } from "./evidence-photo";
+import { SeverityBadge } from "./severity-badge";
 
 const TABS = [
   ["overview", "Overview"],
@@ -59,6 +61,23 @@ export function FindingDetailView({ finding: f, assetType }: { finding: Finding;
       </TabsContent>
       <TabsContent value="description" className="mt-0 min-h-0 flex-1 overflow-y-auto">
         <Rows rows={description} />
+        {(f.cves?.length ?? 0) > 0 ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <p className="text-caption text-ink-muted">CVE</p>
+            <ul aria-label={`CVE ${f.custom_title}`} className="flex flex-col gap-2">
+              {f.cves!.map((c) => (
+                <li key={c.id} className="text-body-sm text-ink-secondary">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <a className="font-medium text-brand focus-ring" href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(c.cve_id)}`} target="_blank" rel="noreferrer">{c.cve_id}</a>
+                    {c.severity ? <SeverityBadge severity={toSeverityKey(c.severity)} count={c.cvss_score ?? undefined} /> : null}
+                    <span className="text-caption text-ink-muted">{c.cwes.map((n) => `CWE-${n}`).join(", ")}</span>
+                  </span>
+                  <span className="mt-1 line-clamp-2 break-words">{c.description}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </TabsContent>
       <TabsContent value="recommendation" className="mt-0 min-h-0 flex-1 overflow-y-auto">
         <Rows rows={recommendation} />

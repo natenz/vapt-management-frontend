@@ -1,6 +1,7 @@
 export * from "./model/types";
 export * from "./model/network-finding";
 export * from "./model/application-finding";
+export * from "./model/owasp";
 export * from "./model/cvss-display";
 export * from "./model/cvss-payload";
 export * from "./model/status-label";

@@ -1,13 +1,10 @@
 import { z } from "zod";
-import { catalogTypes, toCatalogCvssPayload, type CatalogInput, type CatalogVulna } from "@/entities/catalog";
+import { catalogTypes, isCveId, normalizeCveId, CVE_FORMAT_MESSAGE, toCatalogCvssPayload, type CatalogInput, type CatalogVulna } from "@/entities/catalog";
 import { SEVERITIES } from "@/entities/finding";
 import { ASSET_TYPES } from "@/shared/lib/asset-type";
 import { normalizeCvssInput, parseCvssVector, refineCvss } from "@/shared/lib/cvss";
 
-const CVE_FORMAT = /^CVE-\d{4}-\d{4,7}$/;
-export const CVE_FORMAT_MESSAGE = "Invalid CVE format (example: CVE-2021-44228).";
-
-export const normalizeCveId = (input: string) => input.trim().toUpperCase();
+export { isCveId, normalizeCveId, CVE_FORMAT_MESSAGE };
 
 export const CWE_FORMAT_MESSAGE = "Invalid CWE format (example: CWE-89).";
 /** "cwe-89" atau "89" menjadi "CWE-89"; `null` bila bukan satu ID CWE. */
@@ -15,7 +12,6 @@ export function normalizeCweId(input: string): string | null {
   const match = /^(?:CWE-)?([1-9]\d{0,5})$/i.exec(input.trim());
   return match ? `CWE-${match[1]}` : null;
 }
-export const isCveId = (input: string) => CVE_FORMAT.test(normalizeCveId(input));
 
 export const catalogFormSchema = z
   .object({

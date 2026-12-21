@@ -18,7 +18,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderForm(type: string, attributes?: Record<string, unknown>, catalog: unknown[] = []) {
+function renderForm(type: string, attributes?: Record<string, unknown>, catalog: unknown[] = [], library: { cves?: unknown[]; cwes?: unknown[] } = {}) {
   const project: ProjectDetail = {
     project_id: 42, project_name: "Pengujian", client_name: "Telkom", total_mandays: 10, projected_mandays: 10, pm_id: 7,
     assets: [
@@ -30,6 +30,8 @@ function renderForm(type: string, attributes?: Record<string, unknown>, catalog:
   };
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(["catalog", "approved"], catalog);
+  client.setQueryData(["cves"], library.cves ?? []);
+  client.setQueryData(["cwes"], library.cwes ?? []);
   render(<QueryClientProvider client={client}><CreateFindingForm project={project} onSuccess={() => undefined} onCancel={() => undefined} /></QueryClientProvider>);
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
 }
@@ -109,4 +111,33 @@ it("mengganti asset ke tipe lain melepas category yang tidak berlaku", () => {
   fireEvent.change(category(), { target: { value: "3" } });
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "9" } });
   expect(category().value).toBe("3");
+});
+
+it("memakai daftar OWASP sesuai tipe asset, dan mengisi CWE serta sarannya dari CVE yang dipilih", async () => {
+  Element.prototype.scrollIntoView ??= () => {};
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+  vi.mocked(createFinding).mockResolvedValue({
+    vulna_id: 1, project_id: 42, asset_id: 8, pentester_id: 5, status: "open", status_note: "",
+    finding_code: "P42-H-001", custom_title: "RCE", severity: "High",
+  });
+  const cves = [{ id: 1, cve_id: "CVE-2023-46604", severity: "Critical", cvss_score: 10, cwes: [502] }];
+  renderForm("web", undefined, [], { cves, cwes: [] });
+  expect(screen.getByRole("option", { name: "A05:2025 - Injection" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "9" } });
+  expect(screen.getByRole("option", { name: "API1:2023 - Broken Object Level Authorization" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "A05:2025 - Injection" })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "10" } });
+  expect(screen.queryByLabelText("OWASP Top 10")).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
+  fireEvent.click(screen.getByLabelText("CVE"));
+  fireEvent.click(await screen.findByRole("option", { name: /CVE-2023-46604/ }));
+  expect(screen.getByLabelText("CWE")).toHaveValue("CWE-502");
+  expect(screen.getByLabelText("OWASP Top 10")).toHaveValue("A08:2025");
+  fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "RCE" } });
+  fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "High" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
+  await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({
+    cve_ids: ["CVE-2023-46604"], cwe: "CWE-502", owasp_category: "A08:2025",
+  })));
 });

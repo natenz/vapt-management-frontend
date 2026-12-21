@@ -1,7 +1,7 @@
-import { catalogSchema, type CatalogImport, type CatalogVulna, type CweResult, type NvdOption, type NvdResult } from "@/shared/api/schemas";
+import { catalogSchema, type CatalogImport, type CatalogVulna, type Cve, type CweDetail, type CweItem, type CweResult, type CweSync, type NvdOption, type NvdResult } from "@/shared/api/schemas";
 
 export { catalogSchema };
-export type { CatalogImport, CatalogVulna, CweResult, NvdOption, NvdResult };
+export type { CatalogImport, CatalogVulna, Cve, CweDetail, CweItem, CweResult, CweSync, NvdOption, NvdResult };
 
 export type CatalogStatus = "approved" | "pending" | "rejected";
 
@@ -22,4 +22,6 @@ export type CatalogInput = {
   impact?: string;
   references?: string;
   cwe?: string;
+  /** CVE terkait dari daftar CVE; [] mengosongkan, tidak dikirim berarti tetap. */
+  cve_ids?: string[];
 };

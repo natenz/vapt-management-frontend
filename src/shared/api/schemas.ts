@@ -192,6 +192,20 @@ export type ProjectDetail = z.infer<typeof projectDetailSchema>;
 export const cvssMetricSchema = z.object({ name: z.string(), value: z.string(), description: z.string() });
 export type CvssMetric = z.infer<typeof cvssMetricSchema>;
 
+/** Satu CVE di daftar tim; datanya disalin dari NVD saat ditambahkan. */
+export const cveSchema = z.object({
+  id: z.number(),
+  cve_id: z.string(),
+  description: z.string().optional().nullable(),
+  severity: z.string().optional().nullable(),
+  cvss_version: z.string().optional().nullable(),
+  cvss_score: z.number().optional().nullable(),
+  cvss_vector: z.string().optional().nullable(),
+  published_at: z.string().optional().nullable(),
+  cwes: z.array(z.number()).optional().default([]),
+});
+export type Cve = z.infer<typeof cveSchema>;
+
 export const catalogSchema = z.object({
   vulna_id: z.number(),
   title: z.string(),
@@ -219,6 +233,7 @@ export const catalogSchema = z.object({
   status: z.enum(["approved", "pending", "rejected"]).optional().default("approved"),
   created_by: z.number().optional().nullable(),
   reviewed_by: z.number().optional().nullable(),
+  cves: z.array(cveSchema).optional().nullable(),
   creator: userSchema.optional().nullable(),
   reviewer: userSchema.optional().nullable(),
 });
@@ -308,6 +323,9 @@ export const findingSchema = z.object({
   object_source: z.string().optional().nullable(),
   tools: z.string().optional().nullable(),
   owasp_mobile_2024: z.string().optional().nullable(),
+  /** OWASP Top 10 temuan web ("A01:2025") atau API ("API1:2023"). */
+  owasp_category: z.string().optional().nullable(),
+  cves: z.array(cveSchema).optional().nullable(),
   device_name: z.string().optional().nullable(),
   ip_address: z.string().optional().nullable(),
   test_scenario: z.string().optional().nullable(),
@@ -493,3 +511,33 @@ export function envelope<T extends z.ZodType>(data: T) {
     errors: z.unknown().optional(),
   });
 }
+
+/** Satu baris pustaka CWE. */
+export const cweItemSchema = z.object({
+  cwe_id: z.number(),
+  name: z.string(),
+  abstraction: z.string().optional().default(""),
+  mapping: z.string().optional().default(""),
+  cve_count: z.number().optional().default(0),
+  catalog_count: z.number().optional().default(0),
+});
+export type CweItem = z.infer<typeof cweItemSchema>;
+
+export const cweDetailSchema = cweItemSchema.extend({
+  description: z.string().optional().default(""),
+  impact: z.string().optional().default(""),
+  recommendation: z.string().optional().default(""),
+  cves: z.array(cveSchema),
+  catalog: z.array(z.object({ vulna_id: z.number(), title: z.string(), severity: z.string() })),
+});
+export type CweDetail = z.infer<typeof cweDetailSchema>;
+
+export const cweSyncSchema = z.object({
+  enabled: z.boolean(),
+  running: z.boolean(),
+  count: z.number(),
+  version: z.string().optional().default(""),
+  synced_at: z.string().optional().nullable(),
+  error: z.string().optional().default(""),
+});
+export type CweSync = z.infer<typeof cweSyncSchema>;
