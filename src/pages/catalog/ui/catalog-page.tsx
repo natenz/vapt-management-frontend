@@ -29,7 +29,7 @@ import {
 } from "@/entities/catalog";
 import { SeverityBadge, severityRank } from "@/entities/finding";
 import { useAccess } from "@/entities/session";
-import { CatalogEntryDialog, DeleteCatalogDialog, ImportCatalogDialog } from "@/features/manage-catalog";
+import { CatalogEntryDialog, DeleteCatalogDialog, ImportCatalogDialog, ApproveAllButton } from "@/features/manage-catalog";
 import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
@@ -282,9 +282,31 @@ function VulnerabilitiesSection() {
     [activeRows],
   );
 
+  // Usulan diringkas jadi sedikit kolom supaya tombol persetujuan selalu terlihat; rincian ada di popup baris.
   const pendingColumns = useMemo<ColumnDef<CatalogVulna>[]>(
     () => [
-      ...baseColumns,
+      {
+        ...baseColumns[0]!,
+        cell: ({ row }) => {
+          const cves = catalogCves(row.original);
+          const ids = [row.original.cwe, cves[0] ? `${cves[0].cve_id}${cves.length > 1 ? ` +${cves.length - 1}` : ""}` : ""].filter(Boolean).join(" · ");
+          return (
+            <span className="flex min-w-0 flex-col">
+              <span className="text-title-sm font-normal text-ink">{row.original.title}</span>
+              {ids ? <span className="text-caption text-ink-muted">{ids}</span> : null}
+            </span>
+          );
+        },
+      },
+      {
+        ...baseColumns[1]!,
+        cell: ({ row }) => (
+          <span className="flex flex-col items-start gap-1">
+            <SeverityBadge severity={toSeverityKey(row.original.severity)} />
+            {row.original.cvss_score == null ? null : <span className="text-caption text-ink-muted tabular-nums">{row.original.cvss_score.toFixed(1)}</span>}
+          </span>
+        ),
+      },
       {
         id: "creator",
         header: () => (
@@ -324,7 +346,7 @@ function VulnerabilitiesSection() {
         ),
         enableSorting: false,
         cell: ({ row }) => (
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -478,6 +500,7 @@ function VulnerabilitiesSection() {
                   </p>
                 </div>
               </div>
+              {canApprove ? <ApproveAllButton entries={filteredPending} /> : null}
             </div>
 
             <DataTable
