@@ -390,6 +390,26 @@ export const reportSchema = z.object({
 });
 export type ProjectReport = z.infer<typeof reportSchema>;
 
+export const REPORT_TYPES = ["Initial Report", "Final Report"] as const;
+
+/** Isian form report: tertulis di sampul, riwayat dokumen, dan lembar pengesahan. */
+export const reportFormSchema = z.object({
+  form: z.object({
+    report_type: z.enum(REPORT_TYPES),
+    version: z.string(),
+    report_date: z.string(),
+    writer_name: z.string(),
+    consultant_1: z.string(),
+    consultant_2: z.string(),
+    pm_name: z.string(),
+  }),
+  project: z.object({ project_id: z.number(), project_name: z.string(), client_name: z.string() }),
+  assets: z.array(z.object({ assets_id: z.number(), asset_name: z.string(), asset_type: z.string() })),
+});
+export type ReportFormData = z.infer<typeof reportFormSchema>;
+export type ReportForm = ReportFormData["form"];
+export type ReportAsset = ReportFormData["assets"][number];
+
 /* ---------- Hari libur dan kalender tim ---------- */
 
 /** Penugasan (trx_mandays) yang jatuh di hari libur. */

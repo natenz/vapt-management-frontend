@@ -102,6 +102,18 @@ vi.mock("@/entities/finding", async (importOriginal) => {
   };
 });
 
+vi.mock("@/entities/report", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/entities/report")>()),
+  getReportForm: async () => ({
+    form: {
+      report_type: "Initial Report", version: "1.0", report_date: "2026-11-09",
+      writer_name: "", consultant_1: "", consultant_2: "", pm_name: "",
+    },
+    project: { project_id: 1, project_name: "Project Test", client_name: "Klien" },
+    assets: [],
+  }),
+}));
+
 vi.mock("@/entities/catalog", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/entities/catalog")>();
   return {
@@ -212,7 +224,7 @@ describe("Router Pages Smoke Tests", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Report" }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Project Test"]);
     expect(screen.getByRole("navigation", { name: "Project sections" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Download DOCX" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Download Word" })).toBeInTheDocument();
   });
 
   it.each(["/projects", "/projects/new", "/projects/1", "/projects/1/report", "/resources", "/calendar", "/reports", "/catalog"])(

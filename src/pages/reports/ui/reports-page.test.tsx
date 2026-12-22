@@ -1,280 +1,291 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { ProjectReport } from "@/entities/finding";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReportFormData } from "@/entities/report";
 import { useSession } from "@/entities/session";
-import { sessionUserFor } from "@/shared/testing/default-access";
+import { ApiError } from "@/shared/api";
+import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
 import { withoutRights } from "@/shared/testing/without-rights";
+import { ReportPage, ReportsIndexPage } from "./reports-page";
 
-const downloadReportDocx = vi.hoisted(() => vi.fn(() => Promise.resolve(new Blob())));
+const api = vi.hoisted(() => ({
+  getReportForm: vi.fn(),
+  saveReportForm: vi.fn(),
+  getReportPdf: vi.fn(),
+  downloadReportDocx: vi.fn(),
+  listAllProjects: vi.fn(),
+}));
 
 vi.mock("docx-preview", () => ({
   renderAsync: async (_file: Blob, container: HTMLElement) => {
-    container.textContent = "Isi DOCX";
+    container.innerHTML = '<p>Isi DOCX</p><a href="https://luar.test">luar</a>';
   },
 }));
+vi.mock("@/entities/report", async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
+vi.mock("@/entities/project", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  listAllProjects: api.listAllProjects,
+}));
 
-const report = {
-  generated_at: "2026-11-09T00:00:00Z",
-  project: { project_id: 4, project_name: "VAPT E-Commerce", client_name: "X", total_mandays: 13, pm_id: 1, start_date: "2026-10-01", end_date: "2026-10-30" },
-  assets: [
-    { assets_id: 6, asset_name: "Storefront", asset_type: "web", mandays: 8, project_id: 4, domain: "shop.x.id" },
-    { assets_id: 7, asset_name: "Checkout API", asset_type: "api", mandays: 5, project_id: 4 },
-    { assets_id: 8, asset_name: "Asset Kosong", asset_type: "web", mandays: 1, project_id: 4 },
+const formFor = (id: number, name: string): ReportFormData => ({
+  form: {
+    report_type: "Initial Report", version: "1.0", report_date: "2026-11-20",
+    writer_name: "Tia Penulis", consultant_1: "", consultant_2: "", pm_name: "Budi Manajer",
+  },
+  project: { project_id: id, project_name: name, client_name: "PT Klien" },
+  assets: id === 6 ? [] : [
+    { assets_id: 6, asset_name: "Storefront", asset_type: "web" },
+    { assets_id: 7, asset_name: "Checkout API", asset_type: "api" },
   ],
-  summary: { total_findings: 4, by_severity: { Critical: 1, High: 2, Low: 1 }, by_status: {} },
-  findings: [
-    {
-      vulna_id: 1, finding_code: "EC-H-001", custom_title: "SQLi login", severity: "High", status: "open", pentester_id: 1, project_id: 4, asset_id: 6,
-      cvss_base_score: 8.1, endpoint: "POST /login", app_name: "Storefront Web", description: "Username masuk ke query tanpa disaring.",
-      evidences: [{ evidence_id: 9, file_name: "sqli.png" }],
-    },
-    { vulna_id: 2, finding_code: "EC-H-002", custom_title: "Weak JWT", severity: "High", status: "closed_with_note", pentester_id: 1, project_id: 4, asset_id: 7, cvss_base_score: 7.4 },
-    { vulna_id: 3, finding_code: "EC-L-001", custom_title: "Verbose errors", severity: "Low", status: "closed", pentester_id: 1, project_id: 4, asset_id: 7 },
-    { vulna_id: 4, finding_code: "EC-C-001", custom_title: "Upload tanpa validasi", severity: "Critical", status: "open", pentester_id: 1, project_id: 4, asset_id: 6, cvss_base_score: 9.8 },
-  ],
-} as unknown as ProjectReport;
-
-vi.mock("@/entities/finding", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/entities/finding")>();
-  return {
-    ...actual,
-    getReport: async () => report,
-    downloadReportDocx,
-  };
 });
 
-vi.mock("@/entities/project", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/entities/project")>();
-  return {
-    ...actual,
-    listProjects: async () => ({
-      data: [
-        {
-          project_id: 7,
-          project_name: "Project Draft",
-          client_name: "Klien Draft",
-          start_date: "2026-10-01",
-          end_date: "2026-10-30",
-          status: { status_process_id: 1, status_name: "Draft" },
-        },
-        {
-          project_id: 4,
-          project_name: "VAPT E-Commerce",
-          client_name: "Klien Telkom",
-          start_date: "2026-10-01",
-          end_date: "2026-10-30",
-          status: { status_process_id: 6, status_name: "Initial Report" },
-        },
-        {
-          project_id: 5,
-          project_name: "Project Scoping",
-          client_name: "Klien Awal",
-          start_date: "2026-10-01",
-          end_date: "2026-10-30",
-          status: { status_process_id: 2, status_name: "Scoping" },
-        },
-        {
-          project_id: 6,
-          project_name: "Project Done",
-          client_name: "Klien Selesai",
-          start_date: "2026-10-01",
-          end_date: "2026-10-30",
-          status: { status_process_id: 10, status_name: "Done" },
-        },
-      ],
-      meta: { page: 1, limit: 100, total: 4 },
-    }),
-  };
+const project = (project_id: number, project_name: string, status_name: string) => ({
+  project_id, project_name, client_name: "PT Klien", status: { status_process_id: 1, status_name },
 });
 
-async function renderReport(off: "can_print"[] = []) {
-  useSession.setState({ token: "token", user: withoutRights(sessionUserFor("project_manager", 1), "report", ...off) });
-  const { ReportPage } = await import("./reports-page");
+const pdf = new Blob(["%PDF-1.7"], { type: "application/pdf" });
+const docx = new Blob(["docx"]);
+
+function Location() {
+  return <output data-testid="url">{useLocation().search}</output>;
+}
+
+function open(path: string, role: BuiltInRole = "project_manager", off?: { menu: string; right: "can_read" | "can_print" }) {
+  const user = sessionUserFor(role, 1);
+  useSession.setState({ token: "token", user: off ? withoutRights(user, off.menu, off.right) : user });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/projects/4/report"]}>
-        <Routes><Route path="/projects/:projectId/report" element={<ReportPage />} /></Routes>
+      <MemoryRouter initialEntries={[path]}>
+        <Location />
+        <Routes>
+          <Route path="/reports" element={<ReportsIndexPage />} />
+          <Route path="/projects/:projectId/report" element={<ReportPage />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return userEvent.setup();
 }
 
-const rowTexts = (table: HTMLElement) =>
-  within(table)
-    .getAllByRole("row")
-    .slice(1)
-    .map((row) => within(row).getAllByRole("cell").slice(0, -1).map((cell) => cell.textContent));
+const openTab = async (role?: BuiltInRole) => {
+  const user = open("/projects/4/report", role);
+  await screen.findByLabelText("Version");
+  return user;
+};
+const previewButton = () => screen.getByRole("button", { name: "Preview report" });
+const order = (mock: ReturnType<typeof vi.fn>) => mock.mock.invocationCallOrder[0]!;
 
-// jsdom tidak punya dua API ini; Tabs memakainya untuk chevron dan auto-scroll chip.
+// jsdom tidak punya API ini; Select dan preview memakainya.
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.hasPointerCapture ??= () => false;
   globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  URL.createObjectURL = vi.fn(() => "blob:report");
+  URL.revokeObjectURL = vi.fn();
 });
 
-describe("ReportPage", () => {
-  it("tanpa hak print tidak ada pratinjau atau unduhan DOCX", async () => {
-    await renderReport(["can_print"]);
-    await screen.findByRole("table", { name: "Project findings" });
-    expect(screen.queryByRole("button", { name: /Download/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /preview/i })).not.toBeInTheDocument();
-  });
-
-  it("menampilkan temuan sebagai tabel, urut dari yang paling parah, tanpa membuka detailnya", async () => {
-    await renderReport();
-    const table = await screen.findByRole("table", { name: "Project findings" });
-
-    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
-      "Code", "Finding", "Asset", "Severity", "CVSS", "Status", "Details",
-    ]);
-    expect(rowTexts(table)).toEqual([
-      ["EC-C-001", "Upload tanpa validasi", "Storefront", "Critical", "9.8", "Open"],
-      ["EC-H-001", "SQLi login", "Storefront", "High", "8.1", "Open"],
-      ["EC-H-002", "Weak JWT", "Checkout API", "High", "7.4", "Closed with note"],
-      ["EC-L-001", "Verbose errors", "Checkout API", "Low", "-", "Closed"],
-    ]);
-    expect(within(table).getByText("Critical")).toHaveClass("bg-sev-critical", "text-sev-critical-on");
-    expect(screen.queryByText("Username masuk ke query tanpa disaring.")).not.toBeInTheDocument();
-  });
-
-  it("tombol Details membuka modal berisi detail temuan; fokus kembali setelah ditutup", async () => {
-    const user = userEvent.setup();
-    await renderReport();
-    const button = await screen.findByRole("button", { name: "Details of SQLi login" });
-    await user.click(button);
-
-    const dialog = screen.getByRole("dialog", { name: "SQLi login" });
-    // Tinggi tetap, supaya modal tidak loncat saat pindah tab.
-    expect(dialog).toHaveClass("h-[min(42rem,90dvh)]");
-    expect(within(dialog).getByText("EC-H-001 · Storefront · POST /login")).toBeInTheDocument();
-    expect(within(dialog).getByText("High")).toBeInTheDocument();
-    expect(within(dialog).getByText("CVSS 8.1 (High)")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("tab", { name: "Description" }));
-    expect(within(dialog).getByText("Username masuk ke query tanpa disaring.")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("tab", { name: "Evidence" }));
-    expect(within(dialog).getByText("sqli.png")).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(button).toHaveFocus();
-  });
-
-  it("klik baris juga membuka detail temuannya", async () => {
-    const user = userEvent.setup();
-    await renderReport();
-    await user.click(await screen.findByText("Weak JWT"));
-    expect(screen.getByRole("dialog", { name: "Weak JWT" })).toBeInTheDocument();
-  });
-
-  it("dua tab: Report Proyek (semua findings) dan Report per Asset (dikelompokkan, asset kosong tetap tampil)", async () => {
-    const user = userEvent.setup();
-    const { ReportPage } = await import("./reports-page");
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={["/projects/4/report"]}>
-          <Routes><Route path="/projects/:projectId/report" element={<ReportPage />} /></Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByText("SQLi login")).toBeInTheDocument();
-    expect(screen.getAllByText(/Weak JWT|Verbose errors|SQLi login/)).toHaveLength(3);
-    expect(screen.getByText("Upload tanpa validasi")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: /Report per Asset/ }));
-    const checkout = await screen.findByRole("region", { name: "Asset report Checkout API" });
-    expect(within(checkout).getAllByText(/Weak JWT|Verbose errors/)).toHaveLength(2);
-    expect(within(checkout).queryByText("SQLi login")).toBeNull();
-    // Di dalam kartu asset kolom Asset tidak perlu.
-    const assetTable = within(checkout).getByRole("table", { name: "Findings of Checkout API" });
-    expect(within(assetTable).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
-      "Code", "Finding", "Severity", "CVSS", "Status", "Details",
-    ]);
-    const kosong = screen.getByRole("region", { name: "Asset report Asset Kosong" });
-    expect(within(kosong).getByText("No findings on this asset.")).toBeInTheDocument();
-  });
-
-  it("membuka pratinjau DOCX proyek dan asset yang dipilih", async () => {
-    const user = userEvent.setup();
-    const { ReportPage } = await import("./reports-page");
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={["/projects/4/report"]}>
-          <Routes><Route path="/projects/:projectId/report" element={<ReportPage />} /></Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    const trigger = await screen.findByRole("button", { name: "Report preview" });
-    await user.click(trigger);
-    const projectPreview = screen.getByRole("dialog", { name: "Report preview" });
-    expect(within(projectPreview).getByText("VAPT E-Commerce")).toBeInTheDocument();
-    expect(await within(projectPreview).findByTitle("Report document")).toHaveAttribute("sandbox", "");
-    expect(downloadReportDocx).toHaveBeenLastCalledWith(4, undefined, expect.any(AbortSignal));
-
-    await user.keyboard("{Escape}");
-    expect(trigger).toHaveFocus();
-    await user.click(screen.getByRole("tab", { name: /Report per Asset/ }));
-    const asset = screen.getByRole("region", { name: "Asset report Checkout API" });
-    await user.click(within(asset).getByRole("button", { name: "Asset report preview" }));
-    const assetPreview = screen.getByRole("dialog", { name: "Report preview" });
-    expect(within(assetPreview).getByText("Checkout API")).toBeInTheDocument();
-    expect(await within(assetPreview).findByTitle("Report document")).toHaveAttribute("srcdoc", expect.stringContaining("Isi DOCX"));
-    expect(downloadReportDocx).toHaveBeenLastCalledWith(4, 7, expect.any(AbortSignal));
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+  api.getReportForm.mockImplementation(async (id: number) => formFor(id, id === 4 ? "VAPT E-Commerce" : "Proyek Lain"));
+  api.saveReportForm.mockResolvedValue(undefined);
+  api.getReportPdf.mockResolvedValue(pdf);
+  api.downloadReportDocx.mockResolvedValue(docx);
+  api.listAllProjects.mockResolvedValue({
+    data: [
+      project(7, "Proyek Draft", "Draft"),
+      project(4, "VAPT E-Commerce", "Initial Report"),
+      project(6, "Proyek Lain", "Done"),
+    ],
   });
 });
 
-describe("ReportsIndexPage", () => {
-  it("tanpa hak Projects menjelaskan sebabnya, bukan menampilkan galat server", async () => {
-    useSession.setState({ token: "token", user: withoutRights(sessionUserFor("project_manager", 1), "projects", "can_read") });
-    const { ReportsIndexPage } = await import("./reports-page");
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter><ReportsIndexPage /></MemoryRouter>
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByText("You do not have access to projects")).toBeInTheDocument();
+describe("tab Report", () => {
+  it("langsung berupa form berisi data proyek, tanpa daftar temuan", async () => {
+    await openTab();
+    expect(screen.getByRole("heading", { level: 2, name: "Report" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Report type" })).toHaveTextContent("Initial Report");
+    expect(screen.getByLabelText("Version")).toHaveValue("1.0");
+    expect(screen.getByLabelText("Report date")).toHaveValue("2026-11-20");
+    expect(screen.getByLabelText("Technical Writer")).toHaveValue("Tia Penulis");
+    expect(screen.getByLabelText("Cybersecurity Consultant 1")).toHaveValue("");
+    expect(screen.getByLabelText("Cybersecurity Consultant 2")).toHaveValue("");
+    expect(screen.getByLabelText("Project Manager")).toHaveValue("Budi Manajer");
+    expect(screen.getByText("No preview yet")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Project")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("menampilkan judul Reports tanpa deskripsi untuk Project Manager", async () => {
-    useSession.setState({
-      token: "token",
-      user: sessionUserFor("project_manager", 1),
-    });
-    const { ReportsIndexPage } = await import("./reports-page");
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter><ReportsIndexPage /></MemoryRouter>
-      </QueryClientProvider>,
-    );
+  it("Preview report menyimpan isian dulu, lalu menampilkan PDF di sebelah form", async () => {
+    const user = await openTab();
+    await user.type(screen.getByLabelText("Cybersecurity Consultant 1"), " Rina Konsultan ");
+    await user.click(previewButton());
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
-    expect(screen.queryByText("Projects you can open.")).not.toBeInTheDocument();
+    expect(await screen.findByTitle("Report preview")).toHaveAttribute("src", expect.stringMatching(/^blob:report#/));
+    expect(screen.getByRole("link", { name: "Open in new tab" })).toHaveAttribute("href", "blob:report");
+    expect(api.saveReportForm).toHaveBeenCalledWith(4, { ...formFor(4, "").form, consultant_1: "Rina Konsultan" });
+    expect(api.getReportPdf).toHaveBeenCalledWith(4, undefined);
+    expect(order(api.saveReportForm)).toBeLessThan(order(api.getReportPdf));
+    expect(screen.queryByText("No preview yet")).not.toBeInTheDocument();
   });
 
-  it("merender tabel proyek siap report beserta toolbar dan aksinya", async () => {
-    useSession.setState({
-      token: "token",
-      user: sessionUserFor("technical_writer", 8),
-    });
-    const { ReportsIndexPage } = await import("./reports-page");
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
-          <ReportsIndexPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+  it("report satu asset memakai asset yang dipilih", async () => {
+    const user = await openTab();
+    await user.click(screen.getByRole("tab", { name: "One asset" }));
+    const asset = screen.getByRole("combobox", { name: "Asset" });
+    expect(asset).toHaveTextContent("Storefront (Web App)");
+    await user.click(asset);
+    await user.click(screen.getByRole("option", { name: "Checkout API (API)" }));
+    await user.click(previewButton());
+    await screen.findByTitle("Report preview");
+    expect(api.getReportPdf).toHaveBeenCalledWith(4, 7);
+    expect(screen.getByText("Initial Report · Checkout API")).toBeInTheDocument();
+  });
 
-    expect(await screen.findByText("VAPT E-Commerce")).toBeInTheDocument();
-    expect(screen.getByText("Klien Telkom")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Open Report" })).toHaveLength(4);
-    expect(screen.getAllByRole("link", { name: "Open Report" }).find((link) => link.getAttribute("href") === "/projects/4/report")).toBeInTheDocument();
-    expect(screen.getByText("4 reports")).toBeInTheDocument();
-    expect(screen.getByText("Project Draft")).toBeInTheDocument();
-    expect(screen.getByText("Project Scoping")).toBeInTheDocument();
-    expect(screen.getByText("Project Done")).toBeInTheDocument();
+  it("memberi tahu kalau form berubah sesudah preview", async () => {
+    const user = await openTab();
+    await user.click(previewButton());
+    await screen.findByTitle("Report preview");
+    const note = /changed after this preview/;
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Version"), "1");
+    expect(screen.getByText(note)).toBeInTheDocument();
+    await user.click(previewButton());
+    await waitFor(() => expect(screen.queryByText(note)).not.toBeInTheDocument());
+    expect(api.saveReportForm).toHaveBeenLastCalledWith(4, expect.objectContaining({ version: "1.01" }));
+  });
+
+  it("isian wajib kosong: pesannya tampil dan tidak ada yang dikirim", async () => {
+    const user = await openTab();
+    await user.clear(screen.getByLabelText("Version"));
+    await user.clear(screen.getByLabelText("Report date"));
+    await user.click(previewButton());
+    expect(await screen.findByText("Version is required")).toBeInTheDocument();
+    expect(screen.getByText("Report date is required")).toBeInTheDocument();
+    expect(api.saveReportForm).not.toHaveBeenCalled();
+  });
+
+  it("gagal menyimpan: tampil sebagai galat dan PDF tidak diminta", async () => {
+    api.saveReportForm.mockRejectedValue(new ApiError("Version is too long", 400));
+    const user = await openTab();
+    await user.click(previewButton());
+    expect(await screen.findByText("Version is too long")).toBeInTheDocument();
+    expect(api.getReportPdf).not.toHaveBeenCalled();
+  });
+
+  it("konverter PDF mati: memakai preview sederhana dari file Word, dengan keterangan", async () => {
+    api.getReportPdf.mockRejectedValue(new ApiError("off", 503));
+    const user = await openTab();
+    await user.click(previewButton());
+    const frame = await screen.findByTitle("Report preview");
+    expect(frame).toHaveAttribute("sandbox", "");
+    expect(frame).toHaveAttribute("srcdoc", expect.stringContaining("Isi DOCX"));
+    expect(frame).not.toHaveAttribute("srcdoc", expect.stringContaining("https://luar.test"));
+    expect(screen.getByText(/Simple preview/)).toBeInTheDocument();
+    expect(api.downloadReportDocx).toHaveBeenCalledWith(4, undefined);
+  });
+
+  it("galat lain dari server tidak disamarkan jadi preview sederhana", async () => {
+    api.getReportPdf.mockRejectedValue(new ApiError("The report preview could not be created.", 500));
+    const user = await openTab();
+    await user.click(previewButton());
+    expect(await screen.findByText("The report preview could not be created.")).toBeInTheDocument();
+    expect(api.downloadReportDocx).not.toHaveBeenCalled();
+  });
+
+  it("browser tanpa penampil PDF (HP) mendapat tombol Open PDF", async () => {
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { pdfViewerEnabled: false }));
+    const user = await openTab();
+    await user.click(previewButton());
+    expect(await screen.findByRole("link", { name: "Open PDF" })).toHaveAttribute("href", "blob:report");
+    expect(screen.queryByTitle("Report preview")).not.toBeInTheDocument();
+  });
+
+  it("Download Word menyimpan isian lalu mengunduh file dengan nama yang jelas", async () => {
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    const user = await openTab();
+    await user.click(screen.getByRole("button", { name: "Download Word" }));
+    await waitFor(() => expect(names).toEqual(["initial-report-vapt-e-commerce-20261120.docx"]));
+    expect(order(api.saveReportForm)).toBeLessThan(order(api.downloadReportDocx));
+    expect(api.getReportPdf).not.toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  it("proyek tanpa asset hanya bisa report seluruh proyek", async () => {
+    open("/projects/6/report");
+    expect(await screen.findByRole("tab", { name: "One asset" })).toBeDisabled();
+  });
+
+  it("tanpa hak print menjelaskan sebabnya", async () => {
+    open("/projects/4/report", "project_manager", { menu: "report", right: "can_print" });
+    expect(await screen.findByText("You cannot generate reports")).toBeInTheDocument();
+    expect(api.getReportForm).not.toHaveBeenCalled();
+  });
+
+  it("form gagal dimuat: galatnya tampil", async () => {
+    api.getReportForm.mockRejectedValue(new ApiError("project not found", 404));
+    open("/projects/4/report");
+    expect(await screen.findByText("project not found")).toBeInTheDocument();
+  });
+});
+
+describe("menu Reports", () => {
+  const pick = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await user.click(await screen.findByRole("combobox", { name: "Project" }));
+    await user.click(await screen.findByRole("option", { name }));
+  };
+
+  it("memilih proyek lalu mengisi form di halaman yang sama", async () => {
+    const user = open("/reports");
+    expect(await screen.findByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
+    expect(api.getReportForm).not.toHaveBeenCalled();
+    await pick(user, /VAPT E-Commerce/);
+    expect(await screen.findByLabelText("Version")).toHaveValue("1.0");
+    expect(screen.getByTestId("url")).toHaveTextContent("?project=4");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("alamat dengan proyek langsung membuka form-nya", async () => {
+    open("/reports?project=4");
+    expect(await screen.findByLabelText("Project Manager")).toHaveValue("Budi Manajer");
+  });
+
+  it("ganti proyek: preview proyek sebelumnya hilang, juga yang baru selesai belakangan", async () => {
+    let finish = (_: Blob) => {};
+    api.getReportPdf.mockReturnValue(new Promise<Blob>((resolve) => { finish = resolve; }));
+    const user = open("/reports?project=4");
+    await screen.findByLabelText("Version");
+    await user.click(previewButton());
+    expect(await screen.findByText("Preparing the preview…")).toBeInTheDocument();
+    await pick(user, /Proyek Lain/);
+    expect(await screen.findByText("No preview yet")).toBeInTheDocument();
+    finish(pdf);
+    await screen.findByLabelText("Version");
+    expect(screen.queryByTitle("Report preview")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["project_manager", ["Proyek Lain · PT Klien", "VAPT E-Commerce · PT Klien"]],
+    ["technical_writer", ["Proyek Draft · PT Klien", "Proyek Lain · PT Klien", "VAPT E-Commerce · PT Klien"]],
+  ] as const)("daftar proyek untuk %s", async (role, names) => {
+    const user = open("/reports", role);
+    await user.click(await screen.findByRole("combobox", { name: "Project" }));
+    const list = await screen.findByRole("listbox");
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(names);
+  });
+
+  it("belum ada proyek yang sampai tahap report", async () => {
+    api.listAllProjects.mockResolvedValue({ data: [project(7, "Proyek Draft", "Draft")] });
+    open("/reports");
+    expect(await screen.findByText("No reports yet")).toBeInTheDocument();
+  });
+
+  it("tanpa hak Projects menjelaskan sebabnya, bukan menampilkan galat server", async () => {
+    open("/reports", "project_manager", { menu: "projects", right: "can_read" });
+    expect(await screen.findByText("You do not have access to projects")).toBeInTheDocument();
+    expect(api.listAllProjects).not.toHaveBeenCalled();
   });
 });

@@ -68,7 +68,7 @@ export const NAV: readonly NavItem[] = [
     menuKey: "calendar",
     section: "operasi",
   },
-  // Daftar report punya centang sendiri; hak `report` mengatur tab Report di dalam proyek.
+  // Menu Reports punya centang sendiri; hak `report` mengatur tab Report di dalam proyek.
   {
     label: "Reports",
     to: "/reports",

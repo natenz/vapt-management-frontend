@@ -61,7 +61,7 @@ export const ACTION_HINTS: Record<string, string> = {
   "finding_code.update": "Type a finding code by hand",
   "report.read": "Open the report",
   "report.approve": "Send the report to the next stage",
-  "report.print": "Download the Word file",
+  "report.print": "Fill in the report form, preview, and download Word",
   "reports.read": "Open the Reports page (needs Projects read)",
   "resources.read": "Open the Resource page (workload needs Projects read)",
   "calendar.read": "Open the calendar",

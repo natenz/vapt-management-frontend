@@ -41,14 +41,6 @@ export const getExposure = async () =>
 export const getReport = async (projectId: number) =>
   (await apiRequest(`/projects/${projectId}/report`, { method: "GET" }, reportSchema)).data;
 
-export const downloadReportDocx = (projectId: number, assetId?: number, signal?: AbortSignal) =>
-  apiBlobRequest(`/projects/${projectId}/report.docx`, {
-    query: { asset_id: assetId },
-    accept: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    errorMessage: "The DOCX report could not be downloaded",
-    signal,
-  });
-
 export const uploadEvidence = async (id: number, file: File) => {
   const body = new FormData();
   body.append("file", file);

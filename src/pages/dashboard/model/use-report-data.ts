@@ -1,7 +1,7 @@
 /**
  * Sumber data dashboard Technical Writer & Project Manager: detail proyek
- * (jadwal tahap, aset, tim) dan report per proyek (temuan + evidence). Key ["project", id] dan ["report", id]
- * sama dengan halaman detail proyek dan ReportPage sehingga cache terpakai bersama.
+ * (jadwal tahap, aset, tim) dan report per proyek (temuan + evidence). Key ["project", id]
+ * sama dengan halaman detail proyek sehingga cache terpakai bersama.
  */
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
