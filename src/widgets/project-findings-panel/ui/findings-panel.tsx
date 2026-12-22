@@ -24,6 +24,7 @@ import {
 import { useAccess, useSession } from "@/entities/session";
 import { ASSET_TYPE_LABEL, ASSET_TYPES, normalizeAssetType, type ProjectDetail } from "@/entities/project";
 import { CreateFindingForm } from "@/features/create-finding";
+import { allowedFindingStatuses, EDITABLE_STATUSES } from "@/features/edit-finding";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -34,7 +35,6 @@ import { SearchInput } from "@/shared/ui/input";
 import { RowActions, type RowAction } from "@/shared/ui/row-actions";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { notify } from "@/shared/ui/toast";
-import { allowedFindingStatuses, EDITABLE_STATUSES } from "../model/statuses";
 import { EditFindingForm } from "./edit-finding-form";
 import { NoteEditor, StatusSelect } from "./finding-status";
 

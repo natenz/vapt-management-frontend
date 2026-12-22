@@ -1,2 +1,2 @@
-export { REPORT_TYPES, reportFormSchema } from "@/shared/api/schemas";
-export type { ReportAsset, ReportForm, ReportFormData } from "@/shared/api/schemas";
+export { PART_STATUSES, REPORT_TYPES, reportFormSchema } from "@/shared/api/schemas";
+export type { PartStatus, ReportAsset, ReportForm, ReportFormData, ReportPart } from "@/shared/api/schemas";

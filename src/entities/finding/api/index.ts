@@ -47,6 +47,10 @@ export const uploadEvidence = async (id: number, file: File) => {
   return (await apiRequest(`/vulnas/${id}/evidences/upload`, { method: "POST", body }, evidenceSchema)).data;
 };
 
+/** Urutan foto (sesuai urutan daftarnya) dan keterangannya. Foto yang tidak disebut tampil sesudahnya. */
+export const arrangeEvidence = async (id: number, evidences: { evidence_id: number; caption: string }[]) =>
+  (await apiRequest(`/vulnas/${id}/evidences`, { method: "PUT", body: { evidences } }, z.array(evidenceSchema))).data;
+
 export const deleteEvidence = async (id: number) =>
   (await apiRequest(`/evidences/${id}`, { method: "DELETE" }, z.unknown())).data;
 

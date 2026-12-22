@@ -52,6 +52,8 @@ export type FindingInput = {
   cvss_vector?: string;
   cvss_base_score?: number;
   endpoint?: string;
+  /** `updated_at` temuan saat dibaca. Dikirim = ditolak (409) kalau sudah diubah orang lain sejak itu. */
+  updated_at?: string;
 };
 
 export type EvidenceInput = {

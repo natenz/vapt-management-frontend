@@ -45,6 +45,7 @@
     "date-fns": "^4.4.0",
     "docx-preview": "^0.4.1",
     "lucide-react": "^1.47.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-hook-form": "^7.88.0",

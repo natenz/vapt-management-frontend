@@ -314,6 +314,8 @@ export const evidenceSchema = z.object({
   s3_url: z.string().optional().nullable(),
   /** sys_user_id pengunggah; dipakai untuk menentukan foto mana yang boleh dihapus pentester. */
   uploaded_by: z.number().optional().nullable(),
+  /** Keterangan di bawah foto di report; kosong = nama filenya. */
+  caption: z.string().optional(),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 
@@ -361,6 +363,8 @@ export const findingSchema = z.object({
   asset: assetSchema.optional().nullable(),
   pentester: userSchema.optional().nullable(),
   evidences: z.array(evidenceSchema).optional().nullable(),
+  /** Dikirim balik saat menyimpan dari editor report supaya perubahan orang lain tidak tertimpa. */
+  updated_at: z.string().optional().nullable(),
 });
 export type Finding = z.infer<typeof findingSchema>;
 
@@ -399,9 +403,15 @@ export const reportFormSchema = z.object({
     version: z.string(),
     report_date: z.string(),
     writer_name: z.string(),
-    consultant_1: z.string(),
-    consultant_2: z.string(),
+    consultants: z.array(z.string()),
     pm_name: z.string(),
+    /** Baris tabel di Halaman Pengendalian Dokumen. */
+    history: z.array(z.object({ date: z.string(), version: z.string(), description: z.string() })),
+    include_screenshots: z.boolean(),
+    include_closed: z.boolean(),
+    watermark: z.boolean(),
+    /** Naik tiap kali form disimpan; dikirim balik supaya perubahan orang lain tidak tertimpa. */
+    revision: z.number(),
   }),
   project: z.object({ project_id: z.number(), project_name: z.string(), client_name: z.string() }),
   assets: z.array(z.object({ assets_id: z.number(), asset_name: z.string(), asset_type: z.string() })),
@@ -409,6 +419,20 @@ export const reportFormSchema = z.object({
 export type ReportFormData = z.infer<typeof reportFormSchema>;
 export type ReportForm = ReportFormData["form"];
 export type ReportAsset = ReportFormData["assets"][number];
+
+export const PART_STATUSES = ["in_progress", "ready_for_review", "needs_improvement", "finished"] as const;
+export type PartStatus = (typeof PART_STATUSES)[number];
+
+/** Satu bagian report: "details", salah satu teks template, atau "finding:<id>". */
+export const reportPartSchema = z.object({
+  part: z.string(),
+  status: z.enum(PART_STATUSES),
+  /** Kosong (null) untuk details dan temuan: isinya punya alamat sendiri. */
+  text: z.string().nullable(),
+  template_text: z.string().nullable(),
+  revision: z.number(),
+});
+export type ReportPart = z.infer<typeof reportPartSchema>;
 
 /* ---------- Hari libur dan kalender tim ---------- */
 
