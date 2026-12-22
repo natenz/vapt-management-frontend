@@ -1,4 +1,4 @@
-import type { CatalogVulna } from "@/entities/catalog";
+import { CATALOG_TYPE_LABEL, catalogAppliesTo, type CatalogVulna } from "@/entities/catalog";
 import { SEVERITIES } from "@/entities/finding";
 import { ASSET_TYPES, type AssetType } from "@/shared/lib/asset-type";
 import type { FacetOption } from "@/shared/ui/facet-filter";
@@ -6,24 +6,26 @@ import type { FacetOption } from "@/shared/ui/facet-filter";
 export interface CatalogFilters {
   search: string;
   severities: string[];
+  /** Tipe asset yang dipilih; kosong berarti semua. Entri untuk semua tipe ikut tampil di tiap pilihan. */
+  types: AssetType[];
 }
 
 export const EMPTY_CATALOG_FILTERS: CatalogFilters = {
   search: "",
   severities: [],
+  types: [],
 };
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export const DEFAULT_PAGE_SIZE = 20;
 
-const PARAM = { search: "q", severities: "severity" } as const;
+const PARAM = { search: "q", severities: "severity", types: "type" } as const;
 const PAGE_SIZE_PARAM = "per";
-const TYPE_PARAM = "type";
 const VIEW_PARAM = "status";
 
 /**
  * Status katalog yang sedang ditampilkan. Bukan bagian dari filter yang
- * di-reset: "Reset filter" hanya membersihkan pencarian & severity.
+ * di-reset: "Reset filter" hanya membersihkan pencarian, severity, dan tipe asset.
  */
 export type CatalogView = "approved" | "pending" | "submissions";
 
@@ -39,18 +41,6 @@ export function writeCatalogView(view: CatalogView, base: URLSearchParams): URLS
   const next = new URLSearchParams(base);
   if (view === "approved") next.delete(VIEW_PARAM);
   else next.set(VIEW_PARAM, view);
-  return next;
-}
-
-/** Tipe asset yang sedang disaring; "" berarti semua. Seperti tab status, tidak termasuk filter pencarian. */
-export function parseCatalogType(params: URLSearchParams): AssetType | "" {
-  return ASSET_TYPES.find((t) => t === params.get(TYPE_PARAM)) ?? "";
-}
-
-export function writeCatalogType(type: AssetType | "", base: URLSearchParams): URLSearchParams {
-  const next = new URLSearchParams(base);
-  if (type) next.set(TYPE_PARAM, type);
-  else next.delete(TYPE_PARAM);
   return next;
 }
 
@@ -78,6 +68,8 @@ export function parseCatalogFilters(params: URLSearchParams): CatalogFilters {
   return {
     search: params.get(PARAM.search) ?? "",
     severities: splitList(params.get(PARAM.severities)),
+    // Urutan mengikuti daftar tipe; nilai yang bukan tipe dibuang. Satu nilai (format lama) tetap terbaca.
+    types: ASSET_TYPES.filter((t) => splitList(params.get(PARAM.types)).includes(t)),
   };
 }
 
@@ -92,11 +84,12 @@ export function writeCatalogFilters(
   };
   set(PARAM.search, filters.search.trim());
   set(PARAM.severities, filters.severities.join(","));
+  set(PARAM.types, filters.types.join(","));
   return next;
 }
 
 export function countActiveFilters(filters: CatalogFilters): number {
-  return filters.severities.length > 0 ? 1 : 0;
+  return (filters.severities.length > 0 ? 1 : 0) + (filters.types.length > 0 ? 1 : 0);
 }
 
 export function hasAnyFilter(filters: CatalogFilters): boolean {
@@ -121,7 +114,8 @@ export function applyCatalogFilters(
   return items.filter(
     (c) =>
       matchesSearch(c, filters.search) &&
-      (sevs.size === 0 || sevs.has(c.severity.toLowerCase())),
+      (sevs.size === 0 || sevs.has(c.severity.toLowerCase())) &&
+      (filters.types.length === 0 || filters.types.some((t) => catalogAppliesTo(c, t))),
   );
 }
 
@@ -137,5 +131,14 @@ export function getSeverityOptions(items: CatalogVulna[]): FacetOption[] {
   return SEVERITIES.map((value) => ({
     value,
     count: counts.get(value) ?? 0,
+  }));
+}
+
+/** Jumlah entri per tipe asset; entri untuk semua tipe dihitung di tiap tipe. */
+export function getTypeOptions(items: Pick<CatalogVulna, "asset_types">[]): FacetOption[] {
+  return ASSET_TYPES.map((value) => ({
+    value,
+    label: CATALOG_TYPE_LABEL[value],
+    count: items.filter((c) => catalogAppliesTo(c, value)).length,
   }));
 }

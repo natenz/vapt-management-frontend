@@ -91,11 +91,26 @@ describe("tab CVE", () => {
     mount("tech_lead", "/catalog?section=cve");
     expect(await screen.findByRole("button", { name: "CVE-2019-11510" })).toBeInTheDocument();
     expect(screen.getByText("All types")).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("group", { name: "Filter by asset type" })).getByRole("button", { name: "Web" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter Asset type" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Web/ }));
     expect(screen.queryByRole("button", { name: "CVE-2019-11510" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "CVE-2021-44228" })).toBeInTheDocument();
     // Yang berlaku untuk semua tipe tetap ikut.
     expect(screen.getByRole("button", { name: "CVE-2017-5638" })).toBeInTheDocument();
+  });
+
+  it("menyaring severity lewat filter yang sama bentuknya", async () => {
+    answers.set("GET /cves", [
+      { ...log4j, severity: "Critical" },
+      { ...log4j, id: 2, cve_id: "CVE-2019-11510", severity: "Medium" },
+    ]);
+    mount("tech_lead", "/catalog?section=cve");
+    expect(await screen.findByRole("button", { name: "CVE-2019-11510" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Severity" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filter Severity" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Medium/ }));
+    expect(screen.queryByRole("button", { name: "CVE-2021-44228" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CVE-2019-11510" })).toBeInTheDocument();
   });
 
   it("menambah CVE dari NVD, dan CWE yang dibuang tidak ikut disimpan", async () => {

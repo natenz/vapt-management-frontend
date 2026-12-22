@@ -19,7 +19,6 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
   CATALOG_TYPE_LABEL,
-  catalogAppliesTo,
   catalogCves,
   catalogCvssOrigin,
   catalogTypes,
@@ -50,11 +49,10 @@ import {
   PAGE_SIZE_OPTIONS,
   applyCatalogFilters,
   getSeverityOptions,
+  getTypeOptions,
   hasAnyFilter,
   parseCatalogFilters,
-  parseCatalogType,
   parseCatalogView,
-  writeCatalogType,
   writeCatalogView,
   type CatalogView,
   parsePageSize,
@@ -68,7 +66,6 @@ import { CatalogSectionTabs, parseCatalogSection } from "./catalog-section-tabs"
 import { CveButton } from "./cve-detail-dialog";
 import { CveSection } from "./cve-section";
 import { CweSection } from "./cwe-section";
-import { CatalogTypeChips } from "./catalog-type-chips";
 
 const baseColumns: ColumnDef<CatalogVulna>[] = [
   {
@@ -261,20 +258,18 @@ function VulnerabilitiesSection() {
   );
   const pendingRows = useMemo(() => pending.data ?? [], [pending.data]);
 
-  const selectedType = parseCatalogType(searchParams);
-
   const filteredApproved = useMemo(
-    () => applyCatalogFilters(approvedRows, filters).filter((c) => !selectedType || catalogAppliesTo(c, selectedType)),
-    [approvedRows, filters, selectedType],
+    () => applyCatalogFilters(approvedRows, filters),
+    [approvedRows, filters],
   );
   const filteredPending = useMemo(
-    () => applyCatalogFilters(pendingRows, filters).filter((c) => !selectedType || catalogAppliesTo(c, selectedType)),
-    [pendingRows, filters, selectedType],
+    () => applyCatalogFilters(pendingRows, filters),
+    [pendingRows, filters],
   );
 
-  const isFiltered = hasAnyFilter(filters) || Boolean(selectedType);
+  const isFiltered = hasAnyFilter(filters);
   const resetFilters = () =>
-    setSearchParams((prev) => writeCatalogType("", writeCatalogFilters(EMPTY_CATALOG_FILTERS, prev)), { replace: true });
+    setSearchParams((prev) => writeCatalogFilters(EMPTY_CATALOG_FILTERS, prev), { replace: true });
 
   const activeRows = view === "pending" ? pendingRows : approvedRows;
   const filteredRows = view === "pending" ? filteredPending : filteredApproved;
@@ -282,6 +277,7 @@ function VulnerabilitiesSection() {
     () => getSeverityOptions(activeRows),
     [activeRows],
   );
+  const typeOptions = useMemo(() => getTypeOptions(activeRows), [activeRows]);
 
   // Usulan diringkas jadi sedikit kolom supaya tombol persetujuan selalu terlihat; rincian ada di popup baris.
   const pendingColumns = useMemo<ColumnDef<CatalogVulna>[]>(
@@ -468,14 +464,10 @@ function VulnerabilitiesSection() {
           filters={filters}
           onChange={setFilters}
           severityOptions={severityOptions}
+          typeOptions={typeOptions}
           noun={view === "pending" ? "submissions" : "vulnerabilities"}
           resultCount={filteredRows.length}
           totalCount={activeRows.length}
-          narrowed={Boolean(selectedType)}
-        />
-        <CatalogTypeChips
-          selected={selectedType}
-          onSelect={(type) => setSearchParams((prev) => writeCatalogType(type, prev), { replace: true })}
         />
 
         <TabsContent value="pending" className="mt-0" asChild>
