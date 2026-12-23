@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiBlobRequest, apiRequest } from "@/shared/api";
-import { reportFormSchema, reportPartSchema, type PartStatus, type ReportForm } from "@/shared/api/schemas";
+import { reportCommentSchema, reportFormSchema, reportPartSchema, type PartStatus, type ReportForm } from "@/shared/api/schemas";
 
 /** Isian form report sebuah proyek (tersimpan, atau bawaan dari data proyek) dan daftar asset-nya. */
 export const getReportForm = async (projectId: number) =>
@@ -22,6 +22,20 @@ export const saveReportText = (projectId: number, part: string, text: string, re
   savePart(projectId, part, { text, revision });
 
 export const saveReportStatus = (projectId: number, part: string, status: PartStatus) => savePart(projectId, part, { status });
+
+/** Komentar di semua bagian report, yang paling lama dulu. */
+export const listReportComments = async (projectId: number) =>
+  (await apiRequest(`/projects/${projectId}/report-comments`, { method: "GET" }, z.array(reportCommentSchema))).data;
+
+export const addReportComment = async (projectId: number, part: string, text: string) =>
+  (await apiRequest(`/projects/${projectId}/report-comments`, { method: "POST", body: { part, text } }, reportCommentSchema)).data;
+
+/** Balasan dan penyelesaian menjawab komentarnya utuh, dengan semua balasannya. Yang sudah selesai tidak bisa dibalas (409). */
+export const replyToReportComment = async (commentId: number, text: string) =>
+  (await apiRequest(`/report-comments/${commentId}/replies`, { method: "POST", body: { text } }, reportCommentSchema)).data;
+
+export const resolveReportComment = async (commentId: number, resolved: boolean) =>
+  (await apiRequest(`/report-comments/${commentId}/resolved`, { method: "PUT", body: { resolved } }, reportCommentSchema)).data;
 
 /** Tanpa assetId = seluruh proyek; tanpa part = seluruh report. */
 type ReportFileQuery = { assetId?: number; part?: string; signal?: AbortSignal };

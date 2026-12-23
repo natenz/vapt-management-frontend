@@ -17,6 +17,11 @@ export function PartStatusIcon({ status, className, decorative = false }: { stat
   return <Icon {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": PART_STATUS_LABEL[status] })} className={cn("size-4 shrink-0", color, className)} />;
 }
 
+/** Status yang hanya dibaca. */
+export function PartStatusText({ value }: { value: PartStatus }) {
+  return <p className="flex h-8 shrink-0 items-center gap-2 text-body-sm text-ink-secondary"><PartStatusIcon status={value} decorative />{PART_STATUS_LABEL[value]}</p>;
+}
+
 export function PartStatusSelect({ value, disabled, onChange }: { value: PartStatus; disabled: boolean; onChange: (status: PartStatus) => void }) {
   return (
     <Select value={value} disabled={disabled} onValueChange={(status) => onChange(status as PartStatus)}>

@@ -1,23 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/shared/lib/cn";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { loadPreview, type PreviewFile } from "../model/preview";
+import type { DownloadKind } from "../model/use-report-download";
 import { DocxPages } from "./docx-pages";
-import { PdfPages } from "./pdf-pages";
+import { PdfPages, type PdfParts } from "./pdf-pages";
+import { Segmented } from "./segmented";
 
 export type PreviewMode = "part" | "whole";
-export type DownloadKind = "docx" | "pdf";
 
 type Props = {
   projectId: number;
   assetId?: number;
-  part: string;
-  mode: PreviewMode;
-  onMode: (mode: PreviewMode) => void;
+  /** Bagian yang sedang disunting; tanpa ini yang tampil selalu seluruh report. */
+  editing?: { part: string; mode: PreviewMode; onMode: (mode: PreviewMode) => void };
+  /** Bagian-bagian di dalam seluruh report. */
+  parts?: PdfParts;
   /** Berganti kalau isi yang ditampilkan berubah. */
   version: string;
   onDownload: (kind: DownloadKind) => void;
@@ -28,11 +29,12 @@ type Props = {
 /** Preview sederhana dirender ulang seluruhnya di browser, jadi tidak ikut tiap simpanan. */
 const SIMPLE_DELAY = 4000;
 
-export function ReportPreview({ projectId, assetId, part, mode, onMode, version, onDownload, downloading, downloadError }: Props) {
+export function ReportPreview({ projectId, assetId, editing, parts, version, onDownload, downloading, downloadError }: Props) {
   const [zoomSlot, setZoomSlot] = useState<HTMLElement | null>(null);
   // Konverter yang sudah gagal tidak ditunggu lagi tiap kali preview diperbarui.
   const simple = useRef(false);
-  const target = JSON.stringify([projectId, assetId ?? null, mode === "part" ? part : null]);
+  const part = editing?.mode === "part" ? editing.part : undefined;
+  const target = JSON.stringify([projectId, assetId ?? null, part ?? null]);
   const [kept, setKept] = useState<{ target: string; preview: PreviewFile }>();
   const isSimple = kept?.preview.kind === "docx";
   const settled = useSettled(version, target, isSimple ? SIMPLE_DELAY : 0);
@@ -41,7 +43,7 @@ export function ReportPreview({ projectId, assetId, part, mode, onMode, version,
     queryKey: ["report-preview", target, settled],
     // Permintaan lama dibatalkan begitu ada isi yang lebih baru.
     queryFn: async ({ signal }) => {
-      const preview = await loadPreview({ projectId, assetId, part: mode === "part" ? part : undefined, signal, simple: simple.current });
+      const preview = await loadPreview({ projectId, assetId, part, signal, simple: simple.current });
       simple.current = preview.kind === "docx";
       return preview;
     },
@@ -56,19 +58,8 @@ export function ReportPreview({ projectId, assetId, part, mode, onMode, version,
   return (
     <section aria-label="Preview" aria-busy={query.isFetching} className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
-        <div role="group" aria-label="Preview of" className="flex h-8 items-center gap-0.5 rounded-md bg-surface-subtle p-1">
-          {([["part", "This part"], ["whole", "Whole report"]] as const).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => onMode(value)}
-              className={cn("h-full rounded-sm px-2 text-xs whitespace-nowrap focus-ring", mode === value ? "bg-surface text-ink shadow-float" : "text-ink-muted hover:text-ink")}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {editing ? <Segmented label="Preview of" value={editing.mode} options={[["part", "This part"], ["whole", "Whole report"]]} onChange={editing.onMode} />
+          : <p className="px-2 text-caption text-ink-secondary">Read only</p>}
         <div ref={setZoomSlot} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -101,7 +92,7 @@ export function ReportPreview({ projectId, assetId, part, mode, onMode, version,
           <DocxPages file={preview.file} />
         </>
       ) : preview || !query.error ? (
-        <PdfPages file={preview?.file} target={target} zoomSlot={zoomSlot} />
+        <PdfPages file={preview?.file} target={target} zoomSlot={zoomSlot} parts={parts} />
       ) : null}
     </section>
   );

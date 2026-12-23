@@ -58,6 +58,8 @@ export type OutlineItem = {
   /** Temuan yang sudah ditutup dan tidak ikut dicetak. */
   excluded?: boolean;
 };
+/** "1.1 Introduction", atau kode dan judul temuannya. */
+export const partLabel = ({ number, name, finding }: OutlineItem) => [number ?? finding?.finding_code, name].filter(Boolean).join(" ");
 export type OutlineChapter = { title: string; items: OutlineItem[] };
 
 export const isClosed = (f: Pick<Finding, "status">) => f.status !== "open";

@@ -39,6 +39,8 @@ export type FindingInput = {
   cwe?: string;
   pentester_note?: string;
   asset_id: number;
+  /** Penemunya, kalau yang mencatat bukan pentesternya sendiri (technical writer lewat report). */
+  pentester_id?: number;
   /** Kosong = kode otomatis dari BE (<kode proyek>-<severity>-<nomor>). */
   finding_code?: string;
   catalog_vulna_id?: number;

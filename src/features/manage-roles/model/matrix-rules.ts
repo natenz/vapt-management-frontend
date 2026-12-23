@@ -12,7 +12,7 @@ export const ACTIONS: { key: PermissionAction; word: string; letter: string }[] 
 
 // Kelompok menu di tabel; menu baru yang belum terdaftar di sini masuk ke "Other".
 export const MENU_GROUPS: { label: string; keys: string[] }[] = [
-  { label: "Work", keys: ["dashboard", "dashboard_exposure", "projects", "project_stages", "assets", "schedule", "findings", "finding_code", "report", "reports"] },
+  { label: "Work", keys: ["dashboard", "dashboard_exposure", "projects", "project_stages", "assets", "schedule", "findings", "finding_code", "report", "report_all", "reports"] },
   { label: "Planning", keys: ["resources", "calendar", "holidays", "leaves", "leaves_all"] },
   { label: "Library", keys: ["catalog"] },
   { label: "Administration", keys: ["users", "roles"] },
@@ -59,9 +59,12 @@ export const ACTION_HINTS: Record<string, string> = {
   "findings.delete": "Delete a finding or evidence",
   "findings.approve": "Change finding status",
   "finding_code.update": "Type a finding code by hand",
-  "report.read": "Open the report",
+  "report.read": "Open the report and its comments",
+  "report.create": "Comment on the report and reply",
+  "report.update": "Open the report editor and edit their own findings there",
   "report.approve": "Send the report to the next stage",
-  "report.print": "Fill in the report form, preview, and download Word",
+  "report.print": "Preview and download the report",
+  "report_all.update": "Edit every part of the report, add findings and screenshots",
   "reports.read": "Open the Reports page (needs Projects read)",
   "resources.read": "Open the Resource page (workload needs Projects read)",
   "calendar.read": "Open the calendar",

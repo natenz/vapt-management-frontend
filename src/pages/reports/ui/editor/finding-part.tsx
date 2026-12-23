@@ -1,17 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { APPLICATION_TEXT_FIELDS, canAddEvidence, canDeleteEvidence, canEditFinding, FindingDetailView, findingKind, type Evidence, type Finding } from "@/entities/finding";
-import { useAccess, useSession } from "@/entities/session";
-import { EDITABLE_STATUSES, findingFormSchema, useFindingFields, type FindingFormValues } from "@/features/edit-finding";
+import { APPLICATION_TEXT_FIELDS, findingKind, type Finding } from "@/entities/finding";
+import { findingFormSchema, useFindingFields, type FindingFormValues } from "@/features/edit-finding";
 import { Alert } from "@/shared/ui/alert";
 import { FieldGroup } from "@/shared/ui/input";
-import { findingSession, findingSnapshot, type FindingDraft } from "../../model/sessions";
+import { findingPhotos, findingSession, findingSnapshot, type FindingDraft } from "../../model/sessions";
 import { useAutosave, type RegisterSave } from "../../model/use-autosave";
 import { ConflictNotice } from "./conflict-notice";
 import { Section } from "./details-part";
-import { FindingPhotos } from "./finding-photos";
+import { FindingPhotos, FindingPhotosView } from "./finding-photos";
 import { PartBody } from "./part-body";
+import { useAddPhotos } from "./use-add-photos";
 
 const LABELS: Partial<Record<keyof FindingDraft, string>> = {
   app_name: "APP Name", ip_domain: "IP/DOMAIN", platform: "Platform", object_source: "Object Source", tools: "Tools",
@@ -29,37 +29,23 @@ const describe = (field: keyof FindingDraft, value: FindingDraft[keyof FindingDr
 
 const FORMATTED = APPLICATION_TEXT_FIELDS.map(([key]) => key);
 
-type Props = { finding: Finding; projectStatus: string; onSaved: (finding: Finding) => void; register: RegisterSave };
+type Props = {
+  finding: Finding;
+  projectStatus: string;
+  onSaved: (finding: Finding) => void;
+  register: RegisterSave;
+  /** Menambah, mengurutkan, memberi keterangan, dan menghapus foto; tanpa ini fotonya hanya dilihat. */
+  canArrangePhotos: boolean;
+  /** Tab Edit sedang tampil. */
+  visible: boolean;
+};
 
 /** Temuan disunting langsung di sini; tidak ada salinan khusus report. */
-export function FindingPart({ finding, projectStatus, ...props }: Props) {
-  const access = useAccess();
-  const me = useSession((s) => s.user?.sys_user_id);
-  const open = EDITABLE_STATUSES.includes(projectStatus);
-  if (!open || !canEditFinding(access, finding.pentester_id === me)) {
-    return (
-      <PartBody>
-        <div className="flex flex-col gap-4">
-          <Alert tone="info" compact title="You can read this finding, but not edit it." />
-          <FindingDetailView finding={finding} assetType={finding.asset?.asset_type} />
-        </div>
-      </PartBody>
-    );
-  }
-  return (
-    <PartBody formatted={findingKind(finding.asset?.asset_type) !== "other"}>
-      <FindingEditor
-        finding={finding}
-        projectStatus={projectStatus}
-        canAddPhotos={canAddEvidence(access)}
-        canDeletePhoto={(e) => canDeleteEvidence(access, e.uploaded_by === me)}
-        {...props}
-      />
-    </PartBody>
-  );
+export function FindingPart(props: Props) {
+  return <PartBody formatted={findingKind(props.finding.asset?.asset_type) !== "other"}><FindingEditor {...props} /></PartBody>;
 }
 
-function FindingEditor({ finding, projectStatus, onSaved, register, canAddPhotos, canDeletePhoto }: Props & { canAddPhotos: boolean; canDeletePhoto: (e: Evidence) => boolean }) {
+function FindingEditor({ finding, projectStatus, onSaved, register, canArrangePhotos, visible }: Props) {
   const [session, { draft, conflicts, outside, status, message }] = useAutosave(() => findingSession(finding, onSaved), register);
   useEffect(() => { session.adopt(findingSnapshot(finding)); }, [session, finding]);
 
@@ -91,9 +77,18 @@ function FindingEditor({ finding, projectStatus, onSaved, register, canAddPhotos
     onCveIds: (cve_ids) => session.update({ cve_ids }),
   });
 
+  const adding = useAddPhotos({
+    findingId: finding.vulna_id,
+    count: findingPhotos(finding).length,
+    enabled: canArrangePhotos,
+    visible,
+    before: () => session.flush(),
+    after: () => session.refresh(),
+  });
+
   return (
     // Kotak teksnya ikut memanjang, jadi yang digulir cuma kolomnya.
-    <FieldGroup className="[&_textarea]:field-sizing-content">
+    <FieldGroup className="[&_textarea]:field-sizing-content" {...adding.dropArea}>
       <ConflictNotice draft={draft} conflicts={conflicts} labels={LABELS} describe={describe} formatted={FORMATTED} onResolve={(field, keep) => void session.resolve(field, keep)} />
       {fields.catalogError ? <Alert tone="error" title="Could not load the catalog" compact>{fields.catalogError.message}</Alert> : null}
       {fields.title}
@@ -110,15 +105,16 @@ function FindingEditor({ finding, projectStatus, onSaved, register, canAddPhotos
         {fields.endpoint}
         {fields.cve}
       </>}
-      <FindingPhotos
-        finding={finding}
-        photos={photos}
-        onChange={(photos) => session.update({ photos })}
-        beforeChange={() => session.flush()}
-        onChanged={() => session.refresh()}
-        canAdd={canAddPhotos}
-        canDelete={canDeletePhoto}
-      />
+      {canArrangePhotos ? (
+        <FindingPhotos
+          finding={finding}
+          photos={photos}
+          onChange={(photos) => session.update({ photos })}
+          adding={adding}
+          beforeChange={() => session.flush()}
+          onChanged={() => session.refresh()}
+        />
+      ) : <FindingPhotosView finding={finding} />}
     </FieldGroup>
   );
 }

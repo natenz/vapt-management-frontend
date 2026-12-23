@@ -8,7 +8,7 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/cn";
 
-function Textarea({ className, rows = 4, ...props }: React.ComponentPropsWithoutRef<"textarea">) {
+function Textarea({ className, rows = 4, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
       data-slot="textarea"

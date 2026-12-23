@@ -434,6 +434,28 @@ export const reportPartSchema = z.object({
 });
 export type ReportPart = z.infer<typeof reportPartSchema>;
 
+const reportCommentTextSchema = z.object({
+  comment_id: z.number(),
+  text: z.string(),
+  author_id: z.number(),
+  author_name: z.string(),
+  /** Role yang dipakai penulisnya saat berkomentar. */
+  author_role: z.string(),
+  created_at: z.string(),
+});
+export type ReportCommentText = z.infer<typeof reportCommentTextSchema>;
+
+/** Komentar pada satu bagian report beserta balasannya. */
+export const reportCommentSchema = reportCommentTextSchema.extend({
+  part: z.string(),
+  resolved_at: z.string().nullable(),
+  resolved_by: z.string(),
+  /** Pembaca ini boleh menyelesaikan atau membukanya lagi. */
+  can_resolve: z.boolean(),
+  replies: z.array(reportCommentTextSchema),
+});
+export type ReportComment = z.infer<typeof reportCommentSchema>;
+
 /* ---------- Hari libur dan kalender tim ---------- */
 
 /** Penugasan (trx_mandays) yang jatuh di hari libur. */

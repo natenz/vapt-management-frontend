@@ -14,7 +14,9 @@ function fakePdf(name: string, pages: number, draw: () => Promise<void> = async 
       width: 600,
       height: 800,
       render: vi.fn(async (canvas: HTMLCanvasElement) => { await draw(); canvas.dataset.from = `${name}-${i + 1}`; }),
+      find: async () => undefined,
     })),
+    headings: async () => [],
     close: vi.fn(),
   } satisfies PdfFile;
   return file;

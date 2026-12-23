@@ -1,11 +1,17 @@
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+
 /** Satu halaman PDF; ukurannya dalam piksel CSS pada 100%. */
 export type PdfPage = {
   width: number;
   height: number;
   /** Menggambar halaman ke kanvas (ukuran kanvasnya diatur di sini). Berhenti kalau `signal` dibatalkan. */
   render: (canvas: HTMLCanvasElement, scale: number, signal: AbortSignal) => Promise<void>;
+  /** Jarak dari atas halaman ke baris yang isinya persis `text`. */
+  find: (text: string) => Promise<number | undefined>;
 };
-export type PdfFile = { pages: PdfPage[]; close: () => void };
+/** Judul di daftar isi PDF. `page` mulai dari 0, `top` jaraknya dari atas halaman. */
+export type PdfHeading = { title: string; page: number; top: number };
+export type PdfFile = { pages: PdfPage[]; headings: () => Promise<PdfHeading[]>; close: () => void };
 
 /** Kode aplikasi yang diminta sudah tidak ada di server: nama filenya berganti tiap deploy. */
 export class OutdatedAppError extends Error {
@@ -14,6 +20,30 @@ export class OutdatedAppError extends Error {
 
 /** Satuan PDF 72 per inci, piksel CSS 96 per inci. */
 const CSS_SCALE = 96 / 72;
+
+type Bookmarks = Pick<PDFDocumentProxy, "getOutline" | "getDestination" | "getPageIndex">;
+
+/** Judul yang tujuannya tidak bisa dibaca dilewati. */
+export async function readHeadings(document: Bookmarks, pages: Pick<PDFPageProxy, "getViewport">[]): Promise<PdfHeading[]> {
+  const found: PdfHeading[] = [];
+  const walk = async (items: Awaited<ReturnType<Bookmarks["getOutline"]>>) => {
+    for (const { title, dest, items: children } of items ?? []) {
+      try {
+        const target = typeof dest === "string" ? await document.getDestination(dest) : dest;
+        if (target) {
+          const page = await document.getPageIndex(target[0]);
+          // Tujuan "XYZ" menyebut titiknya, dihitung dari bawah halaman; jenis lain berarti awal halaman.
+          const y: unknown = target[1]?.name === "XYZ" ? target[3] : undefined;
+          const top = typeof y === "number" ? pages[page]!.getViewport({ scale: CSS_SCALE }).convertToViewportPoint(0, y)[1] : 0;
+          found.push({ title: title.trim(), page, top: Math.max(0, top) });
+        }
+      } catch { /* judul lain tetap dipakai */ }
+      await walk(children);
+    }
+  };
+  await walk(await document.getOutline());
+  return found;
+}
 
 async function loadLibrary() {
   const [{ getDocument, PDFWorker }, { default: Worker }] = await Promise.all([
@@ -65,8 +95,17 @@ export async function openPdf(file: Blob): Promise<PdfFile> {
             signal.removeEventListener("abort", cancel);
           }
         },
+        find: async (text) => {
+          for (const item of (await page.getTextContent()).items) {
+            if (!("str" in item) || item.str.trim() !== text) continue;
+            const [, top] = page.getViewport({ scale: CSS_SCALE }).convertToViewportPoint(item.transform[4], item.transform[5] + item.height);
+            return top;
+          }
+          return undefined;
+        },
       };
     }),
+    headings: () => readHeadings(document, pages),
     close: () => void task.destroy(),
   };
 }

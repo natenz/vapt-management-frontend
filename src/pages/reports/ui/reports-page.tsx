@@ -9,20 +9,20 @@ import { Field } from "@/shared/ui/input";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { ReportEditor } from "./report-editor";
+import { ReportScreen } from "./report-screen";
 
-/** Editor menyimpan isian dan membuat file, keduanya dengan hak print. */
+/** Isi halamannya file yang dibuat server, dan itu butuh hak print. */
 function CannotPrint() {
   return (
     <EmptyState
       icon={<FileText />}
-      title="You cannot write reports"
+      title="You cannot see reports"
       description="Ask your Super Admin for the print right on Report."
     />
   );
 }
 
-/** Menu Reports: pilih proyek, lalu tulis report-nya di halaman yang sama. */
+/** Menu Reports: pilih proyek, lalu report-nya terbuka di halaman yang sama. */
 export function ReportsIndexPage() {
   const [params, setParams] = useSearchParams();
   const access = useAccess();
@@ -84,22 +84,22 @@ export function ReportsIndexPage() {
           description={reviewer ? "No projects to show yet." : "Projects appear here once they reach the Initial Report stage."}
         />
       ) : null}
-      {selected !== undefined ? <ReportEditor key={selected} projectId={selected} /> : null}
+      {selected !== undefined ? <ReportScreen key={selected} projectId={selected} /> : null}
       {projects.length > 0 && selected === undefined ? (
-        <EmptyState icon={<FileText />} title="Choose a project" description="Its report opens here, with the preview next to it." />
+        <EmptyState icon={<FileText />} title="Choose a project" description="Its report opens here." />
       ) : null}
     </div>
   );
 }
 
-/** Tab Report di halaman proyek: editor yang sama, proyeknya sudah diketahui. */
+/** Tab Report di halaman proyek: layar yang sama, proyeknya sudah diketahui. */
 export function ReportPage() {
   const { projectId } = useParams();
   const canPrint = useAccess().can("report", "can_print");
   return (
     <>
       <h2 className="sr-only">Report</h2>
-      {canPrint ? <ReportEditor key={projectId} projectId={Number(projectId)} /> : <CannotPrint />}
+      {canPrint ? <ReportScreen key={projectId} projectId={Number(projectId)} /> : <CannotPrint />}
     </>
   );
 }

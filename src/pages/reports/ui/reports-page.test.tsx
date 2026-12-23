@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Link, Outlet, RouterProvider, useLocation } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Finding } from "@/entities/finding";
-import type { ReportFormData, ReportPart } from "@/entities/report";
+import type { ReportComment, ReportFormData, ReportPart } from "@/entities/report";
 import { useSession } from "@/entities/session";
 import { ApiError } from "@/shared/api";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
@@ -15,9 +15,10 @@ import { ReportPage, ReportsIndexPage } from "./reports-page";
 const report = vi.hoisted(() => ({
   getReportForm: vi.fn(), saveReportForm: vi.fn(), listReportParts: vi.fn(), saveReportText: vi.fn(),
   saveReportStatus: vi.fn(), getReportPdf: vi.fn(), downloadReportDocx: vi.fn(),
+  listReportComments: vi.fn(), addReportComment: vi.fn(), replyToReportComment: vi.fn(), resolveReportComment: vi.fn(),
 }));
 const findingApi = vi.hoisted(() => ({
-  listFindings: vi.fn(), getFinding: vi.fn(), updateFinding: vi.fn(), arrangeEvidence: vi.fn(),
+  listFindings: vi.fn(), getFinding: vi.fn(), createFinding: vi.fn(), updateFinding: vi.fn(), arrangeEvidence: vi.fn(),
   uploadEvidence: vi.fn(), deleteEvidence: vi.fn(), getEvidencePhoto: vi.fn(),
 }));
 const projectApi = vi.hoisted(() => ({ listAllProjects: vi.fn(), getProject: vi.fn() }));
@@ -30,7 +31,15 @@ vi.mock("docx-preview", () => ({
 }));
 vi.mock("../model/pdf", async (load) => ({
   ...(await load<object>()),
-  openPdf: async () => ({ pages: [{ width: 600, height: 800, render: async () => {} }], close: () => {} }),
+  openPdf: async () => ({
+    pages: Array.from({ length: 4 }, () => ({ width: 600, height: 800, render: async () => {}, find: async () => undefined })),
+    // Statement tidak ditemukan; IDOR ada di halaman terakhir.
+    headings: async () => [
+      { title: "KERAHASIAAN DOKUMEN", page: 1, top: 0 }, { title: "1.1 Pendahuluan", page: 2, top: 100 },
+      { title: "ABC-H-001", page: 3, top: 50 }, { title: "ABC-C-001", page: 3, top: 400 },
+    ],
+    close: () => {},
+  }),
 }));
 vi.mock("@/entities/report", async (load) => ({ ...(await load<object>()), ...report }));
 vi.mock("@/entities/finding", async (load) => ({ ...(await load<object>()), ...findingApi }));
@@ -68,6 +77,20 @@ const project = (project_id: number, project_name: string, status_name: string) 
   project_id, project_name, client_name: "PT Klien", status: { status_process_id: 1, status_name },
 });
 
+const member = (sys_user_id: number, full_name: string, role_name: string) => ({
+  resource_id: sys_user_id, user_id: sys_user_id,
+  user: { user_id: sys_user_id, full_name, sys_user_id, sys_user: { sys_user_id, username: full_name, email: "a@b.c", role_id: 1, roles: [{ role_id: 1, role_name }] } },
+});
+const DETAIL = {
+  ...project(4, "VAPT E-Commerce", "Initial Report"), mandays: [], stages: [],
+  assets: ASSETS.map((a) => ({ ...a, mandays: 1, project_id: 4 })),
+  resources: [member(1, "Budi Santoso", "pentester"), member(2, "Citra Lestari", "pentester"), member(3, "Eka Putri", "technical_writer")],
+};
+const comment = (over: Partial<ReportComment> = {}): ReportComment => ({
+  comment_id: 1, part: "finding:9", text: "Terlalu umum.", author_id: 2, author_name: "Andi Wijaya", author_role: "project_manager",
+  created_at: "2026-12-22T14:05:00Z", resolved_at: null, resolved_by: "", can_resolve: true, replies: [], ...over,
+});
+
 const pdf = new Blob(["%PDF-1.7"], { type: "application/pdf" });
 const docx = new Blob(["docx"]);
 
@@ -76,7 +99,7 @@ function Shell() {
   return <><output data-testid="url">{pathname + search}</output><Link to="/lain">Halaman lain</Link><Outlet /></>;
 }
 
-function open(path: string, role: BuiltInRole = "technical_writer", off?: { menu: string; right: "can_read" | "can_print" }) {
+function open(path: string, role: BuiltInRole = "technical_writer", off?: { menu: string; right: "can_read" | "can_print" | "can_create" }) {
   const user = sessionUserFor(role, 1);
   useSession.setState({ token: "token", user: off ? withoutRights(user, off.menu, off.right) : user });
   const router = createMemoryRouter([{
@@ -141,7 +164,10 @@ beforeEach(() => {
   findingApi.updateFinding.mockReset().mockImplementation(async (_: number, body: Partial<Finding>) => finding({ ...body, updated_at: "2026-12-22T09:05:00Z" }));
   findingApi.arrangeEvidence.mockResolvedValue([]);
   findingApi.getEvidencePhoto.mockResolvedValue(new Blob(["png"]));
-  projectApi.getProject.mockResolvedValue(project(4, "VAPT E-Commerce", "Initial Report"));
+  projectApi.getProject.mockResolvedValue(DETAIL);
+  report.listReportComments.mockReset().mockResolvedValue([]);
+  report.addReportComment.mockReset().mockImplementation(async (_: number, part: string, text: string) => comment({ comment_id: 50, part, text, author_id: 1, author_name: "Saya" }));
+  findingApi.uploadEvidence.mockReset().mockResolvedValue({});
   projectApi.listAllProjects.mockResolvedValue({
     data: [project(7, "Proyek Draft", "Draft"), project(4, "VAPT E-Commerce", "Initial Report"), project(6, "Proyek Lain", "Done")],
   });
@@ -469,13 +495,6 @@ describe("temuan", () => {
     expect(findingApi.updateFinding).not.toHaveBeenCalled();
   });
 
-  it("tanpa hak ubah temuan: hanya bisa dibaca", async () => {
-    await openTab("?part=finding:9", "project_manager");
-    expect(await editor().findByText("You can read this finding, but not edit it.")).toBeInTheDocument();
-    expect(editor().queryByRole("textbox")).not.toBeInTheDocument();
-    expect(toolbar()).not.toBeInTheDocument();
-  });
-
   it("keterangan dan urutan foto tersimpan sendiri", async () => {
     const photo = (evidence_id: number, caption: string) => ({ evidence_id, file_name: `${evidence_id}.png`, s3_bucket: "local", s3_key: String(evidence_id), caption });
     let stored = finding({ evidences: [photo(1, "Satu"), photo(2, "")] });
@@ -499,8 +518,382 @@ describe("temuan", () => {
     await saved();
     expect(findingApi.arrangeEvidence).toHaveBeenCalledTimes(1);
     expect(within(editor().getByRole("listitem", { name: "Screenshot 1" })).getByLabelText("Caption")).toHaveValue("Dua");
-    // Technical writer tidak punya hak menambah foto.
-    expect(editor().queryByRole("button", { name: "Add screenshot" })).not.toBeInTheDocument();
+  });
+});
+
+describe("foto di report (technical writer)", () => {
+  const photo = (evidence_id: number, uploaded_by = 1) => ({ evidence_id, file_name: `${evidence_id}.png`, s3_bucket: "local", s3_key: String(evidence_id), caption: "", uploaded_by });
+  const png = (name = "layar.png", type = "image/png") => new File(["x"], name, { type });
+  const zone = () => editor().findByRole("group", { name: "Add screenshots" });
+  const clipboard = (files: File[], text = "") => ({ clipboardData: { files, getData: () => text } });
+
+  it("memilih file langsung mengunggahnya ke temuan", async () => {
+    const user = await openTab("?part=finding:9");
+    await zone();
+    await user.upload(editor().getByLabelText("Screenshot files"), [png("a.png"), png("b.jpg", "image/jpeg")]);
+    await called(findingApi.uploadEvidence, 2);
+    expect(findingApi.uploadEvidence.mock.calls.map(([id, file]) => [id, (file as File).name])).toEqual([[9, "a.png"], [9, "b.jpg"]]);
+  });
+
+  it("menjatuhkan file di mana saja di isian temuan", async () => {
+    await openTab("?part=finding:9");
+    const target = await box("Description");
+    fireEvent.dragOver(target, { dataTransfer: { types: ["Files"], files: [png()] } });
+    expect(within(await zone()).getByText("Drop the screenshots here")).toBeInTheDocument();
+    fireEvent.drop(target, { dataTransfer: { types: ["Files"], files: [png()] } });
+    await called(findingApi.uploadEvidence);
+    expect(within(await zone()).queryByText("Drop the screenshots here")).not.toBeInTheDocument();
+  });
+
+  it("menempel gambar dari clipboard; teks yang ditempel bukan foto", async () => {
+    await openTab("?part=finding:9");
+    await zone();
+    fireEvent.paste(document.body, clipboard([png()], "teks dari Word"));
+    fireEvent.paste(document.body, clipboard([]));
+    expect(findingApi.uploadEvidence).not.toHaveBeenCalled();
+    fireEvent.paste(await box("Description"), clipboard([png("image.png")]));
+    await called(findingApi.uploadEvidence);
+  });
+
+  it("tempelan berikutnya selama yang pertama diunggah ikut antre, dan tetap dihitung ke batas lima", async () => {
+    findingApi.listFindings.mockResolvedValue([finding({ evidences: [1, 2, 3].map((id) => photo(id)) })]);
+    let finish = () => {};
+    findingApi.uploadEvidence.mockImplementationOnce(() => new Promise((resolve) => { finish = () => resolve({}); }));
+    await openTab("?part=finding:9");
+    await zone();
+    for (const name of ["satu.png", "dua.png"]) fireEvent.paste(document.body, clipboard([png(name)]));
+    await called(findingApi.uploadEvidence);
+    fireEvent.paste(document.body, clipboard([png("tiga.png")]));
+    expect(await editor().findByText("At most 5 photos per finding. Remove one to add another.")).toBeInTheDocument();
+    finish();
+    await called(findingApi.uploadEvidence, 2);
+    expect(findingApi.uploadEvidence.mock.calls.map(([, file]) => (file as File).name)).toEqual(["satu.png", "dua.png"]);
+  });
+
+  it("tidak menerima tempelan selama yang terbuka tab Comments atau bagian lain", async () => {
+    const user = await openTab("?part=finding:9");
+    await zone();
+    await user.click(editor().getByRole("button", { name: "Comments (0)" }));
+    fireEvent.paste(document.body, clipboard([png()]));
+    await user.click(outline().getByRole("button", { name: /Statement/ }));
+    await box("Text");
+    fireEvent.paste(document.body, clipboard([png()]));
+    expect(findingApi.uploadEvidence).not.toHaveBeenCalled();
+  });
+
+  it("file yang bukan gambar ditolak dengan sebabnya, dan paling banyak lima", async () => {
+    findingApi.listFindings.mockResolvedValue([finding({ evidences: [1, 2, 3, 4].map((id) => photo(id)) })]);
+    await openTab("?part=finding:9");
+    await zone();
+    fireEvent.drop(await box("Description"), { dataTransfer: { types: ["Files"], files: [png("a.pdf", "application/pdf")] } });
+    expect(await editor().findByText("a.pdf must be a PNG or JPEG photo of at most 5 MB.")).toBeInTheDocument();
+    fireEvent.drop(await box("Description"), { dataTransfer: { types: ["Files"], files: [png(), png()] } });
+    expect(await editor().findByText("At most 5 photos per finding. Remove one to add another.")).toBeInTheDocument();
+    expect(findingApi.uploadEvidence).not.toHaveBeenCalled();
+  });
+
+  it("menghapus foto yang diunggah pentester", async () => {
+    findingApi.listFindings.mockResolvedValue([finding({ evidences: [photo(7, 99)] })]);
+    findingApi.deleteEvidence.mockResolvedValue({});
+    const user = await openTab("?part=finding:9");
+    await user.click(await editor().findByRole("button", { name: "Delete screenshot 1" }));
+    await user.click(await screen.findByRole("button", { name: "Delete screenshot" }));
+    await called(findingApi.deleteEvidence);
+    expect(findingApi.deleteEvidence).toHaveBeenCalledWith(7);
+  });
+});
+
+describe("tambah temuan (technical writer)", () => {
+  const dialog = async () => within(await screen.findByRole("dialog", { name: "Add finding" }));
+  const choose = async (user: ReturnType<typeof userEvent.setup>, label: string, option: string) => {
+    await user.click((await dialog()).getByRole("combobox", { name: label }));
+    await user.click(await screen.findByRole("option", { name: option }));
+  };
+
+  it("atas nama pentester yang menemukannya, lalu temuannya terbuka", async () => {
+    findingApi.createFinding.mockImplementation(async (_: number, body: Partial<Finding>) => finding({ vulna_id: 11, asset_id: 7, custom_title: "SSRF", finding_code: "ABC-M-001", severity: "Medium", pentester_id: body.pentester_id, asset: SECOND.asset }));
+    const user = await openTab("?asset=6");
+    await user.click(outline().getByRole("button", { name: "Add finding" }));
+    await user.type((await dialog()).getByLabelText("Title"), "  SSRF ");
+    await choose(user, "Asset", "Checkout API (API)");
+    await choose(user, "Severity", "Medium");
+    await user.click((await dialog()).getByRole("combobox", { name: "Found by" }));
+    // Hanya pentester di tim proyek.
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Budi Santoso", "Citra Lestari"]);
+    await user.click(screen.getByRole("option", { name: "Citra Lestari" }));
+    await user.click((await dialog()).getByRole("button", { name: "Add finding" }));
+    await called(findingApi.createFinding);
+    expect(findingApi.createFinding).toHaveBeenCalledWith(4, { custom_title: "SSRF", asset_id: 7, severity: "Medium", pentester_id: 2 });
+    await waitFor(() => expect(outline().getByRole("button", { name: /SSRF/ })).toHaveAttribute("aria-current", "true"));
+    // Asset yang dipilih sebelumnya bukan asset temuan ini, jadi pilihannya dilepas.
+    expect(screen.getByTestId("url")).toHaveTextContent("/projects/4/report?part=finding%3A11");
+    expect(await editor().findByLabelText("Vulnerability Name")).toHaveValue("SSRF");
+  });
+
+  it("yang belum diisi disebut dan tidak dikirim; galat server tampil", async () => {
+    findingApi.createFinding.mockRejectedValue(new ApiError("Choose a pentester who is on this project's team.", 400));
+    const user = await openTab();
+    await user.click(outline().getByRole("button", { name: "Add finding" }));
+    await user.click((await dialog()).getByRole("button", { name: "Add finding" }));
+    for (const text of ["Enter a title", "Choose the severity", "Choose who found it"]) expect((await dialog()).getByText(text)).toBeInTheDocument();
+    expect(findingApi.createFinding).not.toHaveBeenCalled();
+    await user.type((await dialog()).getByLabelText("Title"), "SSRF");
+    await choose(user, "Severity", "Medium");
+    await choose(user, "Found by", "Budi Santoso");
+    await user.click((await dialog()).getByRole("button", { name: "Add finding" }));
+    expect(await (await dialog()).findByText("Choose a pentester who is on this project's team.")).toBeInTheDocument();
+  });
+
+  it("belum ada pentester di tim: dijelaskan, tidak bisa disimpan", async () => {
+    projectApi.getProject.mockResolvedValue({ ...DETAIL, resources: [] });
+    const user = await openTab();
+    await user.click(outline().getByRole("button", { name: "Add finding" }));
+    expect((await dialog()).getByText("No pentester is on this project's team yet. Add one in the Asset tab first.")).toBeInTheDocument();
+    expect((await dialog()).getByRole("button", { name: "Add finding" })).toBeDisabled();
+  });
+});
+
+describe("pentester", () => {
+  const theirs = finding({ vulna_id: 12, pentester_id: 2, custom_title: "XSS", finding_code: "ABC-M-001", severity: "Medium", pentester: { sys_user_id: 2, username: "citra", email: "c@b.c", role_id: 4, profile: { user_id: 2, full_name: "Citra Lestari" } } });
+  beforeEach(() => { findingApi.listFindings.mockResolvedValue([finding(), theirs]); });
+
+  it("temuan sendiri: isian dan status bisa diedit, foto hanya dilihat", async () => {
+    findingApi.listFindings.mockResolvedValue([finding({ evidences: [{ evidence_id: 1, file_name: "a.png", s3_bucket: "local", s3_key: "1", caption: "Halaman login", uploaded_by: 1 }] }), theirs]);
+    await openTab("?part=finding:9", "pentester");
+    expect(await editor().findByLabelText("Vulnerability Name")).toHaveValue("SQL Injection");
+    expect(editor().getByRole("combobox", { name: "Status of this part" })).toBeInTheDocument();
+    expect(outline().getByRole("button", { name: /SQL Injection/ })).toHaveTextContent("You can edit");
+    const shots = within(editor().getByRole("region", { name: "Screenshots" }));
+    expect(shots.getByText("Halaman login")).toBeInTheDocument();
+    expect(shots.getByText("Here only the Technical Writer adds and removes screenshots. Add yours in the Findings tab.")).toBeInTheDocument();
+    expect(shots.queryByRole("button")).not.toBeInTheDocument();
+    expect(shots.queryByRole("textbox")).not.toBeInTheDocument();
+    fireEvent.paste(document.body, { clipboardData: { files: [new File(["x"], "a.png", { type: "image/png" })], getData: () => "" } });
+    expect(findingApi.uploadEvidence).not.toHaveBeenCalled();
+  });
+
+  it("temuan orang lain: terkunci, tapi bisa dikomentari", async () => {
+    report.listReportComments.mockResolvedValue([comment({ part: "finding:12" })]);
+    const user = await openTab("?part=finding:12", "pentester");
+    expect(editor().getByText(/Found by Citra Lestari\. Only Citra Lestari and the Technical Writer edit this finding\./)).toBeInTheDocument();
+    expect(editor().queryByLabelText("Vulnerability Name")).not.toBeInTheDocument();
+    expect(editor().queryByRole("combobox")).not.toBeInTheDocument();
+    expect(editor().getByText("In progress")).toBeInTheDocument();
+    expect(outline().getByRole("button", { name: /XSS/ })).not.toHaveTextContent("You can edit");
+    expect(await editor().findByText("Terlalu umum.")).toBeInTheDocument();
+    await user.type(editor().getByLabelText("Add a comment"), "Endpoint-nya salah");
+    await user.click(editor().getByRole("button", { name: "Add comment" }));
+    await called(report.addReportComment);
+    expect(report.addReportComment).toHaveBeenCalledWith(4, "finding:12", "Endpoint-nya salah");
+    expect(await editor().findByText("Endpoint-nya salah")).toBeInTheDocument();
+    expect(editor().getByLabelText("Add a comment")).toHaveValue("");
+  });
+
+  it("teks dan data report terkunci, dan tidak ada tombol Add finding", async () => {
+    const user = await openTab("", "pentester");
+    expect(editor().getByText(/Only the Technical Writer edits this part\./)).toBeInTheDocument();
+    expect(editor().queryByLabelText("Technical Writer")).not.toBeInTheDocument();
+    expect(outline().queryByRole("button", { name: "Add finding" })).not.toBeInTheDocument();
+    await user.click(outline().getByRole("button", { name: /Statement/ }));
+    expect(await editor().findByText(/Only the Technical Writer edits this part\./)).toBeInTheDocument();
+    expect(toolbar()).not.toBeInTheDocument();
+  });
+});
+
+describe("komentar di editor", () => {
+  it("jumlah yang terbuka tampil di daftar isi dan di tab", async () => {
+    report.listReportComments.mockResolvedValue([comment(), comment({ comment_id: 2 }), comment({ comment_id: 3, resolved_at: "2026-12-23T01:00:00Z", resolved_by: "Tia" })]);
+    await openTab("?part=finding:9");
+    expect(await outline().findByRole("img", { name: "2 open comments" })).toBeInTheDocument();
+    expect(await editor().findByRole("button", { name: "Comments (2)" })).toBeInTheDocument();
+  });
+
+  it("membuka tab Comments tidak membuang ketikan yang belum sah", async () => {
+    const user = await openTab();
+    await user.clear(version());
+    await user.click(editor().getByRole("button", { name: "Comments (0)" }));
+    expect(editor().getByText("No comments on this part yet.")).toBeInTheDocument();
+    expect(editor().getByText("Not saved: Version is required")).toBeInTheDocument();
+    await user.click(editor().getByRole("button", { name: "Edit" }));
+    expect(version()).toHaveValue("");
+  });
+
+  it("membalas dan menyelesaikan", async () => {
+    report.listReportComments.mockResolvedValue([comment()]);
+    report.replyToReportComment.mockResolvedValue(comment({ replies: [{ comment_id: 9, text: "Sudah saya ubah", author_id: 1, author_name: "Tia", author_role: "technical_writer", created_at: "2026-12-23T01:00:00Z" }] }));
+    report.resolveReportComment.mockResolvedValue(comment({ resolved_at: "2026-12-23T01:00:00Z", resolved_by: "Tia" }));
+    const user = await openTab("?part=finding:9");
+    await user.click(await editor().findByRole("button", { name: "Comments (1)" }));
+    const card = within(editor().getByRole("article"));
+    expect(card.getByText("Andi Wijaya")).toBeInTheDocument();
+    expect(card.getByText(/Project Manager/)).toBeInTheDocument();
+    await user.click(card.getByRole("button", { name: "Reply" }));
+    expect(card.getByLabelText("Your reply")).toHaveFocus();
+    await user.type(card.getByLabelText("Your reply"), "Sudah saya ubah");
+    await user.click(card.getByRole("button", { name: "Send reply" }));
+    expect(await editor().findByText("Sudah saya ubah")).toBeInTheDocument();
+    expect(report.replyToReportComment).toHaveBeenCalledWith(1, "Sudah saya ubah");
+    await user.click(within(editor().getByRole("article")).getByRole("button", { name: "Resolve" }));
+    await waitFor(() => expect(report.resolveReportComment).toHaveBeenCalledWith(1, true));
+    expect(await editor().findByRole("button", { name: "Comments (0)" })).toBeInTheDocument();
+    // Tetap tampil di bagiannya, dan bisa dibuka lagi.
+    expect(editor().getByText(/Resolved by Tia/)).toBeInTheDocument();
+    expect(editor().getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    expect(editor().queryByRole("button", { name: "Reply" })).not.toBeInTheDocument();
+  });
+
+  it("komentar gagal dikirim: teksnya tetap ada", async () => {
+    report.addReportComment.mockRejectedValue(new ApiError("Cannot reach the server.", 0));
+    const user = await openTab();
+    await user.click(editor().getByRole("button", { name: "Comments (0)" }));
+    await user.type(editor().getByLabelText("Add a comment"), "Halo");
+    await user.click(editor().getByRole("button", { name: "Add comment" }));
+    expect(await editor().findByText("Cannot reach the server.")).toBeInTheDocument();
+    expect(editor().getByLabelText("Add a comment")).toHaveValue("Halo");
+  });
+
+  it("komentar yang belum dikirim masih ada saat kembali ke bagiannya", async () => {
+    const user = await openTab("?part=statement");
+    await user.click(editor().getByRole("button", { name: "Comments (0)" }));
+    await user.type(editor().getByLabelText("Add a comment"), "Belum selesai");
+    await user.click(outline().getByRole("button", { name: /Confidentiality/ }));
+    await user.click(editor().getByRole("button", { name: "Comments (0)" }));
+    expect(editor().getByLabelText("Add a comment")).toHaveValue("");
+    await user.click(outline().getByRole("button", { name: /Statement/ }));
+    await user.click(editor().getByRole("button", { name: "Comments (0)" }));
+    expect(editor().getByLabelText("Add a comment")).toHaveValue("Belum selesai");
+  });
+});
+
+describe.each(["project_manager", "tech_lead"] as const)("layar baca %s", (role) => {
+  const comments = () => within(screen.getByRole("region", { name: "Comments" }));
+  const pages = () => screen.findByRole("group", { name: "Report pages" });
+  const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(comments().getByRole("combobox", { name: "Comment on" }));
+    await user.click(await screen.findByRole("option", { name }));
+  };
+
+  it("seluruh report tanpa editor, bisa diunduh", async () => {
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
+    const user = await openTab("", role);
+    expect(screen.queryByRole("region", { name: "Editor" })).not.toBeInTheDocument();
+    expect(screen.getByText("Read only")).toBeInTheDocument();
+    await called(report.getReportPdf);
+    expect(lastQuery(report.getReportPdf)).toEqual({ assetId: undefined, part: undefined });
+    expect(screen.queryByRole("button", { name: "This part" })).not.toBeInTheDocument();
+    expect(outline().queryByRole("button", { name: "Add finding" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Word (.docx)" }));
+    await waitFor(() => expect(names).toEqual(["initial-report-vapt-e-commerce-20261120.docx"]));
+    click.mockRestore();
+  });
+
+  it("daftar komentar menyebut bagiannya; yang selesai di daftar sendiri", async () => {
+    report.listReportComments.mockResolvedValue([
+      comment(), comment({ comment_id: 2, part: "statement", text: "Typo", can_resolve: false }),
+      comment({ comment_id: 3, part: "introduction", text: "Sudah oke", resolved_at: "2026-12-23T01:00:00Z", resolved_by: "Tia" }),
+    ]);
+    const user = await openTab("", role);
+    expect(await comments().findByRole("button", { name: "Open (2)" })).toHaveAttribute("aria-pressed", "true");
+    // Urut seperti di dokumen.
+    const cards = comments().getAllByRole("article");
+    expect(cards.map((c) => within(c).getAllByRole("button")[0]!.textContent)).toEqual(["Statement", "ABC-H-001 SQL Injection"]);
+    expect(within(cards[0]!).queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
+    await user.click(comments().getByRole("button", { name: "Resolved (1)" }));
+    expect(comments().getByText("Sudah oke")).toBeInTheDocument();
+    expect(comments().getAllByRole("article")).toHaveLength(1);
+  });
+
+  it("menulis komentar untuk bagian yang dipilih", async () => {
+    const user = await openTab("", role);
+    await pick(user, "1.1 Introduction");
+    // Elemen tersembunyi milik Select harus tertahan di form, bukan memanjangkan halaman.
+    expect(comments().getByRole("combobox", { name: "Comment on" }).closest("form")).toHaveClass("relative");
+    await user.type(comments().getByLabelText("Your comment"), "Tambahkan tujuan");
+    await user.click(comments().getByRole("button", { name: "Add comment" }));
+    await called(report.addReportComment);
+    expect(report.addReportComment).toHaveBeenCalledWith(4, "introduction", "Tambahkan tujuan");
+    expect(await comments().findByText("Tambahkan tujuan")).toBeInTheDocument();
+    expect(comments().getByLabelText("Your comment")).toHaveValue("");
+    expect(outline().getByRole("img", { name: "1 open comment" })).toBeInTheDocument();
+  });
+
+  it("komentar kosong tidak dikirim", async () => {
+    const user = await openTab("", role);
+    await user.type(comments().getByLabelText("Your comment"), "   ");
+    await user.click(comments().getByRole("button", { name: "Add comment" }));
+    expect(report.addReportComment).not.toHaveBeenCalled();
+    expect(comments().getByLabelText("Your comment")).toHaveFocus();
+  });
+
+  it("tombol di dokumen memilih bagiannya: menulis yang baru, atau menunjukkan yang sudah ada", async () => {
+    report.listReportComments.mockResolvedValue([comment(), comment({ comment_id: 3, resolved_at: "2026-12-23T01:00:00Z", resolved_by: "Tia" })]);
+    const user = await openTab("", role);
+    const document_ = within(await pages());
+    await user.click(await document_.findByRole("button", { name: "Comment on 1.1 Introduction" }));
+    expect(comments().getByLabelText("Your comment")).toHaveFocus();
+    expect(comments().getByRole("combobox", { name: "Comment on" })).toHaveTextContent("1.1 Introduction");
+    expect(outline().getByRole("button", { name: /Introduction/ })).toHaveAttribute("aria-current", "true");
+    await user.click(comments().getByRole("button", { name: "Resolved (1)" }));
+    await user.click(document_.getByRole("button", { name: "1 open comment on ABC-H-001 SQL Injection" }));
+    expect(comments().getByRole("button", { name: "Open (1)" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(comments().getByRole("article")).getByText("Terlalu umum.")).toBeInTheDocument();
+  });
+
+  it("menggulir dokumen menandai bagian yang dibaca, dan daftar isi menggulir dokumennya", async () => {
+    const user = await openTab("", role);
+    const scroller = await pages();
+    await within(scroller).findByRole("button", { name: "Comment on 1.1 Introduction" });
+    // Halaman 800 px dengan jarak 16: 1.1 ada di 16 + 2 x 816 + 100, dengan sisa 16 di atasnya.
+    await user.click(outline().getByRole("button", { name: /Introduction/ }));
+    expect(scroller.scrollTop).toBe(1732);
+    scroller.scrollTop = 2700;
+    fireEvent.scroll(scroller);
+    expect(outline().getByRole("button", { name: /SQL Injection/ })).toHaveAttribute("aria-current", "true");
+    expect(comments().getByRole("combobox", { name: "Comment on" })).toHaveTextContent("ABC-H-001 SQL Injection");
+    // Selama ada yang diketik, tujuannya tidak ikut berganti.
+    await user.type(comments().getByLabelText("Your comment"), "x");
+    scroller.scrollTop = 0;
+    fireEvent.scroll(scroller);
+    expect(outline().getByRole("button", { name: /Report details/ })).toHaveAttribute("aria-current", "true");
+    expect(comments().getByRole("combobox", { name: "Comment on" })).toHaveTextContent("ABC-H-001 SQL Injection");
+  });
+
+  it("bab yang dilipat tetap menunjukkan komentar dan bagian yang dibaca di dalamnya", async () => {
+    report.listReportComments.mockResolvedValue([comment(), comment({ comment_id: 2, part: "finding:10" })]);
+    const user = await openTab("?part=finding:9", role);
+    await comments().findAllByRole("article");
+    const chapter = () => outline().getByRole("button", { name: /3 Findings/ });
+    expect(chapter()).not.toHaveAttribute("aria-current");
+    expect(within(chapter()).queryByRole("img")).not.toBeInTheDocument();
+    await user.click(chapter());
+    expect(chapter()).toHaveAttribute("aria-current", "true");
+    expect(within(chapter()).getByRole("img", { name: "2 open comments" })).toBeInTheDocument();
+  });
+
+  it("report satu asset: komentar temuan asset lain tidak ikut", async () => {
+    report.listReportComments.mockResolvedValue([comment(), comment({ comment_id: 2, part: "finding:10", text: "IDOR juga" })]);
+    const user = await openTab("", role);
+    await comments().findByText("IDOR juga");
+    await user.click(outline().getByRole("combobox", { name: "Report for" }));
+    await user.click(screen.getByRole("option", { name: "Checkout API (API)" }));
+    await waitFor(() => expect(lastQuery(report.getReportPdf)).toEqual({ assetId: 7, part: undefined }));
+    expect(comments().queryByText("Terlalu umum.")).not.toBeInTheDocument();
+    expect(comments().getByText("IDOR juga")).toBeInTheDocument();
+  });
+
+  it("komentar gagal dimuat: report tetap terbaca", async () => {
+    report.listReportComments.mockRejectedValue(new ApiError("Cannot reach the server.", 0));
+    const user = await openTab("", role);
+    expect(await comments().findByText("Cannot reach the server.")).toBeInTheDocument();
+    expect(await pages()).toBeInTheDocument();
+    // Yang baru ditulis tidak tampil sendirian seolah-olah tidak ada yang lain: daftarnya diambil lagi.
+    report.listReportComments.mockResolvedValue([comment(), comment({ comment_id: 50, part: "details", text: "Baru" })]);
+    await user.type(comments().getByLabelText("Your comment"), "Baru");
+    await user.click(comments().getByRole("button", { name: "Add comment" }));
+    expect(await comments().findByText("Baru")).toBeInTheDocument();
+    expect(comments().getByText("Terlalu umum.")).toBeInTheDocument();
   });
 });
 
@@ -509,7 +902,7 @@ describe("preview", () => {
 
   it("bagian yang dibuka, atau seluruh report", async () => {
     const user = await openTab();
-    expect(await preview().findByRole("img", { name: "Page 1 of 1" })).toBeInTheDocument();
+    expect(await preview().findByRole("img", { name: "Page 1 of 4" })).toBeInTheDocument();
     expect(lastQuery(report.getReportPdf)).toEqual({ assetId: undefined, part: "details" });
     await user.click(preview().getByRole("button", { name: "Whole report" }));
     await waitFor(() => expect(lastQuery(report.getReportPdf)).toEqual({ assetId: undefined, part: undefined }));
@@ -542,7 +935,7 @@ describe("preview", () => {
     expect(report.getReportPdf).toHaveBeenCalledTimes(1);
     report.getReportPdf.mockResolvedValue(pdf);
     await user.click(await preview().findByRole("button", { name: "Try the full preview" }));
-    expect(await preview().findByRole("img", { name: "Page 1 of 1" })).toBeInTheDocument();
+    expect(await preview().findByRole("img", { name: "Page 1 of 4" })).toBeInTheDocument();
   });
 
   it("galat lain dari server tampil dan bisa dicoba lagi", async () => {
@@ -551,7 +944,7 @@ describe("preview", () => {
     expect(await preview().findByText("The report preview could not be created.")).toBeInTheDocument();
     expect(report.downloadReportDocx).not.toHaveBeenCalled();
     await user.click(preview().getByRole("button", { name: "Try again" }));
-    expect(await preview().findByRole("img", { name: "Page 1 of 1" })).toBeInTheDocument();
+    expect(await preview().findByRole("img", { name: "Page 1 of 4" })).toBeInTheDocument();
   });
 
   it.each([["Word (.docx)", "docx"], ["PDF (.pdf)", "pdf"]])("Download %s menyimpan dulu, lalu seluruh report", async (item, extension) => {
@@ -581,8 +974,24 @@ describe("preview", () => {
 describe("akses", () => {
   it("tanpa hak print menjelaskan sebabnya", async () => {
     open("/projects/4/report", "project_manager", { menu: "report", right: "can_print" });
-    expect(await screen.findByText("You cannot write reports")).toBeInTheDocument();
+    expect(await screen.findByText("You cannot see reports")).toBeInTheDocument();
     expect(report.getReportForm).not.toHaveBeenCalled();
+  });
+
+  it("tanpa hak komentar tapi boleh mengedit bagiannya: tetap bisa menyelesaikan", async () => {
+    report.listReportComments.mockResolvedValue([comment()]);
+    const user = open("/projects/4/report?part=finding:9", "technical_writer", { menu: "report", right: "can_create" });
+    await user.click(await screen.findByRole("button", { name: "Comments (1)" }));
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
+    for (const name of ["Reply", "Add comment"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
+  it("tanpa hak komentar: komentar hanya dibaca", async () => {
+    report.listReportComments.mockResolvedValue([comment()]);
+    open("/projects/4/report", "project_manager", { menu: "report", right: "can_create" });
+    expect(await screen.findByText("Terlalu umum.")).toBeInTheDocument();
+    for (const name of ["Reply", "Resolve", "Add comment", /^Comment on/]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Your comment")).not.toBeInTheDocument();
   });
 
   it("form gagal dimuat: galatnya tampil", async () => {
@@ -599,9 +1008,9 @@ describe("menu Reports", () => {
   };
 
   it("memilih proyek membuka editornya di halaman yang sama", async () => {
-    const user = open("/reports", "project_manager");
+    const user = open("/reports");
     expect(await screen.findByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
-    expect(await screen.findByText("Its report opens here, with the preview next to it.")).toBeInTheDocument();
+    expect(await screen.findByText("Its report opens here.")).toBeInTheDocument();
     expect(report.getReportForm).not.toHaveBeenCalled();
     await pick(user, /VAPT E-Commerce/);
     await outlineReady();

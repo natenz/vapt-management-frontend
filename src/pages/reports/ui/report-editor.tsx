@@ -1,81 +1,42 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useBlocker, useSearchParams } from "react-router";
-import { listFindings, type Finding } from "@/entities/finding";
-import { getProject } from "@/entities/project";
-import {
-  downloadReportDocx,
-  getReportForm,
-  getReportPdf,
-  listReportParts,
-  reportFileName,
-  saveReportStatus,
-  type PartStatus,
-  type ReportFormData,
-  type ReportPart,
-} from "@/entities/report";
+import { useMutation } from "@tanstack/react-query";
+import { Lock } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { saveReportStatus, type PartStatus } from "@/entities/report";
+import { cn } from "@/shared/lib/cn";
 import { useFillHeight } from "@/shared/lib/use-fill-height";
-import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { buildOutline, DETAILS, findingIdOf, findingPart, OBJECTIVE, PROJECT_SUMMARY } from "../model/parts";
+import { openCounts } from "../model/comments";
+import { buildOutline, DETAILS, findingIdOf, findingPart } from "../model/parts";
 import { contentVersion } from "../model/preview";
-import type { SaveHandle } from "../model/use-autosave";
+import { useCurrentSave } from "../model/use-current-save";
+import { useReportDownload } from "../model/use-report-download";
+import { PartComments } from "./comments/part-comments";
+import { AddFindingDialog } from "./editor/add-finding-dialog";
 import { DetailsPart } from "./editor/details-part";
 import { FindingPart } from "./editor/finding-part";
 import { PartBody } from "./editor/part-body";
-import { PartStatusSelect } from "./editor/part-status";
+import { PartStatusSelect, PartStatusText } from "./editor/part-status";
 import { ReportOutline } from "./editor/report-outline";
 import { SaveStatus } from "./editor/save-status";
 import { TextPart } from "./editor/text-part";
-import { ReportPreview, type DownloadKind, type PreviewMode } from "./report-preview";
-
-/** Halaman ini bisa terbuka lama, jadi datanya diambil ulang saat dibuka dan saat tabnya dilihat lagi. */
-const FRESH = { staleTime: 0, refetchOnWindowFocus: true } as const;
+import { ReportPreview, type PreviewMode } from "./report-preview";
+import type { ReportData } from "./report-screen";
+import { Segmented } from "./segmented";
 
 /** Editor report: daftar isi, isian satu bagian, dan preview-nya. Bagian yang dibuka tersimpan di alamat halaman. */
-export function ReportEditor({ projectId }: { projectId: number }) {
-  const form = useQuery({ queryKey: ["report-form", projectId], queryFn: () => getReportForm(projectId), ...FRESH });
-  const parts = useQuery({ queryKey: ["report-parts", projectId], queryFn: () => listReportParts(projectId), ...FRESH });
-  const findings = useQuery({ queryKey: ["findings", projectId], queryFn: () => listFindings(projectId), ...FRESH });
-  const project = useQuery({ queryKey: ["project", projectId], queryFn: () => getProject(projectId) });
-
-  const error = (form.data ? null : form.error) ?? (parts.data ? null : parts.error);
-  if (error) return <Alert tone="error" title="Report unavailable">{error.message}</Alert>;
-  if (!form.data || !parts.data || findings.isPending || project.isPending) return <Skeleton className="h-96" />;
-  return (
-    <Workspace
-      projectId={projectId}
-      form={form.data}
-      parts={parts.data}
-      findings={findings.data}
-      findingsError={findings.data ? undefined : findings.error?.message}
-      projectStatus={project.data?.status?.status_name ?? ""}
-    />
-  );
-}
-
-type WorkspaceProps = {
-  projectId: number;
-  form: ReportFormData;
-  parts: ReportPart[];
-  findings?: Finding[];
-  findingsError?: string;
-  projectStatus: string;
-};
-
-const NO_FINDINGS: Finding[] = [];
-const IDLE = { status: "saved" as const, message: undefined };
-
-function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsError, projectStatus }: WorkspaceProps) {
+export function ReportEditor({ projectId, form, parts, findings, findingsError, comments, commentsError, project, access, cache }: ReportData) {
   const [params, setParams] = useSearchParams();
   const [mode, setMode] = useState<PreviewMode>("part");
-  const cache = useReportCache(projectId);
+  /** Bagian yang komentarnya sedang dibuka; pindah bagian kembali ke isiannya. */
+  const [commenting, setCommenting] = useState<string>();
+  const [drafts] = useState(() => new Map<string, string>());
+  const [adding, setAdding] = useState(false);
   const { session, register, saveState, leaving, stay, leave, opened } = useCurrentSave();
   const { ref, height } = useFillHeight<HTMLDivElement>({ query: "(min-width: 0px)", minHeight: 560, bottomGap: 24 });
 
-  const { assets, project } = form;
+  const { assets } = form;
   const asset = assets.find((a) => a.assets_id === Number(params.get("asset")));
   const chapters = useMemo(
     () => buildOutline({ parts, findings, assets, assetId: asset?.assets_id, includeClosed: form.form.include_closed }),
@@ -85,37 +46,42 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
   // Temuan yang sudah dihapus atau di luar asset yang dipilih kembali ke bagian pertama.
   const item = items.find((i) => i.part === params.get("part")) ?? items[0]!;
   const finding = findings.find((f) => f.vulna_id === findingIdOf(item.part));
+  const editable = access.canEdit(item);
+  const counts = useMemo(() => openCounts(comments), [comments]);
 
   const go = (name: "part" | "asset", value: string | undefined) => {
     if ((params.get(name) ?? undefined) === value) return;
+    if (name === "part") setCommenting(undefined);
     setParams((now) => {
       if (value === undefined) now.delete(name); else now.set(name, value);
       return now;
     }, { replace: true });
   };
 
+  const save = async () => await session.current?.flush() ?? true;
   const status = useMutation({
     mutationFn: async ({ part, next }: { part: string; next: PartStatus }) => {
       // Isi yang baru tersimpan membuka lagi bagian yang sudah selesai, jadi isinya dulu baru statusnya.
-      if (!(await session.current?.flush() ?? true)) throw new Error("This part has changes that are not saved yet.");
+      if (!(await save())) throw new Error("This part has changes that are not saved yet.");
       return saveReportStatus(projectId, part, next);
     },
     onSuccess: cache.part,
   });
-  const download = useMutation({
-    mutationFn: async (kind: DownloadKind) => {
-      if (!(await session.current?.flush() ?? true)) throw new Error("This part has changes that are not saved yet.");
-      const file = await (kind === "pdf" ? getReportPdf : downloadReportDocx)(projectId, { assetId: asset?.assets_id });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = reportFileName(form.form, kind, project.project_name, asset?.asset_name);
-      link.click();
-      URL.revokeObjectURL(url);
-    },
-  });
+  const download = useReportDownload(form, asset, save);
   // Bisa milik bagian yang sudah ditinggalkan.
   const statusHere = status.variables?.part === item.part ? status : undefined;
+  const showComments = !editable || commenting === item.part;
+  const thread = (
+    <PartComments
+      projectId={projectId}
+      part={item.part}
+      comments={comments.filter((c) => c.part === item.part)}
+      error={commentsError}
+      canComment={access.canComment}
+      onSaved={cache.comment}
+      drafts={drafts}
+    />
+  );
 
   return (
     <div className="@container">
@@ -133,6 +99,9 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
             selected={item.part}
             onSelect={(part) => go("part", part)}
             findingsError={findingsError}
+            openComments={counts}
+            editable={access.whole ? undefined : access.canEdit}
+            onAddFinding={access.whole && project && !findingsError ? () => setAdding(true) : undefined}
           />
         </div>
 
@@ -142,33 +111,59 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
               <h3 className="min-w-0 pt-1 text-title-sm wrap-break-word text-ink">
                 {finding ? finding.finding_code || "Finding" : `${item.number ? `${item.number}  ` : ""}${item.name}`}
               </h3>
-              <PartStatusSelect
-                value={statusHere?.isPending && statusHere.variables ? statusHere.variables.next : item.status}
-                disabled={status.isPending}
-                onChange={(next) => status.mutate({ part: item.part, next })}
-              />
+              {editable ? (
+                <PartStatusSelect
+                  value={statusHere?.isPending && statusHere.variables ? statusHere.variables.next : item.status}
+                  disabled={status.isPending}
+                  onChange={(next) => status.mutate({ part: item.part, next })}
+                />
+              ) : <PartStatusText value={item.status} />}
             </div>
-            <SaveStatus state={saveState} onRetry={() => void session.current?.flush()} />
+            {editable ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <SaveStatus state={saveState} onRetry={() => void session.current?.flush()} />
+                <Segmented
+                  label="Show"
+                  value={showComments ? "comments" : "edit"}
+                  options={[["edit", "Edit"], ["comments", `Comments (${counts.get(item.part) ?? 0})`]]}
+                  onChange={(tab) => setCommenting(tab === "comments" ? item.part : undefined)}
+                />
+              </div>
+            ) : null}
             {statusHere?.error ? <p role="alert" className="text-caption text-error">The status was not changed: {statusHere.error.message}</p> : null}
           </header>
-          <Fragment key={`${item.part} ${opened}`}>
-            {item.part === DETAILS ? (
-              <PartBody><DetailsPart data={form} onSaved={cache.form} register={register} /></PartBody>
-            ) : finding ? (
-              <FindingPart finding={finding} projectStatus={projectStatus} onSaved={cache.finding} register={register} />
-            ) : (
-              <PartBody formatted><TextPart projectId={projectId} part={item.part} parts={parts} onSaved={cache.part} register={register} /></PartBody>
-            )}
-          </Fragment>
+          {editable ? (
+            // Tetap terpasang di balik komentar, supaya ketikan yang belum tersimpan tidak hilang.
+            <div key={`${item.part} ${opened}`} className={cn("flex min-h-0 flex-1 flex-col", showComments && "hidden")}>
+              {item.part === DETAILS ? (
+                <PartBody><DetailsPart data={form} onSaved={cache.form} register={register} /></PartBody>
+              ) : finding ? (
+                <FindingPart
+                  finding={finding}
+                  projectStatus={project?.status?.status_name ?? ""}
+                  onSaved={cache.finding}
+                  register={register}
+                  canArrangePhotos={access.whole}
+                  visible={!showComments}
+                />
+              ) : (
+                <PartBody formatted><TextPart projectId={projectId} part={item.part} parts={parts} onSaved={cache.part} register={register} /></PartBody>
+              )}
+            </div>
+          ) : null}
+          {showComments ? (
+            <PartBody key={`comments ${item.part}`}>
+              {editable ? null : <LockedNotice finder={finding ? finding.pentester?.profile?.full_name || finding.pentester?.username || "another pentester" : undefined} canComment={access.canComment} />}
+              {thread}
+            </PartBody>
+          ) : null}
         </section>
 
         <div className="flex h-[80dvh] min-h-0 min-w-0 flex-col border-t border-border @min-[42rem]:col-span-full @min-[56rem]:col-span-1 @min-[56rem]:h-auto @min-[56rem]:border-t-0 *:flex-1">
           <ReportPreview
             projectId={projectId}
             assetId={asset?.assets_id}
-            part={item.part}
-            mode={mode}
-            onMode={setMode}
+            editing={{ part: item.part, mode, onMode: setMode }}
             version={contentVersion({ formRevision: form.form.revision, parts, findings, findingId: mode === "part" ? finding?.vulna_id : undefined })}
             onDownload={(kind) => download.mutate(kind)}
             downloading={download.isPending}
@@ -176,6 +171,26 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
           />
         </div>
       </div>
+
+      {project ? (
+        <AddFindingDialog
+          project={project}
+          assets={assets}
+          assetId={asset?.assets_id}
+          open={adding}
+          onClose={() => setAdding(false)}
+          onAdded={(added) => {
+            cache.finding(added);
+            setAdding(false);
+            setCommenting(undefined);
+            setParams((now) => {
+              if (now.get("asset") !== String(added.asset_id)) now.delete("asset");
+              now.set("part", findingPart(added.vulna_id));
+              return now;
+            }, { replace: true });
+          }}
+        />
+      ) : null}
 
       <Dialog open={leaving} onOpenChange={(open) => { if (!open) stay(); }}>
         <DialogContent
@@ -199,91 +214,15 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
   );
 }
 
-/** Hasil simpanan langsung dipakai daftar isi dan preview, tanpa mengambil ulang semuanya. */
-function useReportCache(projectId: number) {
-  const client = useQueryClient();
-  return useMemo(() => {
-    const write = <T,>(key: string, update: (now: T | undefined) => T | undefined) => {
-      // Jawaban yang diminta sebelum simpanan ini sudah basi.
-      void client.cancelQueries({ queryKey: [key, projectId] });
-      client.setQueryData<T>([key, projectId], update);
-    };
-    const part = (saved: ReportPart) => {
-      write<ReportPart[]>("report-parts", (now = []) => (now.some((p) => p.part === saved.part) ? now.map((p) => (p.part === saved.part ? saved : p)) : [...now, saved]));
-      if (saved.part === OBJECTIVE) reopen(PROJECT_SUMMARY);
-    };
-    /** Sama seperti di server: bagian yang selesai dibuka lagi kalau isinya berubah. */
-    const reopen = (name: string) =>
-      write<ReportPart[]>("report-parts", (now) => now?.map((p) => (p.part === name && p.status === "finished" ? { ...p, status: "in_progress" } : p)));
-    return {
-      part,
-      form: (saved: ReportFormData) => {
-        write<ReportFormData>("report-form", () => saved);
-        reopen(DETAILS);
-      },
-      finding: (saved: Finding) => {
-        write<Finding[]>("findings", (now) => now?.map((f) => (f.vulna_id === saved.vulna_id ? saved : f)));
-        reopen(findingPart(saved.vulna_id));
-      },
-    };
-  }, [client, projectId]);
-}
-
-/**
- * Bagian yang sedang disunting. Pindah bagian, proyek, atau halaman menyimpan dulu; kalau tidak bisa disimpan
- * (belum sah, gagal, bertabrakan), ditanyakan dulu.
- */
-function useCurrentSave() {
-  const session = useRef<SaveHandle>(undefined);
-  const [current, setCurrent] = useState<SaveHandle>();
-  const register = useCallback((next: SaveHandle | undefined) => {
-    session.current = next;
-    setCurrent(next);
-  }, []);
-  const saveState = useSyncExternalStore(
-    useCallback((listener: () => void) => current?.subscribe(listener) ?? (() => {}), [current]),
-    () => current?.getState() ?? IDLE,
+/** Kenapa bagian ini tidak bisa diedit, dan apa yang bisa dilakukan. `finder` = penemu temuannya. */
+function LockedNotice({ finder, canComment }: { finder?: string; canComment: boolean }) {
+  return (
+    <p className="mb-5 flex items-start gap-3 rounded-md bg-surface-subtle p-3 text-body-sm text-ink-secondary">
+      <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>
+        {finder ? `Found by ${finder}. Only ${finder} and the Technical Writer edit this finding.` : "Only the Technical Writer edits this part."}
+        {canComment ? " If something is wrong, leave a comment." : ""}
+      </span>
+    </p>
   );
-
-  const blocker = useBlocker(useCallback(() => Boolean(session.current?.unsaved), []));
-  const [stuck, setStuck] = useState(false);
-  // Naik tiap kali ketikan dibuang: bagian yang tetap terbuka dimulai lagi dari yang tersimpan.
-  const [opened, setOpened] = useState(0);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    let active = true;
-    void (session.current?.flush() ?? Promise.resolve(true)).then((saved) => {
-      if (!active) return;
-      if (saved) blocker.proceed(); else setStuck(true);
-    });
-    return () => { active = false; };
-  }, [blocker]);
-
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (!session.current?.unsaved) return;
-      event.preventDefault();
-      void session.current.flush();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
-
-  return {
-    session,
-    register,
-    saveState,
-    opened,
-    leaving: stuck && blocker.state === "blocked",
-    stay: () => {
-      setStuck(false);
-      if (blocker.state === "blocked") blocker.reset();
-    },
-    leave: () => {
-      setStuck(false);
-      session.current?.discard();
-      setOpened((n) => n + 1);
-      if (blocker.state === "blocked") blocker.proceed();
-    },
-  };
 }
