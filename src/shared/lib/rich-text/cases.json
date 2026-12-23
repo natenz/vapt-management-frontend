@@ -1,0 +1,38 @@
+[
+  { "name": "plain text stays as it is", "text": "Halo dunia.", "blocks": [["line", [["Halo dunia.", ""]]]] },
+  { "name": "empty text is one empty line", "text": "", "blocks": [["line", []]] },
+  { "name": "every line is a block, blank lines and leading spaces stay", "text": "a\n\n  b\n", "blocks": [["line", [["a", ""]]], ["line", []], ["line", [["  b", ""]]], ["line", []]] },
+  { "name": "line breaks from Windows and Word", "text": "a\r\nb\u000bc\fd", "blocks": [["line", [["a", ""]]], ["line", [["b", ""]]], ["line", [["c", ""]]], ["line", [["d", ""]]]], "saved": "a\nb\nc\nd" },
+
+  { "name": "bold, italic, underline, code", "text": "[b]a[/b] [i]b[/i] [u]c[/u] [code]d[/code]", "blocks": [["line", [["a", "b"], [" ", ""], ["b", "i"], [" ", ""], ["c", "u"], [" ", ""], ["d", "c"]]]], "plain": "a b c d" },
+  { "name": "formatting inside a word", "text": "pen[b]test[/b]er", "blocks": [["line", [["pen", ""], ["test", "b"], ["er", ""]]]], "plain": "pentester" },
+  { "name": "formatting may overlap", "text": "[b]a[i]b[/b]c[/i]", "blocks": [["line", [["a", "b"], ["b", "bi"], ["c", "i"]]]], "plain": "abc" },
+  { "name": "opened together, closed together", "text": "[b][i][u]x[/u][/i][/b]", "blocks": [["line", [["x", "biu"]]]], "plain": "x" },
+  { "name": "formatting ends with its line", "text": "[b]a\nb[/b]", "blocks": [["line", [["[b]a", ""]]], ["line", [["b[/b]", ""]]]] },
+  { "name": "an empty pair is nothing", "text": "a[b][/b]b", "blocks": [["line", [["ab", ""]]]], "plain": "ab", "saved": "ab" },
+  { "name": "a second opener is text", "text": "[b]a[b]b[/b]", "blocks": [["line", [["a[b]b", "b"]]]], "plain": "a[b]b", "saved": "[b]a\\[b]b[/b]" },
+
+  { "name": "an unpaired tag is text", "text": "x = arr[i] + arr[b]", "blocks": [["line", [["x = arr[i] + arr[b]", ""]]]] },
+  { "name": "a closer before its opener is text", "text": "[/b] a [b]", "blocks": [["line", [["[/b] a [b]", ""]]]] },
+  { "name": "a backslash before an unpaired tag stays", "text": "a\\[b]c", "blocks": [["line", [["a\\[b]c", ""]]]] },
+  { "name": "payloads and code stay as typed", "text": "<b>x</b> <script>alert(1)</script> **a** *b* _c_ `d` ' OR 1=1 -- # C:\\Users\\*", "blocks": [["line", [["<b>x</b> <script>alert(1)</script> **a** *b* _c_ `d` ' OR 1=1 -- # C:\\Users\\*", ""]]]] },
+  { "name": "tags are lower case only", "text": "[B]x[/B] [url]y[/url]", "blocks": [["line", [["[B]x[/B] [url]y[/url]", ""]]]] },
+
+  { "name": "an escaped pair is text", "text": "\\[b]x\\[/b]", "blocks": [["line", [["[b]x[/b]", ""]]]], "plain": "[b]x[/b]" },
+  { "name": "escaping one of the two is enough", "text": "\\[b]x[/b]", "blocks": [["line", [["[b]x[/b]", ""]]]], "plain": "[b]x[/b]", "saved": "\\[b]x\\[/b]" },
+  { "name": "a backslash right before formatted text", "text": "C:\\\\[b]dir[/b]", "blocks": [["line", [["C:\\", ""], ["dir", "b"]]]], "plain": "C:\\dir" },
+  { "name": "a backslash at the end of formatted text", "text": "[b]C:\\\\[/b] x", "blocks": [["line", [["C:\\", "b"], [" x", ""]]]], "plain": "C:\\ x" },
+  { "name": "two backslashes before formatted text", "text": "\\\\\\\\[b]srv[/b]", "blocks": [["line", [["\\\\", ""], ["srv", "b"]]]], "plain": "\\\\srv" },
+
+  { "name": "tags inside code are text", "text": "[code][b]x[/b] a\\[i][/code]", "blocks": [["line", [["[b]x[/b] a\\[i]", "c"]]]], "plain": "[b]x[/b] a\\[i]" },
+  { "name": "code that contains its own closer", "text": "[code]a\\[/code]b[/code]", "blocks": [["line", [["a[/code]b", "c"]]]], "plain": "a[/code]b" },
+  { "name": "code that ends with a backslash", "text": "[code]C:\\\\[/code]", "blocks": [["line", [["C:\\", "c"]]]], "plain": "C:\\" },
+  { "name": "code carries no other formatting", "text": "[b]a [code]b[/code] c[/b]", "blocks": [["line", [["a ", "b"], ["b", "c"], [" c", "b"]]]], "plain": "a b c", "saved": "[b]a [/b][code]b[/code][b] c[/b]" },
+  { "name": "a closer inside code does not close", "text": "[b]a[code]x[/b][/code]", "blocks": [["line", [["[b]a", ""], ["x[/b]", "c"]]]], "plain": "[b]ax[/b]", "saved": "\\[b]a[code]x[/b][/code]" },
+
+  { "name": "bulleted list", "text": "- a\n- [b]b[/b]", "blocks": [["bullet", [["a", ""]]], ["bullet", [["b", "b"]]]], "plain": "- a\n- b" },
+  { "name": "numbered list", "text": "1. a\n2. b", "blocks": [["number", [["a", ""]], 1], ["number", [["b", ""]], 2]] },
+  { "name": "numbers stay the way they were typed", "text": "3. a\n4. b\n1. c\n\n9. d", "blocks": [["number", [["a", ""]], 3], ["number", [["b", ""]], 4], ["number", [["c", ""]], 1], ["line", []], ["number", [["d", ""]], 9]] },
+  { "name": "these are not lists", "text": "-\n- \n-a\n -b\n  - c\n1.\n1. \n1.a\n01. b\n2024. c\n* d\n-- e", "blocks": [["line", [["-", ""]]], ["line", [["- ", ""]]], ["line", [["-a", ""]]], ["line", [[" -b", ""]]], ["line", [["  - c", ""]]], ["line", [["1.", ""]]], ["line", [["1. ", ""]]], ["line", [["1.a", ""]]], ["line", [["01. b", ""]]], ["line", [["2024. c", ""]]], ["line", [["* d", ""]]], ["line", [["-- e", ""]]]] },
+  { "name": "a list between lines", "text": "Langkah:\n1. Buka [code]/login[/code]\n2. Kirim\nSelesai.", "blocks": [["line", [["Langkah:", ""]]], ["number", [["Buka ", ""], ["/login", "c"]], 1], ["number", [["Kirim", ""]], 2], ["line", [["Selesai.", ""]]]], "plain": "Langkah:\n1. Buka /login\n2. Kirim\nSelesai." }
+]

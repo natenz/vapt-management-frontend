@@ -17,13 +17,13 @@ export const NETWORK_TEXT_FIELDS = [
 export const networkFindingSchema = z.object({
   device_name: z.string().trim().max(255).optional(),
   ip_address: z.string().trim().refine((v) => !v || z.ipv4().safeParse(v).success || z.ipv6().safeParse(v).success, "Enter a valid IPv4 or IPv6 address").optional(),
-  test_scenario: z.string().max(20000).optional(),
-  description: z.string().max(20000).optional(),
-  impact: z.string().max(20000).optional(),
-  recommendation: z.string().max(20000).optional(),
-  references: z.string().max(10000).optional(),
+  test_scenario: z.string().max(20000, "Test Scenario can be at most 20000 characters").optional(),
+  description: z.string().max(20000, "Description can be at most 20000 characters").optional(),
+  impact: z.string().max(20000, "Impact can be at most 20000 characters").optional(),
+  recommendation: z.string().max(20000, "Recommendation can be at most 20000 characters").optional(),
+  references: z.string().max(10000, "References can be at most 10000 characters").optional(),
   cwe: z.string().trim().max(255).optional(),
-  pentester_note: z.string().max(20000).optional(),
+  pentester_note: z.string().max(20000, "Pentester Note can be at most 20000 characters").optional(),
 });
 export type NetworkFindingValues = z.infer<typeof networkFindingSchema>;
 

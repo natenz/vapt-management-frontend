@@ -317,9 +317,10 @@ export function FindingsPanel({ project }: { project: ProjectDetail }) {
             <DialogDescription className="text-body-sm break-words text-ink-muted">{subtitle}</DialogDescription>
           </DialogHeader>
 
-          {/* Selain detail, seluruh isi menggulung di sini; detail menggulung per tab. */}
+          {/* Selain detail, seluruh isi menggulung di sini; detail menggulung per tab. `relative` supaya input foto yang
+              disembunyikan ikut tergulir di sini, bukan memanjangkan popupnya. */}
           {view.name === "detail" ? null : (
-            <div key={view.name} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-0.5">
+            <div key={view.name} className="relative -mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-0.5">
               {view.name === "add" ? <CreateFindingForm project={project} onSuccess={close} onCancel={close} /> : null}
 
               {view.name === "edit" && selected ? (

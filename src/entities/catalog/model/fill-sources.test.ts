@@ -51,6 +51,14 @@ describe("applyFill", () => {
     expect(values.description).toBe("Dari CWE. Saya tambah.");
   });
 
+  it("isian otomatis yang sudah diberi format dianggap tulisan sendiri", () => {
+    const { values, fill } = form({});
+    fill({ description: "Dari CVE." });
+    values.description = "[b]Dari CVE.[/b]";
+    fill({ description: "Dari CWE." });
+    expect(values.description).toBe("[b]Dari CVE.[/b]");
+  });
+
   it("sumber yang tidak punya teks tidak mengosongkan isian", () => {
     const { values, fill } = form({});
     fill({ recommendation: "Upgrade." });
@@ -90,5 +98,14 @@ describe("applyPick (tombol per kolom)", () => {
     pick("Dari CVE.");
     pick("Dari CVE.");
     expect(values.recommendation).toBe("Saran saya.\n\nDari CVE.");
+  });
+
+  it("format di isian tidak membuat teks yang sama ditambahkan lagi, dan tetap utuh saat teks lain ditambahkan", () => {
+    const values: Record<string, string> = { recommendation: "[i]Saran[/i] saya.\n\n[b]Upgrade[/b] log4j." };
+    const pick = (text: string) => applyPick("recommendation", text, (f) => values[f] ?? "", (f, v) => { values[f] = v; }, new Map());
+    pick("Upgrade log4j.");
+    expect(values.recommendation).toBe("[i]Saran[/i] saya.\n\n[b]Upgrade[/b] log4j.");
+    pick("Dari CWE.");
+    expect(values.recommendation).toBe("[i]Saran[/i] saya.\n\n[b]Upgrade[/b] log4j.\n\nDari CWE.");
   });
 });

@@ -1,6 +1,7 @@
 import { CATALOG_TYPE_LABEL, catalogAppliesTo, type CatalogVulna } from "@/entities/catalog";
 import { SEVERITIES } from "@/entities/finding";
 import { ASSET_TYPES, type AssetType } from "@/shared/lib/asset-type";
+import { plainText } from "@/shared/lib/rich-text";
 import type { FacetOption } from "@/shared/ui/facet-filter";
 
 export interface CatalogFilters {
@@ -100,8 +101,8 @@ export function matchesSearch(item: CatalogVulna, search: string): boolean {
   const query = search.trim().toLocaleLowerCase("id");
   if (!query) return true;
   const title = item.title.toLocaleLowerCase("id");
-  const rec = (item.remediation_recommendation ?? "").toLocaleLowerCase("id");
-  const desc = (item.description ?? "").toLocaleLowerCase("id");
+  const rec = plainText(item.remediation_recommendation ?? "").toLocaleLowerCase("id");
+  const desc = plainText(item.description ?? "").toLocaleLowerCase("id");
   const cwe = (item.cwe ?? "").toLocaleLowerCase("id");
   return title.includes(query) || cwe.includes(query) || rec.includes(query) || desc.includes(query);
 }

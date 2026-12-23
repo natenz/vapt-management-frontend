@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { createFinding } from "@/entities/finding";
+import { createFinding, uploadEvidence } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
+import { fillRichText, richTextOf } from "@/shared/testing/rich-text";
 import { CreateFindingForm } from "./create-finding-form";
 
 // Judul temuan sekaligus pilihan katalog: daftar saran menggantikan dropdown Category.
@@ -17,6 +19,7 @@ const linkedName = () => screen.queryByRole("group", { name: "Catalog link" })?.
 vi.mock("@/entities/finding", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/entities/finding")>(),
   createFinding: vi.fn(),
+  uploadEvidence: vi.fn(),
 }));
 
 afterEach(() => {
@@ -178,15 +181,81 @@ it("Fill from CWE mengisi kolom teks dari pustaka, tanpa menimpa yang diketik se
   fireEvent.click(screen.getByLabelText("CVE"));
   fireEvent.click(await screen.findByRole("option", { name: /CVE-2023-46604/ }));
   expect(screen.getByRole("button", { name: "Fill all from CVE" })).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Ketikan saya." } });
+  fillRichText(screen.getByLabelText("Impact"), "Ketikan saya.");
   fireEvent.click(screen.getByRole("button", { name: "Fill all from CWE" }));
-  await waitFor(() => expect(screen.getByLabelText("Description")).toHaveValue("Untrusted data is deserialized."));
-  expect(screen.getByLabelText("Recommendation")).toHaveValue("Do not deserialize untrusted data.");
-  expect(screen.getByLabelText("References")).toHaveValue("https://cwe.mitre.org/data/definitions/502.html");
-  expect(screen.getByLabelText("Impact")).toHaveValue("Ketikan saya.");
+  await waitFor(() => expect(richTextOf(screen.getByLabelText("Description"))).toBe("Untrusted data is deserialized."));
+  expect(richTextOf(screen.getByLabelText("Recommendation"))).toBe("Do not deserialize untrusted data.");
+  expect(richTextOf(screen.getByLabelText("References"))).toBe("https://cwe.mitre.org/data/definitions/502.html");
+  expect(richTextOf(screen.getByLabelText("Impact"))).toBe("Ketikan saya.");
   // Tombol di kolomnya menambahkan di bawah ketikan sendiri.
   fireEvent.click(screen.getByRole("button", { name: "Impact from CWE" }));
-  await waitFor(() => expect(screen.getByLabelText("Impact")).toHaveValue("Ketikan saya.\n\nCode runs."));
+  await waitFor(() => expect(richTextOf(screen.getByLabelText("Impact"))).toBe("Ketikan saya.\n\nCode runs."));
   vi.unstubAllGlobals();
 });
 
+
+const BOXES = ["Description", "Impact", "Recommendation", "References"];
+const saveButton = () => screen.getByRole("button", { name: "Save finding" });
+const fillRequired = () => {
+  fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "Temuan" } });
+  fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "High" } });
+};
+const recorded = { vulna_id: 123, project_id: 42, asset_id: 8, pentester_id: 5, status: "open", status_note: "", finding_code: "P42-H-001", custom_title: "Temuan", severity: "High" } as const;
+
+it.each(["web", "network"])("satu toolbar memformat kotak yang sedang dipakai, dan formatnya ikut tersimpan (asset %s)", async (type) => {
+  vi.mocked(createFinding).mockResolvedValue(recorded);
+  renderForm(type);
+  const user = userEvent.setup();
+  fillRequired();
+  const toolbar = within(screen.getByRole("toolbar", { name: "Text formatting" }));
+  await user.click(screen.getByLabelText("Impact"));
+  await user.click(toolbar.getByRole("button", { name: "Bold" }));
+  await user.keyboard("Penting");
+  await user.click(screen.getByLabelText("Recommendation"));
+  await user.click(toolbar.getByRole("button", { name: "Bulleted list" }));
+  await user.keyboard("satu{Enter}dua");
+  await user.click(saveButton());
+  await waitFor(() => expect(createFinding).toHaveBeenCalledWith(42, expect.objectContaining({ impact: "[b]Penting[/b]", recommendation: "- satu\n- dua", description: "" })));
+});
+
+it("kotak yang isinya hanya spasi berformat dianggap kosong saat memilih dari katalog", async () => {
+  renderForm("web", undefined, [{ ...entry(1, "SQL Injection", ["web"]), impact: "Dampak katalog" }]);
+  const user = userEvent.setup();
+  await user.click(screen.getByLabelText("Impact"));
+  await user.click(within(screen.getByRole("toolbar", { name: "Text formatting" })).getByRole("button", { name: "Bold" }));
+  await user.keyboard(" ");
+  pick(/SQL Injection/);
+  expect(richTextOf(screen.getByLabelText("Impact"))).toBe("Dampak katalog");
+});
+
+it("isian lain tetap teks polos", () => {
+  renderForm("network");
+  for (const label of BOXES) expect(screen.getByLabelText(label)).toHaveAttribute("contenteditable", "true");
+  for (const label of ["Test Scenario", "Pentester Note"]) expect(screen.getByLabelText(label)).toBeInstanceOf(HTMLTextAreaElement);
+});
+
+it("kotak teks terkunci selama menyimpan, dan tetap terkunci saat tinggal mengulang unggahan", async () => {
+  let finish: (saved: typeof recorded) => void = () => {};
+  vi.mocked(createFinding).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+  vi.mocked(uploadEvidence).mockRejectedValue(new Error("Unggah gagal"));
+  renderForm("web");
+  fillRequired();
+  fireEvent.change(screen.getByLabelText("Screenshot / Evidence"), { target: { files: [new File(["x"], "a.png", { type: "image/png" })] } });
+  const locked = () => { for (const label of BOXES) expect(screen.getByLabelText(label)).toHaveAttribute("contenteditable", "false"); };
+  fireEvent.click(saveButton());
+  await waitFor(locked);
+  finish(recorded);
+  expect(await screen.findByRole("button", { name: "Retry upload" })).toBeInTheDocument();
+  locked();
+});
+
+it("teks yang kepanjangan tidak dikirim: pesannya tampil dan kotaknya difokuskan", async () => {
+  renderForm("web");
+  fillRequired();
+  fillRichText(screen.getByLabelText("References"), "x".repeat(10_001));
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(screen.getByLabelText("References")).toHaveAttribute("aria-invalid", "true"));
+  expect(screen.getByLabelText("References")).toHaveAccessibleDescription(/10,?000/);
+  expect(screen.getByLabelText("References")).toHaveFocus();
+  expect(createFinding).not.toHaveBeenCalled();
+});

@@ -31,6 +31,7 @@ import { useAccess } from "@/entities/session";
 import { CatalogEntryDialog, DeleteCatalogDialog, ImportCatalogDialog, ApproveAllButton } from "@/features/manage-catalog";
 import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
+import { plainText } from "@/shared/lib/rich-text";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { RowActions } from "@/shared/ui/row-actions";
@@ -172,7 +173,7 @@ const baseColumns: ColumnDef<CatalogVulna>[] = [
     enableSorting: false,
     cell: ({ row }) => (
       <span className="line-clamp-2 text-body-sm text-ink-secondary">
-        {row.original.remediation_recommendation}
+        {plainText(row.original.remediation_recommendation ?? "")}
       </span>
     ),
   },

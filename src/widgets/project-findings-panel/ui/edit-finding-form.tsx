@@ -16,6 +16,7 @@ import {
 import { findingCveIds, findingFormSchema, findingFormValues, useFindingFields, type FindingAsset, type FindingFormValues } from "@/features/edit-finding";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
+import { RichTextSection } from "@/shared/ui/rich-text";
 import { notify } from "@/shared/ui/toast";
 import { EvidenceEditor } from "./evidence-editor";
 
@@ -94,12 +95,13 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
       cve_ids: cveIds.join() !== initialCves.join() ? cveIds : undefined,
     });
   }
+  const locked = save.isPending || fieldsSaved;
   return (
     <form noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))} className="flex w-full flex-col gap-3">
       {save.error ? <Alert tone="error" title="Could not save changes" compact>{save.error.message}</Alert> : null}
       {fieldsSaved && save.error ? <Alert tone="info" title="The finding is already saved" compact>Photos that failed are still here. Click Retry upload to continue without saving the finding again.</Alert> : null}
       {fields.catalogError ? <Alert tone="error" title="Could not load the catalog" compact>{fields.catalogError.message}</Alert> : null}
-      <fieldset disabled={save.isPending || fieldsSaved} className="flex min-w-0 flex-col gap-3">
+      <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3">
       {fields.identity}
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         {fields.code}
@@ -109,7 +111,9 @@ export function EditFindingForm({ f, onDone, asset, projectStatus, canAddPhotos,
       {fields.cvss}
       {detailed ? <>
         {fields.status}
-        {fields.texts({ cwe: fields.cwe, owasp: fields.owasp, afterDescription: <>{fields.cve}{fields.sources}</> })}
+        <RichTextSection toolbarClassName="-top-0.5">
+          {fields.texts({ cwe: fields.cwe, owasp: fields.owasp, afterDescription: <>{fields.cve}{fields.sources}</>, disabled: locked })}
+        </RichTextSection>
       </> : <>
         {fields.endpoint}
         {fields.cve}

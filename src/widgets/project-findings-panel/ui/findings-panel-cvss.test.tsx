@@ -7,6 +7,7 @@ import { createFinding, updateFinding } from "@/entities/finding";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor } from "@/shared/testing/default-access";
+import { fillRichText, richTextOf } from "@/shared/testing/rich-text";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
 import { FindingsPanel } from "./findings-panel";
 
@@ -166,12 +167,12 @@ describe("form tambah temuan: CVSS", () => {
       renderPanel([entry]);
       fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
       fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
-      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Tulisan saya" } });
+      fillRichText(screen.getByLabelText("Description"), "Tulisan saya");
       pick(/XSS/);
       expect(screen.getByLabelText("CVSS")).toHaveValue(V31);
       expect(screen.getByLabelText("Severity")).toHaveValue("High");
-      expect(screen.getByLabelText("Description")).toHaveValue("Tulisan saya");
-      expect(screen.getByLabelText("Recommendation")).toHaveValue("Rekomendasi katalog");
+      expect(richTextOf(screen.getByLabelText("Description"))).toBe("Tulisan saya");
+      expect(richTextOf(screen.getByLabelText("Recommendation"))).toBe("Rekomendasi katalog");
       fireEvent.change(screen.getByLabelText("Vulnerability Name"), { target: { value: "XSS di profil" } });
       save();
       await waitFor(() => expect(createFinding).toHaveBeenCalled());
@@ -183,7 +184,7 @@ describe("form tambah temuan: CVSS", () => {
       fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
       fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
       pick(/XSS/);
-      expect(screen.getByLabelText("Description")).toHaveValue("Deskripsi katalog");
+      expect(richTextOf(screen.getByLabelText("Description"))).toBe("Deskripsi katalog");
     });
   });
 });

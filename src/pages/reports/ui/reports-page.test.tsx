@@ -8,6 +8,7 @@ import type { ReportFormData, ReportPart } from "@/entities/report";
 import { useSession } from "@/entities/session";
 import { ApiError } from "@/shared/api";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { fillRichText, richTextOf } from "@/shared/testing/rich-text";
 import { withoutRights } from "@/shared/testing/without-rights";
 import { ReportPage, ReportsIndexPage } from "./reports-page";
 
@@ -102,6 +103,14 @@ const openTab = async (query = "", role?: BuiltInRole) => {
 };
 const outline = () => within(screen.getByRole("navigation", { name: "Report contents" }));
 const editor = () => within(screen.getByRole("region", { name: "Editor" }));
+const toolbar = () => editor().queryByRole("toolbar", { name: "Text formatting" });
+const box = (label: string) => editor().findByLabelText(label);
+/** Pilih seluruh isi kotak, lalu pencet satu tombol toolbar. */
+const format = async (user: ReturnType<typeof userEvent.setup>, label: string, tool: string) => {
+  await user.click(await box(label));
+  await user.keyboard("{Control>}a{/Control}");
+  await user.click(within(toolbar()!).getByRole("button", { name: tool }));
+};
 /** Baris riwayat dokumen juga punya isian Version. */
 const version = () => within(screen.getByRole("region", { name: "Cover" })).getByLabelText("Version");
 const saved = () => waitFor(() => expect(editor().getByText("All changes saved")).toBeInTheDocument(), { timeout: 4000 });
@@ -153,7 +162,7 @@ describe("daftar isi", () => {
     const user = await openTab();
     await user.click(outline().getByRole("button", { name: /Work method/ }));
     await user.click(outline().getByRole("button", { name: /Reconnaissance/ }));
-    expect(await editor().findByLabelText("Text")).toHaveValue("Teks reconnaissance");
+    expect(richTextOf(await box("Text"))).toBe("Teks reconnaissance");
     expect(screen.getByTestId("url")).toHaveTextContent("/projects/4/report?part=reconnaissance");
     await waitFor(() => expect(lastQuery(report.getReportPdf)).toEqual({ assetId: undefined, part: "reconnaissance" }));
   });
@@ -235,7 +244,7 @@ describe("report details", () => {
     expect(version()).toHaveValue("");
     await user.click(outline().getByRole("button", { name: /Statement/ }));
     await user.click(await screen.findByRole("button", { name: "Leave without saving" }));
-    expect(await editor().findByLabelText("Text")).toHaveValue("Teks statement");
+    expect(richTextOf(await box("Text"))).toBe("Teks statement");
     expect(report.saveReportForm).not.toHaveBeenCalled();
   });
 
@@ -270,7 +279,7 @@ describe("report details", () => {
 describe("teks template", () => {
   it("pindah halaman menyimpan ketikan terakhir dulu", async () => {
     const user = await openTab("?part=statement");
-    await user.type(await editor().findByLabelText("Text"), " baru");
+    fillRichText(await box("Text"), "Teks statement baru");
     await user.click(screen.getByRole("link", { name: "Halaman lain" }));
     expect(await screen.findByText("Isi halaman lain")).toBeInTheDocument();
     expect(report.saveReportText.mock.calls).toEqual([[4, "statement", "Teks statement baru", 0]]);
@@ -280,19 +289,79 @@ describe("teks template", () => {
   it("Use template text mengembalikan teks bawaan", async () => {
     report.listReportParts.mockResolvedValue(PARTS.map((p) => (p.part === "statement" ? { ...p, text: "Tulisan sendiri" } : p)));
     const user = await openTab("?part=statement");
-    expect(await editor().findByLabelText("Text")).toHaveValue("Tulisan sendiri");
+    expect(richTextOf(await box("Text"))).toBe("Tulisan sendiri");
     await user.click(editor().getByRole("button", { name: "Use template text" }));
     await called(report.saveReportText);
     expect(report.saveReportText).toHaveBeenCalledWith(4, "statement", "Teks statement", 0);
     expect(editor().getByRole("button", { name: "Use template text" })).toBeDisabled();
+    expect(richTextOf(await box("Text"))).toBe("Teks statement");
+  });
+
+  it("format dari toolbar tersimpan, dan teks bawaan bisa dipakai lagi", async () => {
+    const user = await openTab("?part=statement");
+    await format(user, "Text", "Bold");
+    await called(report.saveReportText);
+    expect(report.saveReportText).toHaveBeenCalledWith(4, "statement", "[b]Teks statement[/b]", 0);
+    expect(editor().getByRole("button", { name: "Use template text" })).toBeEnabled();
+    await saved();
+  });
+
+  it("diubah orang lain di saat yang sama: kedua teks tampil dengan formatnya", async () => {
+    report.saveReportText.mockRejectedValueOnce(new ApiError("Someone else changed this part", 409));
+    const user = await openTab("?part=statement");
+    await format(user, "Text", "Bold");
+    report.listReportParts.mockResolvedValue(PARTS.map((p) => (p.part === "statement" ? { ...p, text: "[i]Punya PM[/i]\n- satu\n- dua", revision: 1 } : p)));
+    const notice = await editor().findByRole("region", { name: "Text" }, { timeout: 4000 });
+    expect(notice.querySelector("strong")).toHaveTextContent("Teks statement");
+    expect(notice.querySelector("em")).toHaveTextContent("Punya PM");
+    expect(within(notice).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["satu", "dua"]);
+    expect(notice).not.toHaveTextContent(/\[\/?[bi]\]/);
+    await user.click(within(notice).getByRole("button", { name: "Use theirs" }));
+    expect(richTextOf(await box("Text"))).toBe("Punya PM\n- satu\n- dua");
+    expect((await box("Text")).querySelector("em")).toHaveTextContent("Punya PM");
+    await saved();
+    expect(report.saveReportText).toHaveBeenCalledTimes(1);
+  });
+
+  it("teks yang kepanjangan disebut dan tidak dikirim", async () => {
+    await openTab("?part=statement");
+    fillRichText(await box("Text"), "x".repeat(20_001));
+    expect(await box("Text")).toHaveAccessibleDescription("At most 20,000 characters");
+    expect(await editor().findByText("Not saved: The text can be at most 20,000 characters")).toBeInTheDocument();
+    expect(report.saveReportText).not.toHaveBeenCalled();
   });
 
   it("Project summary punya teks pembuka dan tujuan", async () => {
-    const user = await openTab("?part=project_summary");
-    await user.type(await editor().findByLabelText("Objective"), "!");
+    await openTab("?part=project_summary");
+    fillRichText(await box("Objective"), "Teks objective!");
     await called(report.saveReportText);
     expect(report.saveReportText).toHaveBeenCalledWith(4, "objective", "Teks objective!", 0);
-    expect(editor().getByLabelText("Opening text")).toHaveValue("Teks project_summary");
+    expect(richTextOf(await box("Opening text"))).toBe("Teks project_summary");
+    expect(editor().getAllByRole("toolbar")).toHaveLength(1);
+  });
+});
+
+describe("toolbar format", () => {
+  it("hanya di bagian yang punya teks berformat", async () => {
+    const user = await openTab();
+    expect(version()).toBeInTheDocument();
+    expect(toolbar()).not.toBeInTheDocument();
+    await user.click(outline().getByRole("button", { name: /Statement/ }));
+    await box("Text");
+    expect(toolbar()).toBeInTheDocument();
+    await user.click(outline().getByRole("button", { name: /SQL Injection/ }));
+    await box("Description");
+    expect(toolbar()).toBeInTheDocument();
+    await user.click(outline().getByRole("button", { name: /Report details/ }));
+    await waitFor(() => expect(toolbar()).not.toBeInTheDocument());
+  });
+
+  it("di atas bagian yang digulir, jadi selalu terlihat", async () => {
+    await openTab("?part=finding:9");
+    const description = await box("Description");
+    const scroller = description.closest("[data-slot='part-body']");
+    expect(scroller).not.toBeNull();
+    expect(scroller).not.toContainElement(toolbar());
   });
 });
 
@@ -304,7 +373,7 @@ describe("status bagian", () => {
 
   it("menandai selesai menyimpan ketikan dulu, supaya statusnya tidak dibuka lagi", async () => {
     const user = await openTab("?part=statement");
-    await user.type(await editor().findByLabelText("Text"), "!");
+    fillRichText(await box("Text"), "Teks statement!");
     await choose(user, "Finished");
     await called(report.saveReportStatus);
     expect(report.saveReportStatus).toHaveBeenCalledWith(4, "statement", "finished");
@@ -358,23 +427,53 @@ describe("temuan", () => {
     findingApi.updateFinding.mockRejectedValueOnce(new ApiError("Someone else changed this finding", 409));
     findingApi.getFinding.mockResolvedValue(theirs);
     const user = await openTab("?part=finding:9");
-    await user.type(await editor().findByLabelText("Description"), " ditambah");
-    const box = within(await editor().findByRole("region", { name: "Description" }, { timeout: 4000 }));
-    expect(box.getByText("Uraian lama ditambah")).toBeInTheDocument();
-    expect(box.getByText("Punya pentester")).toBeInTheDocument();
+    fillRichText(await box("Description"), "Uraian lama ditambah");
+    const notice = within(await editor().findByRole("region", { name: "Description" }, { timeout: 4000 }));
+    expect(notice.getByText("Uraian lama ditambah")).toBeInTheDocument();
+    expect(notice.getByText("Punya pentester")).toBeInTheDocument();
     expect(editor().getByText("Not saved: choose which text to keep")).toBeInTheDocument();
     // Isian lain yang ia ubah langsung masuk.
-    expect(editor().getByLabelText("Impact")).toHaveValue("Dampak baru");
-    await user.click(box.getByRole("button", { name: "Use theirs" }));
-    expect(editor().getByLabelText("Description")).toHaveValue("Punya pentester");
+    expect(richTextOf(await box("Impact"))).toBe("Dampak baru");
+    await user.click(notice.getByRole("button", { name: "Use theirs" }));
+    expect(richTextOf(await box("Description"))).toBe("Punya pentester");
     await saved();
     expect(findingApi.updateFinding).toHaveBeenCalledTimes(1);
+  });
+
+  it("format temuan tersimpan sendiri", async () => {
+    const user = await openTab("?part=finding:9");
+    await format(user, "Description", "Underline");
+    await called(findingApi.updateFinding);
+    expect(findingApi.updateFinding).toHaveBeenCalledWith(9, { description: "[u]Uraian lama[/u]", updated_at: "2026-12-22T09:00:00Z" });
+    await saved();
+  });
+
+  it("teks berformat yang bertabrakan tampil dengan formatnya, isian lain apa adanya", async () => {
+    const theirs = finding({ description: "[b]Punya[/b] pentester", endpoint: "/a[b]x[/b]", updated_at: "2026-12-22T09:03:00Z" });
+    findingApi.updateFinding.mockRejectedValueOnce(new ApiError("Someone else changed this finding", 409));
+    findingApi.getFinding.mockResolvedValue(theirs);
+    const user = await openTab("?part=finding:9");
+    await format(user, "Description", "Italic");
+    await user.type(editor().getByLabelText("Endpoint"), "/saya");
+    const notice = await editor().findByRole("region", { name: "Description" }, { timeout: 4000 });
+    expect(notice.querySelector("em")).toHaveTextContent("Uraian lama");
+    expect(notice.querySelector("strong")).toHaveTextContent("Punya");
+    expect(notice).not.toHaveTextContent("[b]");
+    expect(within(editor().getByRole("region", { name: "Endpoint" })).getByText("/a[b]x[/b]")).toBeInTheDocument();
+  });
+
+  it("teks temuan yang kepanjangan: pesannya di kotaknya, tidak dikirim", async () => {
+    await openTab("?part=finding:9");
+    fillRichText(await box("Impact"), "x".repeat(20_001));
+    await waitFor(async () => expect(await box("Impact")).toHaveAttribute("aria-invalid", "true"));
+    expect(findingApi.updateFinding).not.toHaveBeenCalled();
   });
 
   it("tanpa hak ubah temuan: hanya bisa dibaca", async () => {
     await openTab("?part=finding:9", "project_manager");
     expect(await editor().findByText("You can read this finding, but not edit it.")).toBeInTheDocument();
     expect(editor().queryByRole("textbox")).not.toBeInTheDocument();
+    expect(toolbar()).not.toBeInTheDocument();
   });
 
   it("keterangan dan urutan foto tersimpan sendiri", async () => {
@@ -395,7 +494,7 @@ describe("temuan", () => {
     expect(findingApi.updateFinding).not.toHaveBeenCalled();
     await saved();
     // Mengetik di isian lain tidak mengembalikan keterangan dan urutan yang lama.
-    await user.type(editor().getByLabelText("Description"), "!");
+    fillRichText(await box("Description"), "Uraian lama!");
     await called(findingApi.updateFinding);
     await saved();
     expect(findingApi.arrangeEvidence).toHaveBeenCalledTimes(1);
@@ -512,7 +611,7 @@ describe("menu Reports", () => {
 
   it("ganti proyek menyimpan ketikan terakhir, dan bagian yang dibuka mulai dari awal", async () => {
     const user = open("/reports?project=4&part=statement");
-    await user.type(await screen.findByLabelText("Text"), "!");
+    fillRichText(await screen.findByLabelText("Text"), "Teks statement!");
     await pick(user, /Proyek Lain/);
     await waitFor(() => expect(screen.getByTestId("url")).toHaveTextContent("/reports?project=6"));
     await outlineReady();

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import {
   CvePicker,
   CwePicker,
@@ -11,6 +11,7 @@ import {
   FieldSourceButtons,
   applyFill,
   applyPick,
+  hasSourceText,
   type SourceTexts,
   catalogCves,
   listCves,
@@ -35,7 +36,7 @@ import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
-import { Textarea } from "@/shared/ui/textarea";
+import { RichTextEditor, RichTextSection } from "@/shared/ui/rich-text";
 import { notify } from "@/shared/ui/toast";
 import {
   CWE_FORMAT_MESSAGE,
@@ -50,6 +51,14 @@ import { matchNvdSource, optionKey } from "../model/cvss-source";
 import { NvdResults } from "./nvd-results";
 
 const selectClass = "h-10 w-full min-w-0 rounded-sm border border-border-control bg-surface px-3 text-input text-ink focus-ring";
+
+/** Kotak teks berformat, beserta kolom sumbernya di CVE dan CWE. */
+const TEXT_FIELDS = [
+  { name: "description", source: "description", label: "Description" },
+  { name: "impact", source: "impact", label: "Impact" },
+  { name: "remediation_recommendation", source: "recommendation", label: "Remediation recommendation" },
+  { name: "references", source: "references", label: "References" },
+] as const;
 
 /** Severity yang disarankan dari skor yang sedang tampil di input CVSS; `null` bila belum ada skor yang sah. */
 function suggestedSeverity(vector: string, score: string) {
@@ -91,6 +100,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
   const hasLibrary = (library.data?.length ?? 0) > 0;
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -331,7 +341,7 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
               result={result}
               selectedKey={match?.key}
               onPick={applyOption}
-              copied={Boolean(nvdDescription) && description.includes(nvdDescription)}
+              copied={Boolean(nvdDescription) && hasSourceText(description, nvdDescription)}
               onCopyDescription={() =>
                 setValue("description", description.trim() ? `${description.trimEnd()}\n\n${nvdDescription}` : nvdDescription, change)
               }
@@ -403,10 +413,21 @@ export function CatalogEntryDialog({ open, onOpenChange, entry, proposing = fals
                 </p>
               ) : null}
             </div>
-            <Field label="Description" labelMeta={fieldAction("description", "Description")}>{(f) => <Textarea {...f} {...register("description")} />}</Field>
-            <Field label="Impact" labelMeta={fieldAction("impact", "Impact")} error={errors.impact?.message}>{(f) => <Textarea {...f} {...register("impact")} />}</Field>
-            <Field label="Remediation recommendation" labelMeta={fieldAction("recommendation", "Remediation recommendation")}>{(f) => <Textarea {...f} {...register("remediation_recommendation")} />}</Field>
-            <Field label="References" labelMeta={fieldAction("references", "References")} error={errors.references?.message}>{(f) => <Textarea {...f} {...register("references")} />}</Field>
+            {/* Popup ini menggulung isinya sendiri; toolbar digeser sebesar padding-nya supaya teks tidak terlihat di atasnya. */}
+            <RichTextSection toolbarClassName="-top-5 sm:-top-8">
+              {TEXT_FIELDS.map(({ name, source, label }) => (
+                <Controller
+                  key={name}
+                  control={control}
+                  name={name}
+                  render={({ field, fieldState }) => (
+                    <Field label={label} labelMeta={fieldAction(source, label)} error={fieldState.error?.message}>
+                      {(f) => <RichTextEditor {...f} ref={field.ref} value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} className="max-h-72 overflow-y-auto" />}
+                    </Field>
+                  )}
+                />
+              ))}
+            </RichTextSection>
           </FieldGroup>
           {save.error ? (
             <Alert tone="error" title="Could not save" compact>

@@ -51,6 +51,17 @@ describe("catalog-filters", () => {
     expect(resRec).toHaveLength(1);
   });
 
+  it("pencarian membaca teks tanpa penanda formatnya", () => {
+    const item = (extra: Partial<CatalogVulna>): CatalogVulna => ({ vulna_id: 9, title: "X", severity: "Low", status: "approved", ...extra });
+    const found = (extra: Partial<CatalogVulna>, search: string) => applyCatalogFilters([item(extra)], { search, severities: [], types: [] }).length === 1;
+    expect(found({ remediation_recommendation: "Pakai [b]param[/b]eterized query" }, "parameterized query")).toBe(true);
+    expect(found({ description: "Buka [code]/login[/code] lalu kirim" }, "/login lalu")).toBe(true);
+    expect(found({ remediation_recommendation: "[code]x[/code]", description: "[b]y[/b]" }, "code")).toBe(false);
+    expect(found({ remediation_recommendation: "[code]x[/code]", description: "[b]y[/b]" }, "[b]")).toBe(false);
+    // Tanda kurung yang memang ditulis tetap ketemu.
+    expect(found({ description: "arr[b] <img src=x onerror=alert(1)>" }, "arr[b] <img")).toBe(true);
+  });
+
   it("menyaring vulnerability berdasarkan severity", () => {
     const resSev = applyCatalogFilters(mockItems, { search: "", severities: ["Critical", "High"], types: [] });
     expect(resSev).toHaveLength(2);

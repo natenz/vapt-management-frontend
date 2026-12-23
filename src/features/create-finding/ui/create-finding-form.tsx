@@ -10,9 +10,11 @@ import { normalizeAssetType } from "@/shared/lib/asset-type";
 import { useAccess, useSession } from "@/entities/session";
 import { refineCvss } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
+import { plainText } from "@/shared/lib/rich-text";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldGroup, Input } from "@/shared/ui/input";
+import { RichTextSection } from "@/shared/ui/rich-text";
 import { notify } from "@/shared/ui/toast";
 import { Textarea } from "@/shared/ui/textarea";
 import { ApplicationFindingFields, applicationFindingSchema, applicationFindingInput, findingKind, owaspOptions, suggestOwasp, SeverityBadge } from "@/entities/finding";
@@ -61,7 +63,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
   const queryClient = useQueryClient();
   const catalog = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => listCatalog({ status: "approved" }) });
   const approvedCatalog = (catalog.data ?? []).filter((c) => !c.status || c.status === "approved");
-  const { register, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitted } } = useForm<Values>({
+  const { register, control, handleSubmit, setValue, getValues, watch, formState: { errors, isSubmitted } } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { status: "open", status_note: "", cvss_vector: "", cvss_base_score: "", custom_title: "" },
   });
@@ -125,7 +127,7 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
         ["cwe", selected.cwe],
       ] as const;
       for (const [field, text] of fromCatalog) {
-        if (text && !getValues(field)?.trim()) {
+        if (text && !plainText(getValues(field) ?? "").trim()) {
           setValue(field, text);
           autoText.current.set(field, text);
         }
@@ -220,11 +222,14 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
     </div>
   );
 
+  const locked = mutation.isPending || Boolean(savedFinding);
+  const texts = { register, control, errors, disabled: locked, cweField, fieldAction, afterDescription: <>{cveField}{sourceButtons}</> };
+
   return (
     <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-5">
       {mutation.error ? <Alert tone="error" title="Could not save the finding">{mutation.error.message}</Alert> : null}
       {savedFinding && mutation.error ? <Alert tone="info" title="The finding is already saved" compact>Photos that failed to upload are still here. Click Retry upload to continue without creating a new finding.</Alert> : null}
-      <fieldset disabled={mutation.isPending || Boolean(savedFinding)} className="flex min-w-0 flex-col gap-4">
+      <fieldset disabled={locked} className="flex min-w-0 flex-col gap-4">
         <FieldGroup>
           <Field label="Asset" error={errors.asset_id?.message} helper={onlyMyAssets && assets.length === 0 ? "No asset is assigned to you in this project yet. Ask the PM to assign you through Assign Pentester." : "Select an asset to show the fields for Mobile, Web/API, or Network/Infra."}>
             {(f) => (
@@ -298,8 +303,8 @@ export function CreateFindingForm({ project, onSuccess, onCancel }: {
             onVectorChange={(value) => setValue("cvss_vector", value, { shouldDirty: true, shouldValidate: isSubmitted })}
             onScoreChange={(value) => setValue("cvss_base_score", value, { shouldDirty: true, shouldValidate: isSubmitted })}
           />
-          {network ? <NetworkFindingFields register={register} errors={errors} cweField={cweField} afterDescription={<>{cveField}{sourceButtons}</>} fieldAction={fieldAction} />
-            : application ? <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={cweField} owaspField={owaspField} afterDescription={<>{cveField}{sourceButtons}</>} fieldAction={fieldAction} />
+          {network ? <RichTextSection toolbarClassName="-top-0.5"><NetworkFindingFields {...texts} /></RichTextSection>
+            : application ? <RichTextSection toolbarClassName="-top-0.5"><ApplicationFindingFields section="details" mobile={kind === "mobile"} owaspField={owaspField} {...texts} /></RichTextSection>
             : <>
               <Field label="Endpoint" helper="Example: POST /api/v1/login">{(f) => <Input {...f} {...register("endpoint")} />}</Field>
               {cveField}

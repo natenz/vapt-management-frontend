@@ -160,6 +160,22 @@ describe("tab Vulnerabilities", () => {
     expect(within(dialog).getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 
+  it("detail menampilkan format teksnya; tabel hanya teksnya", async () => {
+    const payload = "<img src=x onerror=alert(1)> **x**";
+    answers.set("GET /catalog-vulnas", [{ ...entry, description: payload, impact: "- [b]Data[/b] bocor\n- Akun diambil", remediation_recommendation: "Pakai [code]query[/code] berparameter." }]);
+    mount("tech_lead", "/catalog");
+    const title = await screen.findByText("SQL Injection");
+    expect(within(title.closest("tr")!).getByText("Pakai query berparameter.")).toBeInTheDocument();
+
+    fireEvent.click(title);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Data").tagName).toBe("STRONG");
+    expect(within(dialog).getByText("Akun diambil").tagName).toBe("LI");
+    expect(within(dialog).getByText("query").tagName).toBe("CODE");
+    expect(within(dialog).getByText(payload)).toBeInTheDocument();
+    expect(dialog.querySelector("img")).toBeNull();
+  });
+
   it("tanpa hak ubah, detail hanya bisa dibaca", async () => {
     answers.set("GET /catalog-vulnas", [{ ...entry, cves: [], cwe: "" }]);
     mount("pentester", "/catalog");

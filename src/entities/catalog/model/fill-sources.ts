@@ -1,4 +1,5 @@
 import type { CveGuidance } from "@/shared/api/schemas";
+import { plainText } from "@/shared/lib/rich-text";
 
 /** Teks temuan dari satu sumber; kosong berarti sumbernya tidak punya. */
 export type SourceTexts = { description: string; impact: string; recommendation: string; references: string };
@@ -63,6 +64,9 @@ export function applyFill<F extends string>(next: Partial<Record<F, string>>, re
   }
 }
 
+/** Teks sumber sudah ada di isian, juga kalau di isiannya sudah diberi format. */
+export const hasSourceText = (value: string, text: string) => plainText(value).includes(plainText(text).trim());
+
 /**
  * Tombol satu kolom: isian kosong atau otomatis diganti; ketikan sendiri tidak ditimpa, teks sumbernya
  * ditambahkan di bawahnya (sekali saja).
@@ -73,7 +77,7 @@ export function applyPick<F extends string>(field: F, text: string, read: (field
   if (!now || now === auto.get(field)?.trim()) {
     write(field, text);
     auto.set(field, text);
-  } else if (!now.includes(text.trim())) {
+  } else if (!hasSourceText(now, text)) {
     write(field, `${now}\n\n${text}`);
   }
 }

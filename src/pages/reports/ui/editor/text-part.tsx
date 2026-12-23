@@ -3,8 +3,7 @@ import { useEffect } from "react";
 import type { ReportPart } from "@/entities/report";
 import { Button } from "@/shared/ui/button";
 import { Field, FieldGroup } from "@/shared/ui/input";
-import { Textarea } from "@/shared/ui/textarea";
-import { cn } from "@/shared/lib/cn";
+import { RichTextEditor } from "@/shared/ui/rich-text";
 import { OBJECTIVE, PROJECT_SUMMARY } from "../../model/parts";
 import { MAX_TEXT, textSession, textSnapshot } from "../../model/sessions";
 import { useAutosave, type RegisterSave } from "../../model/use-autosave";
@@ -22,7 +21,7 @@ export function TextPart({ projectId, part, parts, onSaved, register }: Props) {
 
   return (
     <FieldGroup>
-      <ConflictNotice draft={draft} conflicts={conflicts} labels={fields} onResolve={(field, keep) => void session.resolve(field, keep)} />
+      <ConflictNotice draft={draft} conflicts={conflicts} labels={fields} formatted={keys} onResolve={(field, keep) => void session.resolve(field, keep)} />
       {keys.map((key) => {
         const text = draft[key] ?? "";
         const template = parts.find((p) => p.part === key)?.template_text ?? "";
@@ -31,14 +30,14 @@ export function TextPart({ projectId, part, parts, onSaved, register }: Props) {
             key={key}
             label={fields[key]!}
             error={text.length > MAX_TEXT ? `At most ${MAX_TEXT.toLocaleString("en-GB")} characters` : undefined}
-            helper="Each line becomes a paragraph."
+            helper="Each line becomes a paragraph or a list item."
             labelMeta={
               <Button type="button" variant="link" size="sm" leadingIcon={<RotateCcw aria-hidden />} disabled={text === template} onClick={() => session.update({ [key]: template })}>
                 Use template text
               </Button>
             }
           >
-            {(f) => <Textarea {...f} lang="id" className={cn("field-sizing-content", keys.length === 1 ? "min-h-80" : "min-h-32")} value={text} onChange={(e) => session.update({ [key]: e.target.value })} />}
+            {(f) => <RichTextEditor {...f} lang="id" className={keys.length === 1 ? "min-h-80" : "min-h-32"} value={text} onChange={(next) => session.update({ [key]: next })} />}
           </Field>
         );
       })}

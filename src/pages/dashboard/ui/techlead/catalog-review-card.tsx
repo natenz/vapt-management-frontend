@@ -6,6 +6,7 @@ import { catalogCvssSummary, reviewCatalog, type CatalogVulna } from "@/entities
 import { SeverityBadge } from "@/entities/finding";
 import { toUserProfileInfo, UserProfilePopover } from "@/entities/user";
 import { toSeverityKey } from "@/shared/lib/format";
+import { plainText } from "@/shared/lib/rich-text";
 import { BentoCard } from "@/shared/ui/bento-grid";
 import { Button } from "@/shared/ui/button";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
@@ -19,6 +20,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { RichText } from "@/shared/ui/rich-text";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { notify } from "@/shared/ui/toast";
 import { severityCounts } from "../../model/techlead-metrics";
@@ -142,7 +144,7 @@ export function CatalogReviewCard({
                       </TableCell>
                       <TableCell className="max-w-[300px]">
                         <span className="line-clamp-2 text-xs text-ink-secondary">
-                          {item.remediation_recommendation || item.description || "-"}
+                          {plainText(item.remediation_recommendation || item.description || "-")}
                         </span>
                       </TableCell>
                       <TableCell numeric>
@@ -208,17 +210,13 @@ export function CatalogReviewCard({
             {selected?.description ? (
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-ink-muted">Vulnerability Description</span>
-                <p className="rounded-xs bg-surface-subtle p-3 text-xs leading-relaxed whitespace-pre-wrap">
-                  {selected.description}
-                </p>
+                <RichText text={selected.description} className="rounded-xs bg-surface-subtle p-3 text-xs leading-relaxed" />
               </div>
             ) : null}
             {selected?.remediation_recommendation ? (
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-ink-muted">Remediation Recommendation</span>
-                <p className="rounded-xs bg-surface-subtle p-3 text-xs leading-relaxed whitespace-pre-wrap">
-                  {selected.remediation_recommendation}
-                </p>
+                <RichText text={selected.remediation_recommendation} className="rounded-xs bg-surface-subtle p-3 text-xs leading-relaxed" />
               </div>
             ) : null}
           </div>

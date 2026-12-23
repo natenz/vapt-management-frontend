@@ -7,8 +7,11 @@ import { cvssRating } from "@/shared/lib/cvss";
 import { toSeverityKey } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { RichText } from "@/shared/ui/rich-text";
 import { CveButton } from "./cve-detail-dialog";
 import { Part } from "./detail-part";
+
+const formatted = (text?: string | null) => (text ? <RichText text={text} /> : "-");
 
 type Props = { entry: CatalogVulna; onClose: () => void; onEdit?: () => void };
 
@@ -68,10 +71,10 @@ export function CatalogDetailDialog({ entry, onClose, onEdit }: Props) {
             {score == null ? "-" : `${score.toFixed(1)} · ${entry.cvss_rating ?? cvssRating(score)} · ${catalogCvssOrigin(entry)}`}
             {entry.cvss_vector ? <span className="mt-0.5 block font-mono text-caption break-all">{entry.cvss_vector}</span> : null}
           </Part>
-          <Part title="Description">{entry.description || "-"}</Part>
-          <Part title="Impact">{entry.impact || "-"}</Part>
-          <Part title="Recommendation">{entry.remediation_recommendation || "-"}</Part>
-          <Part title="References">{entry.references || "-"}</Part>
+          <Part title="Description">{formatted(entry.description)}</Part>
+          <Part title="Impact">{formatted(entry.impact)}</Part>
+          <Part title="Recommendation">{formatted(entry.remediation_recommendation)}</Part>
+          <Part title="References">{formatted(entry.references)}</Part>
         </div>
         <DialogFooter>
           <Button type="button" variant="quiet" onClick={onClose}>Close</Button>

@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { CatalogVulna, NvdResult } from "@/entities/catalog";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { fillRichText, richTextOf } from "@/shared/testing/rich-text";
 import { pickRowAction, rowActionLabels } from "@/shared/testing/row-actions";
 
 beforeAll(() => {
@@ -283,14 +284,27 @@ describe("katalog: mengambil CVSS dari NVD", () => {
 
   it("deskripsi NVD hanya disalin lewat tombol, tanpa menimpa atau menggandakan", async () => {
     const dialog = await openAdd();
-    type(dialog, "Description", "Catatan sendiri.");
+    fillRichText(field(dialog, "Description"), "Catatan sendiri.");
     await fetchCve(dialog);
-    expect(field(dialog, "Description").value).toBe("Catatan sendiri.");
+    expect(richTextOf(field(dialog, "Description"))).toBe("Catatan sendiri.");
     const copy = within(dialog).getByRole("button", { name: "Copy to description" });
     await userEvent.click(copy);
-    expect(field(dialog, "Description").value).toBe("Catatan sendiri.\n\nA cross site scripting vulnerability.");
+    expect(richTextOf(field(dialog, "Description"))).toBe("Catatan sendiri.\n\nA cross site scripting vulnerability.");
     expect(copy).toBeDisabled();
     expect(within(dialog).getByText(/CWE-79, CWE-94/)).toBeInTheDocument();
+  });
+
+  it("deskripsi NVD yang sudah diberi format tetap dianggap sudah disalin", async () => {
+    const dialog = await openAdd();
+    await fetchCve(dialog);
+    const copy = within(dialog).getByRole("button", { name: "Copy to description" });
+    await userEvent.click(copy);
+    const box = field(dialog, "Description");
+    await userEvent.click(box);
+    fireEvent.keyDown(box, { key: "a", code: "KeyA", ctrlKey: true });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Bold" }));
+    expect(box.querySelector("strong")).toHaveTextContent("A cross site scripting vulnerability.");
+    expect(copy).toBeDisabled();
   });
 
   it("pentester juga bisa mengambil saat mengajukan", async () => {

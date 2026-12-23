@@ -131,7 +131,8 @@ describe("foto evidence di form Edit temuan", () => {
   it("Undo membatalkan tanda hapus, jadi tidak ada yang dihapus", async () => {
     const { user, dialog } = await openEdit("pentester", 5);
     await user.click(within(dialog).getByRole("button", { name: "Remove photo bukti-11.png" }));
-    await user.click(within(dialog).getByRole("button", { name: "Undo" }));
+    // Toolbar teks juga punya Undo.
+    await user.click(within(within(dialog).getByRole("group", { name: "Saved evidence photos" })).getByRole("button", { name: "Undo" }));
     await user.click(save(dialog));
     await waitFor(() => expect(updateFinding).toHaveBeenCalledTimes(1));
     expect(deleteEvidence).not.toHaveBeenCalled();
@@ -159,12 +160,28 @@ describe("foto evidence di form Edit temuan", () => {
     expect(await within(dialog).findByText("gagal.png: Photo storage is full")).toBeInTheDocument();
     expect(within(dialog).getByText("The finding is already saved")).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue("Missing Security Headers")).toBeDisabled();
+    for (const label of ["Description", "Impact", "Recommendation", "References"]) expect(within(dialog).getByLabelText(label)).toHaveAttribute("contenteditable", "false");
     expect(updateFinding).toHaveBeenCalledTimes(1);
 
     await user.click(within(dialog).getByRole("button", { name: "Retry upload" }));
     await waitFor(() => expect(uploadEvidence).toHaveBeenCalledTimes(2));
     expect(uploadEvidence).toHaveBeenLastCalledWith(1, file);
     expect(updateFinding).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("dialog", { name: "Missing Security Headers" })).toBeInTheDocument();
+  });
+
+  it("teks temuan bisa diformat lewat satu toolbar, dan terkunci selama menyimpan", async () => {
+    let finish = () => {};
+    vi.mocked(updateFinding).mockImplementation(() => new Promise((resolve) => { finish = () => resolve({} as Finding); }));
+    const { user, dialog } = await openEdit("pentester", 5);
+    const box = within(dialog).getByLabelText("Description");
+    await user.click(box);
+    await user.keyboard("{Control>}a{/Control}");
+    await user.click(within(within(dialog).getByRole("toolbar", { name: "Text formatting" })).getByRole("button", { name: "Italic" }));
+    await user.click(save(dialog));
+    await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(1, expect.objectContaining({ description: "[i]x[/i]" })));
+    expect(box).toHaveAttribute("contenteditable", "false");
+    finish();
     expect(await screen.findByRole("dialog", { name: "Missing Security Headers" })).toBeInTheDocument();
   });
 

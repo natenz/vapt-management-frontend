@@ -40,7 +40,7 @@ type Options = {
  * (isi dari katalog, CVE, CWE, saran OWASP) sama di keduanya. Penyimpanan ada di pemanggil.
  */
 export function useFindingFields({ f, asset, projectStatus, form, cveIds, onCveIds }: Options) {
-  const { register, setValue, getValues, watch, formState: { errors, isSubmitted } } = form;
+  const { register, control, setValue, getValues, watch, formState: { errors, isSubmitted } } = form;
   const kind = findingKind(asset?.asset_type);
   const network = kind === "network";
   const application = kind === "mobile" || kind === "application";
@@ -175,9 +175,12 @@ export function useFindingFields({ f, asset, projectStatus, form, cveIds, onCveI
     cwe,
     owasp: owaspField,
     sources,
-    /** Teks temuan. `slots` menentukan apa yang tampil di bawah Description dan di tempat CWE serta OWASP. */
-    texts: (slots: { cwe: ReactNode; owasp: ReactNode; afterDescription: ReactNode }) => network
-      ? <NetworkFindingFields register={register} errors={errors} cweField={slots.cwe} afterDescription={slots.afterDescription} fieldAction={fieldAction} />
-      : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} errors={errors} cweField={slots.cwe} owaspField={slots.owasp} afterDescription={slots.afterDescription} fieldAction={fieldAction} />,
+    /**
+     * Teks temuan. `slots` menentukan apa yang tampil di bawah Description dan di tempat CWE serta OWASP. Toolbar
+     * formatnya dipasang pemanggil. `disabled` mengunci kotaknya; `grow` membuatnya memanjang, bukan digulir di dalam.
+     */
+    texts: ({ cwe: cweSlot, owasp: owaspSlot, ...slots }: { cwe: ReactNode; owasp: ReactNode; afterDescription: ReactNode; disabled?: boolean; grow?: boolean }) => network
+      ? <NetworkFindingFields register={register} control={control} errors={errors} cweField={cweSlot} fieldAction={fieldAction} {...slots} />
+      : <ApplicationFindingFields section="details" mobile={kind === "mobile"} register={register} control={control} errors={errors} cweField={cweSlot} owaspField={owaspSlot} fieldAction={fieldAction} {...slots} />,
   };
 }

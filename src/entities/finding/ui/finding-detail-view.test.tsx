@@ -48,6 +48,36 @@ describe("FindingDetailView", () => {
     expect(screen.getByText("Telnet aktif.")).toBeInTheDocument();
   });
 
+  it("menampilkan format di teks temuan, dan payload persis seperti diketik", async () => {
+    const payload = "<img src=x onerror=alert(1)> **x**";
+    const { container } = render(
+      <FindingDetailView
+        finding={{ ...web, description: payload, impact: "- [b]Data[/b] akun\n- Saldo", recommendation: "1. Buka [code]/login[/code]", references: "[u]OWASP[/u]" }}
+        assetType="web"
+      />,
+    );
+    await openTab("Description");
+    expect(screen.getByText(payload)).toBeInTheDocument();
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("Data").tagName).toBe("STRONG");
+    expect(screen.getByText("Saldo").tagName).toBe("LI");
+
+    await openTab("Recommendation");
+    expect(screen.getByText("/login").tagName).toBe("CODE");
+    expect(screen.getByText("OWASP").tagName).toBe("U");
+  });
+
+  it("isian lain tetap teks polos, termasuk penandanya", async () => {
+    const network = { ...web, device_name: "[b]sw[/b]", ip_address: "10.0.0.1", test_scenario: "[b]scan[/b]", pentester_note: "[i]n[/i]", impact: "" } as Finding;
+    render(<FindingDetailView finding={{ ...network, status_note: "[u]ok[/u]" } as Finding} assetType="network" />);
+    expect(screen.getByText("[b]sw[/b]")).toBeInTheDocument();
+    expect(screen.getByText("[u]ok[/u]")).toBeInTheDocument();
+    await openTab("Description");
+    expect(screen.getByText("[b]scan[/b]")).toBeInTheDocument();
+    expect(screen.getByText("[i]n[/i]")).toBeInTheDocument();
+    expect(screen.getByText("Impact").nextElementSibling).toHaveTextContent(/^-$/);
+  });
+
   it("tab Evidence menampilkan berkas, atau bilang belum ada", async () => {
     const { unmount } = render(<FindingDetailView finding={web} assetType="web" />);
     await openTab("Evidence");

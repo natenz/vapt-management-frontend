@@ -94,7 +94,8 @@ function Field({ label, labelMeta, helper, error, children, className }: FieldPr
   return (
     <div data-slot="field" className={cn("flex flex-col gap-2", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <Label htmlFor={id}>{label}</Label>
+        {/* Kotak teks berformat bukan control bawaan browser, jadi klik labelnya diteruskan sendiri. */}
+        <Label id={`${id}-label`} htmlFor={id} onClick={() => { const control = document.getElementById(id); if (control?.getAttribute("contenteditable") === "true") control.focus(); }}>{label}</Label>
         {labelMeta ? <span className="text-caption text-ink-muted">{labelMeta}</span> : null}
       </div>
       {children({

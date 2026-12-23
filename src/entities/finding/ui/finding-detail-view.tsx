@@ -1,4 +1,5 @@
 import { toSeverityKey } from "@/shared/lib/format";
+import { RichText } from "@/shared/ui/rich-text";
 import { SegmentedTabsList, SegmentedTabsTrigger, Tabs, TabsContent } from "@/shared/ui/tabs";
 import { findingRows, type FindingRow } from "../model/finding-rows";
 import type { Finding } from "../model/types";
@@ -15,6 +16,8 @@ const TABS = [
 
 const DESCRIPTION = new Set(["description", "impact", "test_scenario", "pentester_note"]);
 const RECOMMENDATION = new Set(["recommendation", "references"]);
+/** Isian yang bisa berformat; sisanya ditulis persis seperti tersimpan. */
+const FORMATTED = new Set(["description", "impact", "recommendation", "references"]);
 
 function Rows({ rows, columns = false }: { rows: FindingRow[]; columns?: boolean }) {
   if (rows.length === 0) return <p className="text-body-sm text-ink-muted">Nothing recorded.</p>;
@@ -23,7 +26,7 @@ function Rows({ rows, columns = false }: { rows: FindingRow[]; columns?: boolean
       {rows.map(({ key, label, value }) => (
         <div key={key} className="min-w-0 text-body-sm">
           <dt className="text-caption text-ink-muted">{label}</dt>
-          <dd className="mt-1 whitespace-pre-wrap break-words text-ink-secondary">{value || "-"}</dd>
+          <dd className="mt-1 whitespace-pre-wrap break-words text-ink-secondary">{value && FORMATTED.has(key) ? <RichText text={value} /> : value || "-"}</dd>
         </div>
       ))}
     </dl>

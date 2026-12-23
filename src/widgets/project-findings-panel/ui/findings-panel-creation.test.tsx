@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectDetail } from "@/entities/project";
 import { useSession } from "@/entities/session";
 import { sessionUserFor, type BuiltInRole } from "@/shared/testing/default-access";
+import { fillRichText, richTextOf } from "@/shared/testing/rich-text";
 import { pickOnlyRowAction } from "@/shared/testing/row-actions";
 import { FindingsPanel } from "./findings-panel";
 
@@ -13,6 +14,11 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 Element.prototype.scrollIntoView ??= () => {};
 const nameBox = () => screen.getByRole("combobox", { name: /^(Vulnerability Name|Finding title)$/ });
 const pick = (name: RegExp) => { fireEvent.click(nameBox()); fireEvent.click(within(screen.getByRole("listbox", { name: "From catalog" })).getByRole("option", { name })); };
+/** Isi isian apa pun lewat labelnya, termasuk kotak teks berformat. */
+const fill = (label: string, value: string) => {
+  const control = screen.getByLabelText(label);
+  if (control.hasAttribute("contenteditable")) fillRichText(control, value); else fireEvent.change(control, { target: { value } });
+};
 const linkedName = () => screen.queryByRole("group", { name: "Catalog link" })?.querySelector("[data-slot='catalog-link-name']")?.textContent ?? "No category";
 
 beforeEach(() => {
@@ -148,10 +154,10 @@ it.each(["web", "network"])("memilih category mengisi impact, referensi, dan CWE
   ]);
   fireEvent.click(screen.getByRole("button", { name: "Add finding" }));
   fireEvent.change(screen.getByLabelText("Asset"), { target: { value: "8" } });
-  fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Tulisan sendiri" } });
+  fillRichText(screen.getByLabelText("Impact"), "Tulisan sendiri");
   pick(/SSRF/);
-  expect(screen.getByLabelText("Impact")).toHaveValue("Tulisan sendiri");
-  expect(screen.getByLabelText("References")).toHaveValue("https://example.com");
+  expect(richTextOf(screen.getByLabelText("Impact"))).toBe("Tulisan sendiri");
+  expect(richTextOf(screen.getByLabelText("References"))).toBe("https://example.com");
   expect(screen.getByLabelText("CWE")).toHaveValue("CWE-918");
 });
 
@@ -204,7 +210,7 @@ it("mencatat seluruh detail Network/Infra, status, dan screenshot dengan validas
     ["Description", "Layanan lama terbuka"], ["Impact", "Akses informasi perangkat"],
     ["Recommendation", "Batasi layanan"], ["References", "https://example.test/advisory"],
     ["CWE", "CWE-200"], ["Pentester Note", "Dikonfirmasi saat pengujian"], ["CVSS", "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"], ["Severity", "High"],
-  ]) fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+  ]) fill(label!, value!);
   fireEvent.change(screen.getByLabelText("Pentest Status"), { target: { value: "closed_with_note" } });
   fireEvent.change(screen.getByLabelText("IP"), { target: { value: "bukan-ip" } });
   fireEvent.click(screen.getByRole("button", { name: "Save finding" }));
@@ -248,9 +254,9 @@ it("menyunting detail network tanpa menimpa category atau alasan penutupan", asy
     device_name: "Router", ip_address: "192.0.2.10", description: "Data lama",
   }]);
   await pickOnlyRowAction("Edit");
-  expect(screen.getByLabelText("Description")).toHaveValue("Data lama");
-  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
-  fireEvent.change(screen.getByLabelText("Impact"), { target: { value: "Dampak hasil uji ulang" } });
+  expect(richTextOf(screen.getByLabelText("Description"))).toBe("Data lama");
+  fillRichText(screen.getByLabelText("Description"), "");
+  fillRichText(screen.getByLabelText("Impact"), "Dampak hasil uji ulang");
   fireEvent.change(screen.getByLabelText("Pentest Status"), { target: { value: "closed" } });
   fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
   await waitFor(() => expect(updateFinding).toHaveBeenCalledWith(123, expect.objectContaining({
@@ -302,7 +308,7 @@ it.each(["mobile", "web", "api"])("menyimpan field lengkap untuk %s dan tidak me
     ["Vulnerability Name", "Akses data tanpa otorisasi"], ["Description", "Deskripsi spesifik finding"],
     ["Severity", "High"], ["CVSS", "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N"], ["Impact", "Kebocoran data"],
     ["Recommendation", "Tambahkan pemeriksaan akses"], ["References", "https://example.test/advisory"], ["CWE", "CWE-862"],
-  ]) fireEvent.change(screen.getByLabelText(label!), { target: { value } });
+  ]) fill(label!, value!);
   if (type === "mobile") {
     expect(screen.getByRole("option", { name: "M3: Insecure Authentication/Authorization" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Object Source"), { target: { value: "customer.apk" } });
@@ -359,7 +365,7 @@ it.each(["mobile", "web", "api"])("mengedit metadata %s dan bisa mengosongkan fi
   }]);
   await pickOnlyRowAction("Edit");
   expect(screen.getByLabelText("APP Name")).toHaveValue("Aplikasi tersimpan");
-  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "" } });
+  fillRichText(screen.getByLabelText("Description"), "");
   fireEvent.change(screen.getByLabelText("CVSS score"), { target: { value: "" } });
   fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "Platform baru" } });
   if (type === "mobile") {

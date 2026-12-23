@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useBlocker, useSearchParams } from "react-router";
 import { listFindings, type Finding } from "@/entities/finding";
 import { getProject } from "@/entities/project";
@@ -24,6 +24,7 @@ import { contentVersion } from "../model/preview";
 import type { SaveHandle } from "../model/use-autosave";
 import { DetailsPart } from "./editor/details-part";
 import { FindingPart } from "./editor/finding-part";
+import { PartBody } from "./editor/part-body";
 import { PartStatusSelect } from "./editor/part-status";
 import { ReportOutline } from "./editor/report-outline";
 import { SaveStatus } from "./editor/save-status";
@@ -121,7 +122,7 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
       <div
         ref={ref}
         style={{ "--editor-height": height ? `${height}px` : "80dvh" } as React.CSSProperties}
-        className="grid grid-cols-1 overflow-hidden rounded-md border border-border bg-surface @min-[42rem]:grid-cols-[13.5rem_minmax(0,1fr)] @min-[56rem]:h-(--editor-height) @min-[56rem]:grid-cols-[13.5rem_minmax(0,6fr)_minmax(0,7fr)] @min-[72rem]:grid-cols-[16.5rem_minmax(0,6fr)_minmax(0,7fr)]"
+        className="grid grid-cols-1 overflow-clip rounded-md border border-border bg-surface @min-[42rem]:grid-cols-[13.5rem_minmax(0,1fr)] @min-[56rem]:h-(--editor-height) @min-[56rem]:grid-cols-[13.5rem_minmax(0,6fr)_minmax(0,7fr)] @min-[72rem]:grid-cols-[16.5rem_minmax(0,6fr)_minmax(0,7fr)]"
       >
         <div className="flex max-h-[26rem] min-h-0 min-w-0 flex-col border-border border-b @min-[42rem]:border-b-0 @min-[42rem]:max-h-[70dvh] @min-[42rem]:border-r @min-[56rem]:max-h-none">
           <ReportOutline
@@ -135,7 +136,7 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
           />
         </div>
 
-        <section aria-label="Editor" className="flex min-h-0 min-w-0 flex-col overflow-hidden border-border @min-[42rem]:max-h-[70dvh] @min-[56rem]:max-h-none @min-[56rem]:border-r">
+        <section aria-label="Editor" className="flex min-h-0 min-w-0 flex-col overflow-clip border-border @min-[42rem]:max-h-[70dvh] @min-[56rem]:max-h-none @min-[56rem]:border-r">
           <header className="flex flex-col gap-1 border-b border-border px-5 py-3">
             <div className="flex items-start justify-between gap-3">
               <h3 className="min-w-0 pt-1 text-title-sm wrap-break-word text-ink">
@@ -150,15 +151,15 @@ function Workspace({ projectId, form, parts, findings = NO_FINDINGS, findingsErr
             <SaveStatus state={saveState} onRetry={() => void session.current?.flush()} />
             {statusHere?.error ? <p role="alert" className="text-caption text-error">The status was not changed: {statusHere.error.message}</p> : null}
           </header>
-          <div key={`${item.part} ${opened}`} className="@container min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <Fragment key={`${item.part} ${opened}`}>
             {item.part === DETAILS ? (
-              <DetailsPart data={form} onSaved={cache.form} register={register} />
+              <PartBody><DetailsPart data={form} onSaved={cache.form} register={register} /></PartBody>
             ) : finding ? (
               <FindingPart finding={finding} projectStatus={projectStatus} onSaved={cache.finding} register={register} />
             ) : (
-              <TextPart projectId={projectId} part={item.part} parts={parts} onSaved={cache.part} register={register} />
+              <PartBody formatted><TextPart projectId={projectId} part={item.part} parts={parts} onSaved={cache.part} register={register} /></PartBody>
             )}
-          </div>
+          </Fragment>
         </section>
 
         <div className="flex h-[80dvh] min-h-0 min-w-0 flex-col border-t border-border @min-[42rem]:col-span-full @min-[56rem]:col-span-1 @min-[56rem]:h-auto @min-[56rem]:border-t-0 *:flex-1">

@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { canAddEvidence, canDeleteEvidence, canEditFinding, FindingDetailView, type Evidence, type Finding } from "@/entities/finding";
+import { APPLICATION_TEXT_FIELDS, canAddEvidence, canDeleteEvidence, canEditFinding, FindingDetailView, findingKind, type Evidence, type Finding } from "@/entities/finding";
 import { useAccess, useSession } from "@/entities/session";
 import { EDITABLE_STATUSES, findingFormSchema, useFindingFields, type FindingFormValues } from "@/features/edit-finding";
 import { Alert } from "@/shared/ui/alert";
@@ -11,6 +11,7 @@ import { useAutosave, type RegisterSave } from "../../model/use-autosave";
 import { ConflictNotice } from "./conflict-notice";
 import { Section } from "./details-part";
 import { FindingPhotos } from "./finding-photos";
+import { PartBody } from "./part-body";
 
 const LABELS: Partial<Record<keyof FindingDraft, string>> = {
   app_name: "APP Name", ip_domain: "IP/DOMAIN", platform: "Platform", object_source: "Object Source", tools: "Tools",
@@ -26,6 +27,8 @@ const describe = (field: keyof FindingDraft, value: FindingDraft[keyof FindingDr
     ? (value as FindingDraft["photos"]).map((p, i) => `${i + 1}. ${p.caption || "(no caption)"}`).join("\n")
     : Array.isArray(value) ? value.join(", ") : (value ?? "");
 
+const FORMATTED = APPLICATION_TEXT_FIELDS.map(([key]) => key);
+
 type Props = { finding: Finding; projectStatus: string; onSaved: (finding: Finding) => void; register: RegisterSave };
 
 /** Temuan disunting langsung di sini; tidak ada salinan khusus report. */
@@ -35,20 +38,24 @@ export function FindingPart({ finding, projectStatus, ...props }: Props) {
   const open = EDITABLE_STATUSES.includes(projectStatus);
   if (!open || !canEditFinding(access, finding.pentester_id === me)) {
     return (
-      <div className="flex flex-col gap-4">
-        <Alert tone="info" compact title="You can read this finding, but not edit it." />
-        <FindingDetailView finding={finding} assetType={finding.asset?.asset_type} />
-      </div>
+      <PartBody>
+        <div className="flex flex-col gap-4">
+          <Alert tone="info" compact title="You can read this finding, but not edit it." />
+          <FindingDetailView finding={finding} assetType={finding.asset?.asset_type} />
+        </div>
+      </PartBody>
     );
   }
   return (
-    <FindingEditor
-      finding={finding}
-      projectStatus={projectStatus}
-      canAddPhotos={canAddEvidence(access)}
-      canDeletePhoto={(e) => canDeleteEvidence(access, e.uploaded_by === me)}
-      {...props}
-    />
+    <PartBody formatted={findingKind(finding.asset?.asset_type) !== "other"}>
+      <FindingEditor
+        finding={finding}
+        projectStatus={projectStatus}
+        canAddPhotos={canAddEvidence(access)}
+        canDeletePhoto={(e) => canDeleteEvidence(access, e.uploaded_by === me)}
+        {...props}
+      />
+    </PartBody>
   );
 }
 
@@ -87,7 +94,7 @@ function FindingEditor({ finding, projectStatus, onSaved, register, canAddPhotos
   return (
     // Kotak teksnya ikut memanjang, jadi yang digulir cuma kolomnya.
     <FieldGroup className="[&_textarea]:field-sizing-content">
-      <ConflictNotice draft={draft} conflicts={conflicts} labels={LABELS} describe={describe} onResolve={(field, keep) => void session.resolve(field, keep)} />
+      <ConflictNotice draft={draft} conflicts={conflicts} labels={LABELS} describe={describe} formatted={FORMATTED} onResolve={(field, keep) => void session.resolve(field, keep)} />
       {fields.catalogError ? <Alert tone="error" title="Could not load the catalog" compact>{fields.catalogError.message}</Alert> : null}
       {fields.title}
       <div className="grid gap-4 @min-[28rem]:grid-cols-2">
@@ -97,7 +104,7 @@ function FindingEditor({ finding, projectStatus, onSaved, register, canAddPhotos
       {fields.cvss}
       {fields.detailed ? <>
         {fields.status}
-        {fields.texts({ cwe: fields.cwe, owasp: fields.owasp, afterDescription: <>{fields.cve}{fields.sources}</> })}
+        {fields.texts({ cwe: fields.cwe, owasp: fields.owasp, afterDescription: <>{fields.cve}{fields.sources}</>, grow: true })}
         {fields.identity ? <Section title="Affected target">{fields.identity}</Section> : null}
       </> : <>
         {fields.endpoint}
